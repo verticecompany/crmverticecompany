@@ -16,6 +16,13 @@ export function isPlatformAdminEmail(email) {
   return e === "admin@admin" || e === "admin@admin.com";
 }
 
+/** Conta admin que gerencia planos (aba Configurações → Planos). Manter igual a backend/src/helpers/isPlansAdmin.ts. */
+export const PLANS_ADMIN_EMAIL = "admin@local.dev";
+
+export function isPlansAdminEmail(email) {
+  return String(email || "").trim().toLowerCase() === PLANS_ADMIN_EMAIL;
+}
+
 /** UI de Configurações completa (Identidade Visual, Assinaturas, Planos, Logs, opções super). */
 export function hasFullSettingsUi(user) {
   if (!user) return false;

@@ -2,8 +2,6 @@ import React, { useState, useEffect } from "react";
 import {
   makeStyles,
   Paper,
-  Grid,
-  TextField,
   TableHead,
   TableBody,
   TableCell,
@@ -11,22 +9,12 @@ import {
   IconButton,
   Button,
   InputBase,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Select,
-  Switch,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  CircularProgress,
-  Box,
   useMediaQuery,
 } from "@material-ui/core";
 import Table from "../ResponsiveTable";
 import { useTheme } from "@material-ui/core/styles";
-import { Formik, Form, Field } from "formik";
 import ConfirmationModal from "../ConfirmationModal";
+import PlanModal, { normalizeAmount } from "./PlanModal";
 import {
   Edit as EditIcon,
   Search as SearchIcon,
@@ -208,147 +196,8 @@ const useStyles = makeStyles((theme) => {
       fontSize: 10.5,
       color: isDark ? "rgba(255,255,255,0.45)" : "rgba(0,0,0,0.4)",
     },
-
-    /* ── Modal ── */
-    dialogPaper: {
-      borderRadius: 14,
-      maxHeight: "90vh",
-      [theme.breakpoints.down("xs")]: { margin: 8, maxHeight: "96vh", borderRadius: 10 },
-    },
-    modalHeader: {
-      padding: "14px 18px 6px",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between",
-      [theme.breakpoints.down("xs")]: { padding: "12px 14px 4px" },
-    },
-    modalTitle: {
-      fontSize: 14,
-      fontWeight: 600,
-      fontFamily: font,
-      color: theme.palette.text.primary,
-    },
-    closeBtn: {
-      width: 24,
-      height: 24,
-      borderRadius: "50%",
-      border: "none",
-      background: isDark ? "rgba(255,255,255,0.08)" : "#f3f4f6",
-      color: theme.palette.text.secondary,
-      cursor: "pointer",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      fontSize: 12,
-      lineHeight: 1,
-      "&:hover": { background: isDark ? "rgba(255,255,255,0.14)" : "#e5e7eb" },
-    },
-    modalContent: {
-      padding: "4px 18px 12px",
-      "&::-webkit-scrollbar": { width: 3 },
-      "&::-webkit-scrollbar-thumb": {
-        background: isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.1)",
-        borderRadius: 3,
-      },
-      [theme.breakpoints.down("xs")]: { padding: "4px 14px 10px" },
-    },
-    section: {
-      fontSize: 10,
-      fontWeight: 700,
-      textTransform: "uppercase",
-      letterSpacing: "0.07em",
-      color: isDark ? "rgba(255,255,255,0.38)" : "rgba(0,0,0,0.35)",
-      marginTop: 12,
-      marginBottom: 6,
-      fontFamily: font,
-    },
-    field: {
-      "& .MuiOutlinedInput-root": { borderRadius: 7, fontSize: 12, height: 32 },
-      "& .MuiOutlinedInput-input": { padding: "6px 10px", fontSize: 12 },
-      "& .MuiInputLabel-outlined": { fontSize: 11, transform: "translate(10px, 9px) scale(1)" },
-      "& .MuiInputLabel-outlined.MuiInputLabel-shrink": { transform: "translate(10px, -6px) scale(0.75)" },
-    },
-    sel: {
-      "& .MuiOutlinedInput-root": { borderRadius: 7, fontSize: 12, height: 32 },
-      "& .MuiSelect-outlined": { padding: "6px 10px", fontSize: 12 },
-      "& .MuiInputLabel-outlined": { fontSize: 11, transform: "translate(10px, 9px) scale(1)" },
-      "& .MuiInputLabel-outlined.MuiInputLabel-shrink": { transform: "translate(10px, -6px) scale(0.75)" },
-    },
-    toggleGrid: {
-      display: "grid",
-      gridTemplateColumns: "repeat(auto-fill, minmax(145px, 1fr))",
-      gap: 4,
-      [theme.breakpoints.down("xs")]: { gridTemplateColumns: "1fr 1fr" },
-    },
-    toggleItem: {
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between",
-      padding: "2px 8px",
-      borderRadius: 6,
-      background: isDark ? "rgba(255,255,255,0.03)" : "#f9fafb",
-      border: `1px solid ${isDark ? "rgba(255,255,255,0.05)" : "#f0f0f0"}`,
-      minHeight: 28,
-      "& .MuiSwitch-root": { transform: "scale(0.6)" },
-    },
-    toggleLabel: {
-      fontSize: 10.5,
-      fontWeight: 500,
-      whiteSpace: "nowrap",
-      overflow: "hidden",
-      textOverflow: "ellipsis",
-      color: theme.palette.text.primary,
-      fontFamily: font,
-    },
-    modalActions: {
-      padding: "8px 18px 12px",
-      gap: 6,
-      [theme.breakpoints.down("xs")]: { padding: "8px 14px 10px" },
-    },
-    cancelBtn: {
-      borderRadius: 7,
-      textTransform: "none",
-      fontSize: 12,
-      fontWeight: 500,
-      padding: "4px 14px",
-      height: 30,
-    },
-    saveBtn: {
-      borderRadius: 7,
-      textTransform: "none",
-      fontSize: 12,
-      fontWeight: 600,
-      padding: "4px 18px",
-      height: 30,
-      boxShadow: "none",
-      "&:hover": { boxShadow: "none" },
-    },
-    deleteBtn: {
-      borderRadius: 7,
-      textTransform: "none",
-      fontSize: 12,
-      fontWeight: 500,
-      padding: "4px 14px",
-      height: 30,
-    },
   };
 });
-
-/* ── Toggle component ── */
-function Toggle({ label, name, values, setFieldValue }) {
-  const classes = useStyles();
-  return (
-    <div className={classes.toggleItem}>
-      <span className={classes.toggleLabel}>{label}</span>
-      <Switch
-        size="small"
-        checked={values[name] === true}
-        onChange={(e) => setFieldValue(name, e.target.checked)}
-        color="primary"
-      />
-    </div>
-  );
-}
 
 function BoolTag({ value, classes }) {
   return value === false
@@ -356,187 +205,17 @@ function BoolTag({ value, classes }) {
     : <span className={`${classes.tag} ${classes.tagYes}`}>{i18n.t("plans.form.yes")}</span>;
 }
 
-const TOGGLES = [
-  { name: "useWhatsapp", label: "WhatsApp" },
-  { name: "useWhatsappOfficial", label: "WA Oficial" },
-  { name: "useFacebook", label: "Facebook" },
-  { name: "useInstagram", label: "Instagram" },
-  { name: "useCampaigns", label: i18n.t("plans.form.campaigns") },
-  { name: "useSchedules", label: i18n.t("plans.form.schedules") },
-  { name: "useInternalChat", label: "Chat Interno" },
-  { name: "useExternalApi", label: "API Externa" },
-  { name: "useKanban", label: "Kanban" },
-  { name: "useOpenAi", label: "Talk.Ai" },
-  { name: "useIntegrations", label: "Integrações" },
-  { name: "wavoip", label: "Wavoip" },
-];
+const formatMoney = (value) =>
+  parseFloat(normalizeAmount(value)).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const INITIAL_PLAN = {
-  name: "", users: 0, connections: 0, queues: 0, amount: 0,
-  useWhatsapp: true, useFacebook: true, useInstagram: true,
-  useCampaigns: true, useSchedules: true, useInternalChat: true,
-  useExternalApi: true, useKanban: true, useOpenAi: true,
-  useIntegrations: true, isPublic: true, useWhatsappOfficial: false,
-  trial: false, trialDays: 3, recurrence: "monthly", wavoip: false,
+const PLAN_ERRORS = {
+  ERR_PLAN_NAME_ALREADY_EXISTS: "Já existe um plano com este nome.",
+  ERR_PLAN_INVALID_NAME: "Nome do plano inválido (mínimo 2 caracteres).",
+  ERR_NO_PERMISSION: "Somente a conta admin pode gerenciar planos.",
+  ERR_PLAN_IN_USE: "Este plano está vinculado a uma empresa e não pode ser excluído.",
 };
 
-/* ══════════════════════════════════════════════════════════
-   Modal — Criar / Editar Plano
-   ══════════════════════════════════════════════════════════ */
-export function PlanModal({ open, onClose, plan, onSave, onDelete, loading }) {
-  const classes = useStyles();
-  const theme = useTheme();
-  const fullScreen = useMediaQuery(theme.breakpoints.down("xs"));
-
-  const [record, setRecord] = useState(INITIAL_PLAN);
-
-  useEffect(() => {
-    if (plan && open) {
-      setRecord({
-        ...INITIAL_PLAN,
-        ...plan,
-        useWhatsapp: plan.useWhatsapp !== false,
-        useWhatsappOfficial: plan.useWhatsappOfficial !== false,
-        useFacebook: plan.useFacebook !== false,
-        useInstagram: plan.useInstagram !== false,
-        useCampaigns: plan.useCampaigns !== false,
-        useSchedules: plan.useSchedules !== false,
-        useInternalChat: plan.useInternalChat !== false,
-        useExternalApi: plan.useExternalApi !== false,
-        useKanban: plan.useKanban !== false,
-        useOpenAi: plan.useOpenAi !== false,
-        useIntegrations: plan.useIntegrations !== false,
-        wavoip: plan.wavoip !== false,
-        amount: plan.amount?.toLocaleString("pt-br", { minimumFractionDigits: 2 }) || 0,
-      });
-    } else {
-      setRecord(INITIAL_PLAN);
-    }
-  }, [plan, open]);
-
-  const handleClose = () => { onClose(); setRecord(INITIAL_PLAN); };
-
-  return (
-    <Dialog
-      open={open}
-      onClose={handleClose}
-      maxWidth="sm"
-      fullWidth
-      fullScreen={fullScreen}
-      scroll="paper"
-      classes={{ paper: classes.dialogPaper }}
-    >
-      <div className={classes.modalHeader}>
-        <span className={classes.modalTitle}>
-          {plan ? "Editar Plano" : "Novo Plano"}
-        </span>
-        <button type="button" className={classes.closeBtn} onClick={handleClose}>✕</button>
-      </div>
-
-      <Formik
-        initialValues={record}
-        enableReinitialize
-        onSubmit={(values, actions) => {
-          onSave(values);
-          actions.setSubmitting(false);
-        }}
-      >
-        {({ values, setFieldValue, isSubmitting }) => (
-          <Form>
-            <DialogContent className={classes.modalContent} dividers={false}>
-
-              <div className={classes.section} style={{ marginTop: 4 }}>Dados do Plano</div>
-              <Grid container spacing={1}>
-                <Grid item xs={12} sm={6}>
-                  <Field as={TextField} label="Nome" name="name"
-                    variant="outlined" fullWidth className={classes.field} />
-                </Grid>
-                <Grid item xs={6} sm={3}>
-                  <Field as={TextField} label="Usuários" name="users" type="number"
-                    variant="outlined" fullWidth className={classes.field} />
-                </Grid>
-                <Grid item xs={6} sm={3}>
-                  <Field as={TextField} label="Conexões" name="connections" type="number"
-                    variant="outlined" fullWidth className={classes.field} />
-                </Grid>
-                <Grid item xs={6} sm={3}>
-                  <Field as={TextField} label="Filas" name="queues" type="number"
-                    variant="outlined" fullWidth className={classes.field} />
-                </Grid>
-                <Grid item xs={6} sm={3}>
-                  <Field as={TextField} label="Valor" name="amount" type="text"
-                    variant="outlined" fullWidth className={classes.field} />
-                </Grid>
-                <Grid item xs={6} sm={3}>
-                  <FormControl variant="outlined" fullWidth className={classes.sel}>
-                    <InputLabel>Público</InputLabel>
-                    <Field as={Select} label="Público" name="isPublic">
-                      <MenuItem value={true}>Sim</MenuItem>
-                      <MenuItem value={false}>Não</MenuItem>
-                    </Field>
-                  </FormControl>
-                </Grid>
-                <Grid item xs={6} sm={3}>
-                  <FormControl variant="outlined" fullWidth className={classes.sel}>
-                    <InputLabel>Trial</InputLabel>
-                    <Field as={Select} label="Trial" name="trial">
-                      <MenuItem value={true}>Sim</MenuItem>
-                      <MenuItem value={false}>Não</MenuItem>
-                    </Field>
-                  </FormControl>
-                </Grid>
-                <Grid item xs={6} sm={3}>
-                  <Field as={TextField} label="Dias trial" name="trialDays" type="number"
-                    variant="outlined" fullWidth className={classes.field}
-                    inputProps={{ min: 1 }} disabled={!values.trial} />
-                </Grid>
-                <Grid item xs={6} sm={3}>
-                  <FormControl variant="outlined" fullWidth className={classes.sel}>
-                    <InputLabel>Recorrência</InputLabel>
-                    <Field as={Select} label="Recorrência" name="recurrence">
-                      <MenuItem value="monthly">Mensal</MenuItem>
-                      <MenuItem value="bimonthly">Bimestral</MenuItem>
-                      <MenuItem value="quarterly">Trimestral</MenuItem>
-                      <MenuItem value="semiannual">Semestral</MenuItem>
-                      <MenuItem value="yearly">Anual</MenuItem>
-                    </Field>
-                  </FormControl>
-                </Grid>
-              </Grid>
-
-              <div className={classes.section}>Recursos</div>
-              <div className={classes.toggleGrid}>
-                {TOGGLES.map((t) => (
-                  <Toggle key={t.name} label={t.label} name={t.name}
-                    values={values} setFieldValue={setFieldValue} />
-                ))}
-              </div>
-            </DialogContent>
-
-            <DialogActions className={classes.modalActions}>
-              {plan && plan.id && (
-                <Button onClick={() => onDelete(plan)} color="secondary"
-                  variant="outlined" className={classes.deleteBtn} disabled={isSubmitting || loading}>
-                  Excluir
-                </Button>
-              )}
-              <div style={{ flex: 1 }} />
-              <Button onClick={handleClose} disabled={isSubmitting || loading}
-                variant="outlined" className={classes.cancelBtn}>
-                Cancelar
-              </Button>
-              <Button type="submit" color="primary" disabled={isSubmitting || loading}
-                variant="contained" className={classes.saveBtn}>
-                {(isSubmitting || loading) ? <CircularProgress size={16} /> : "Salvar"}
-              </Button>
-            </DialogActions>
-          </Form>
-        )}
-      </Formik>
-    </Dialog>
-  );
-}
-
+export { PlanModal };
 // Keep old export name for backward compat
 export const PlanManagerForm = PlanModal;
 
@@ -549,7 +228,7 @@ function PlanCard({ row, classes, onSelect }) {
       <div className={classes.cardHeader}>
         <span className={classes.cardName}>{row.name || "—"}</span>
         <span className={`${classes.tag} ${classes.tagNeutral}`}>
-          {i18n.t("plans.form.money")} {row.amount ? row.amount.toLocaleString("pt-br", { minimumFractionDigits: 2 }) : "0.00"}
+          R$ {formatMoney(row.amount)}
         </span>
       </div>
       <div className={classes.cardRow}>
@@ -627,7 +306,7 @@ export function PlansManagerGrid(props) {
               <TableCell align="center">{row.connections || "—"}</TableCell>
               <TableCell align="center">{row.queues || "—"}</TableCell>
               <TableCell align="center" style={{ whiteSpace: "nowrap" }}>
-                R$ {row.amount ? row.amount.toLocaleString("pt-br", { minimumFractionDigits: 2 }) : "0.00"}
+                R$ {formatMoney(row.amount)}
               </TableCell>
               <TableCell align="center"><BoolTag value={row.isPublic} classes={classes} /></TableCell>
               <TableCell align="center">
@@ -686,7 +365,7 @@ export default function PlansManager() {
     setLoading(true);
     try {
       const planList = await list();
-      setRecords(planList);
+      setRecords(Array.isArray(planList) ? [...planList] : []);
     } catch {
       toast.error("Não foi possível carregar a lista de planos");
     }
@@ -695,8 +374,9 @@ export default function PlansManager() {
 
   const handleSubmit = async (data) => {
     setLoading(true);
+    const isEdit = data.id !== undefined && data.id !== null;
     try {
-      if (data.id !== undefined) {
+      if (isEdit) {
         await update(data);
       } else {
         await save(data);
@@ -704,9 +384,10 @@ export default function PlansManager() {
       await loadPlans();
       setModalOpen(false);
       setSelectedPlan(null);
-      toast.success("Operação realizada com sucesso!");
-    } catch {
-      toast.error("Erro ao salvar. Verifique se já existe um plano com o mesmo nome.");
+      toast.success(isEdit ? "Plano atualizado com sucesso!" : "Plano criado com sucesso!");
+    } catch (err) {
+      const code = err?.response?.data?.error || err?.response?.data?.message;
+      toast.error(PLAN_ERRORS[code] || "Erro ao salvar o plano. Tente novamente.");
     }
     setLoading(false);
   };
@@ -721,8 +402,9 @@ export default function PlansManager() {
       setModalOpen(false);
       setSelectedPlan(null);
       toast.success("Plano removido com sucesso!");
-    } catch {
-      toast.error("Não foi possível remover o plano");
+    } catch (err) {
+      const code = err?.response?.data?.error || err?.response?.data?.message;
+      toast.error(PLAN_ERRORS[code] || "Não foi possível remover o plano");
     }
     setLoading(false);
   };

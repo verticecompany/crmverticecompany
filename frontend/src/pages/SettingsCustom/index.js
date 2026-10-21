@@ -28,6 +28,7 @@ import {
   hasFullSettingsUi,
   isFullOrgSettingsAdmin,
   isPlatformAdminEmail,
+  isPlansAdminEmail,
 } from "../../constants/fullOrgSettingsAdmin.js";
 import BrainTokenLogsPage from "../../components/BrainTokenLogsPage";
 import CompaniesManager from "../../components/CompaniesManager";
@@ -286,8 +287,9 @@ const SettingsCustom = () => {
   const canIdentityVisualTab = () =>
     canAccessVisualIdentityUi(user) || isFullOrgSettingsAdmin(user);
 
-  /** Empresas / Planos: somente admin plataforma. */
+  /** Empresas: somente admin plataforma. Planos: somente a conta admin@local.dev. */
   const canPlatformAdminTabs = () => isPlatformAdmin();
+  const canPlansTab = () => isPlansAdminEmail(user?.email);
   const canBrainLogsTab = () => hasFullSettingsUi(user);
   const canPlatformBrainLogs = () => isPlatformAdmin();
   const canOrgBrainLogs = () =>
@@ -296,7 +298,7 @@ const SettingsCustom = () => {
   const baseTabs = [
     ...(canIdentityVisualTab() ? [{ value: "whitelabel", label: "Identidade Visual" }] : []),
     ...(canPlatformAdminTabs() ? [{ value: "companies", label: "Empresas" }] : []),
-    ...(canPlatformAdminTabs() ? [{ value: "plans", label: "Planos" }] : []),
+    ...(canPlansTab() ? [{ value: "plans", label: "Planos" }] : []),
     { value: "users", label: "Usuários" },
     { value: "connections", label: "Gerenciar Conexões" },
     { value: "config_atendimento", label: "Configuração Atendimento" },
@@ -356,7 +358,7 @@ const SettingsCustom = () => {
                   <CompaniesManager />
                 </TabPanel>
               )}
-              {canPlatformAdminTabs() && (
+              {canPlansTab() && (
                 <TabPanel
                   className={classes.container}
                   value={tab}

@@ -367,6 +367,107 @@ function handleSettings(method, parts, body) {
   return {};
 }
 
+const PLAN_BOOLEAN_FIELDS = [
+  "useWhatsapp",
+  "useWhatsappOfficial",
+  "useFacebook",
+  "useInstagram",
+  "useCampaigns",
+  "useSchedules",
+  "useInternalChat",
+  "useExternalApi",
+  "useKanban",
+  "useOpenAi",
+  "useIntegrations",
+  "wavoip",
+  "isPublic",
+  "trial"
+];
+const PLAN_NUMBER_FIELDS = ["users", "connections", "queues", "trialDays"];
+
+function toBool(value) {
+  return value === true || value === "true" || value === 1 || value === "1";
+}
+
+function sanitizePlan(body, existing = {}) {
+  const out = { ...existing };
+  if (body.name !== undefined) out.name = String(body.name || "").trim();
+  PLAN_NUMBER_FIELDS.forEach((f) => {
+    if (body[f] !== undefined) out[f] = Math.max(0, parseInt(body[f], 10) || 0);
+  });
+  PLAN_BOOLEAN_FIELDS.forEach((f) => {
+    if (body[f] !== undefined) out[f] = toBool(body[f]);
+  });
+  if (body.amount !== undefined) {
+    const n = parseFloat(String(body.amount).replace(",", "."));
+    out.amount = Number.isFinite(n) && n >= 0 ? n.toFixed(2) : "0";
+  }
+  if (body.recurrence !== undefined) out.recurrence = String(body.recurrence || "monthly");
+  return out;
+}
+
+function assertPlansAdmin() {
+  const user = currentUser();
+  if (!user || String(user.email).toLowerCase() !== LOCAL_ADMIN_EMAIL) {
+    throw new LocalHttpError(403, "ERR_NO_PERMISSION");
+  }
+}
+
+function assertUniquePlanName(name, ignoreId) {
+  if (!name || name.length < 2) throw new LocalHttpError(400, "ERR_PLAN_INVALID_NAME");
+  const clash = collection("plans").find(
+    (p) => String(p.name).trim().toLowerCase() === name.toLowerCase() && String(p.id) !== String(ignoreId)
+  );
+  if (clash) throw new LocalHttpError(400, "ERR_PLAN_NAME_ALREADY_EXISTS");
+}
+
+function handlePlans(method, parts, body, params) {
+  const plans = collection("plans");
+  const sub = parts[1];
+  if (method === "get") {
+    if (!sub || sub === "all" || sub === "list") return smart(plain(plans));
+    const found = plans.find((p) => String(p.id) === String(sub));
+    if (!found) throw new LocalHttpError(404, "ERR_NO_PLAN_FOUND");
+    return plain(found);
+  }
+  assertPlansAdmin();
+  if (method === "post" && !sub) {
+    const record = sanitizePlan(body, {
+      users: 0,
+      connections: 0,
+      queues: 0,
+      amount: "0",
+      trialDays: 3,
+      recurrence: "monthly",
+      isPublic: true,
+      trial: false
+    });
+    assertUniquePlanName(record.name);
+    const now = nowIso();
+    const created = { ...record, id: nextId(), createdAt: now, updatedAt: now };
+    plans.push(created);
+    saveDb();
+    return plain(created);
+  }
+  const idx = plans.findIndex((p) => String(p.id) === String(sub));
+  if (idx < 0) throw new LocalHttpError(404, "ERR_NO_PLAN_FOUND");
+  if (method === "put" || method === "patch") {
+    const updated = sanitizePlan(body, plans[idx]);
+    assertUniquePlanName(updated.name, plans[idx].id);
+    plans[idx] = { ...updated, id: plans[idx].id, updatedAt: nowIso() };
+    saveDb();
+    return plain(plans[idx]);
+  }
+  if (method === "delete") {
+    const inUse = collection("companies").some((c) => String(c.planId) === String(plans[idx].id));
+    if (inUse) throw new LocalHttpError(400, "ERR_PLAN_IN_USE");
+    plans.splice(idx, 1);
+    saveDb();
+    return {};
+  }
+  return handleGeneric(method, parts, body, params);
+}
+
 function handleGeneric(method, parts, body, params) {
   const [name, rawId, ...rest] = parts;
   const items = collection(name);
@@ -430,7 +531,7 @@ export function handleLocalRequest({ method = "get", url = "", data, params }) {
   if (head === "version") return { version: "local" };
   if (head === "companies" && parts[1] === "listPlan") return { ...companyWithPlan(parts[2] || 1) };
   if (head === "public" && parts[1] === "plans") return smart(plain(collection("plans")));
-  if (head === "plans" && (parts[1] === "all" || parts[1] === "list")) return smart(plain(collection("plans")));
+  if (head === "plans") return handlePlans(m, parts, body, params || {});
   if (head === "companySettings" && m === "get") return smart({}, []);
   if (head === "users" && parts[1] && /^\d+$/.test(parts[1]) && m === "get") {
     const u = collection("users").find((x) => String(x.id) === parts[1]);
