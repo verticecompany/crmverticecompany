@@ -1035,14 +1035,14 @@ const AppThemeRoot = ({ children }) => {
           navbarAccent,
           /** Cor de destaque em abas (ActivitiesStyleLayout) — alinhada à primária / top bar. */
           pageTabsAccent,
-          /** Logo oficial sempre prevalece sobre uploads whitelabel (exceto favicon). */
-          appLogoLight: OFFICIAL_LOGO,
-          appLogoDark: OFFICIAL_LOGO,
+          /** Logos enviadas em Identidade Visual; logo oficial só quando não há upload. */
+          appLogoLight: appLogoLight || OFFICIAL_LOGO,
+          appLogoDark: appLogoDark || appLogoLight || OFFICIAL_LOGO,
           appLogoFavicon,
-          appLogoTickets: OFFICIAL_LOGO,
+          appLogoTickets: appLogoTickets || appLogoLight || OFFICIAL_LOGO,
           appName,
-          calculatedLogoDark: () => OFFICIAL_LOGO,
-          calculatedLogoLight: () => OFFICIAL_LOGO,
+          calculatedLogoDark: () => appLogoDark || appLogoLight || OFFICIAL_LOGO,
+          calculatedLogoLight: () => appLogoLight || appLogoDark || OFFICIAL_LOGO,
         },
         locale
       );

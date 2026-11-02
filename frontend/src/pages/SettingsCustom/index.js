@@ -287,8 +287,8 @@ const SettingsCustom = () => {
   const canIdentityVisualTab = () =>
     canAccessVisualIdentityUi(user) || isFullOrgSettingsAdmin(user);
 
-  /** Empresas: somente admin plataforma. Planos: somente a conta admin@local.dev. */
-  const canPlatformAdminTabs = () => isPlatformAdmin();
+  /** Assinaturas (empresas): admin plataforma ou admin@local.dev. Planos: somente admin@local.dev. */
+  const canPlatformAdminTabs = () => isPlatformAdmin() || isPlansAdminEmail(user?.email);
   const canPlansTab = () => isPlansAdminEmail(user?.email);
   const canBrainLogsTab = () => hasFullSettingsUi(user);
   const canPlatformBrainLogs = () => isPlatformAdmin();
@@ -297,7 +297,7 @@ const SettingsCustom = () => {
 
   const baseTabs = [
     ...(canIdentityVisualTab() ? [{ value: "whitelabel", label: "Identidade Visual" }] : []),
-    ...(canPlatformAdminTabs() ? [{ value: "companies", label: "Empresas" }] : []),
+    ...(canPlatformAdminTabs() ? [{ value: "companies", label: "Assinaturas" }] : []),
     ...(canPlansTab() ? [{ value: "plans", label: "Planos" }] : []),
     { value: "users", label: "Usuários" },
     { value: "connections", label: "Gerenciar Conexões" },

@@ -32,7 +32,11 @@ const FindOrCreateTicketServiceMeta = async (
   });
 
   if (ticket) {
-    await ticket.update({ unreadMessages });
+    if (ticket.status === "closed") {
+      await ticket.update({ status: "pending", userId: null, unreadMessages });
+    } else {
+      await ticket.update({ unreadMessages });
+    }
   }
 
   if (!ticket) {

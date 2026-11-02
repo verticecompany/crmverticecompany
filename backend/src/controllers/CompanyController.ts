@@ -20,6 +20,7 @@ import FindAllCompaniesService, {
 } from "../services/CompanyService/FindAllCompaniesService";
 import ShowPlanCompanyService from "../services/CompanyService/ShowPlanCompanyService";
 import User from "../models/User";
+import { isPlansAdminEmail } from "../helpers/isPlansAdmin";
 import ListCompaniesPlanService from "../services/CompanyService/ListCompaniesPlanService";
 
 interface TokenPayload {
@@ -224,6 +225,11 @@ export const index = async (req: Request, res: Response): Promise<Response> => {
 export const store = async (req: Request, res: Response): Promise<Response> => {
   const newCompany: CompanyData = req.body;
 
+  const requestUser = await User.findByPk(req.user?.id);
+  if (!isCompaniesListPrivileged(requestUser)) {
+    throw new AppError("ERR_NO_PERMISSION", 403);
+  }
+
   const schema = Yup.object().shape({
     name: Yup.string().required(),
     password: Yup.string().required().min(5)
@@ -264,7 +270,7 @@ function isCompaniesListPrivileged(user: User | null): boolean {
   if (!user) return false;
   if (user.super) return true;
   const email = user.email ? user.email.toLowerCase() : "";
-  if (email === "admin@admin.com" || email === "admin@admin") {
+  if (email === "admin@admin.com" || email === "admin@admin" || isPlansAdminEmail(email)) {
     return true;
   }
   return false;

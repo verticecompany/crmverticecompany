@@ -468,6 +468,49 @@ function handlePlans(method, parts, body, params) {
   return handleGeneric(method, parts, body, params);
 }
 
+/** Cria a empresa e o usuário admin dela (login = e-mail da empresa + senha informada). */
+function createLocalCompany(body) {
+  assertPlansAdmin();
+  const name = String(body.name || "").trim();
+  const email = String(body.email || "").trim().toLowerCase();
+  if (!name) throw new LocalHttpError(400, "ERR_COMPANY_INVALID_NAME");
+  const users = collection("users");
+  if (email && users.some((u) => String(u.email).toLowerCase() === email)) {
+    throw new LocalHttpError(400, "ERR_SIGNUP_EMAIL_ALREADY_EXISTS");
+  }
+  const now = nowIso();
+  const { password, ...companyFields } = body;
+  const company = {
+    status: true,
+    recurrence: "MENSAL",
+    ...companyFields,
+    name,
+    email,
+    planId: Number(body.planId) || 1,
+    id: nextId(),
+    createdAt: now,
+    updatedAt: now
+  };
+  collection("companies").push(company);
+  if (email) {
+    const admin = collection("users").find((u) => Number(u.id) === 1) || {};
+    users.push({
+      ...admin,
+      id: nextId(),
+      name: body.companyUserName || name,
+      email,
+      password: password || "mudar123",
+      profile: "admin",
+      super: false,
+      companyId: company.id,
+      createdAt: now,
+      updatedAt: now
+    });
+  }
+  saveDb();
+  return plain(company);
+}
+
 function handleGeneric(method, parts, body, params) {
   const [name, rawId, ...rest] = parts;
   const items = collection(name);
@@ -532,6 +575,7 @@ export function handleLocalRequest({ method = "get", url = "", data, params }) {
   if (head === "companies" && parts[1] === "listPlan") return { ...companyWithPlan(parts[2] || 1) };
   if (head === "public" && parts[1] === "plans") return smart(plain(collection("plans")));
   if (head === "plans") return handlePlans(m, parts, body, params || {});
+  if (head === "companies" && m === "post" && !parts[1]) return createLocalCompany(body);
   if (head === "companySettings" && m === "get") return smart({}, []);
   if (head === "users" && parts[1] && /^\d+$/.test(parts[1]) && m === "get") {
     const u = collection("users").find((x) => String(x.id) === parts[1]);

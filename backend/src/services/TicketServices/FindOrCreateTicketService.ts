@@ -229,41 +229,38 @@ const FindOrCreateTicketService = async (
     return ticket
   }
 
-  const timeCreateNewTicket = whatsapp.timeCreateNewTicket;
+  // Agrupa a conversa: contato que volta a falar reabre o último ticket dele nesta conexão
+  // em vez de criar outra entrada. timeCreateNewTicket > 0 limita a reabertura a essa janela (minutos).
+  const timeCreateNewTicket = Number(whatsapp.timeCreateNewTicket) || 0;
 
-  if (!ticket && timeCreateNewTicket !== 0) {
-    console.log(`[RDS-TICKET] Verificando tickets recentes nos últimos ${timeCreateNewTicket} minutos`);
-
-    if (Number(timeCreateNewTicket) !== 0) {
-      ticket = await Ticket.findOne({
-        where: {
-          updatedAt: {
-            [Op.between]: [
-              +sub(new Date(), {
-                minutes: Number(timeCreateNewTicket)
-              }),
-              +new Date()
-            ]
-          },
-          contactId: contactId,
-          companyId,
-          whatsappId: whatsapp.id
-        },
-        order: [["updatedAt", "DESC"]]
-      });
-
-      if (ticket) {
-        console.log(`[RDS-TICKET] Ticket recente encontrado: ID=${ticket.id}, status=${ticket.status}, updatedAt=${ticket.updatedAt}`);
-      }
+  if (!ticket && !isImported) {
+    const where: any = {
+      contactId,
+      companyId,
+      whatsappId: whatsapp.id
+    };
+    if (timeCreateNewTicket > 0) {
+      where.updatedAt = {
+        [Op.between]: [+sub(new Date(), { minutes: timeCreateNewTicket }), +new Date()]
+      };
     }
 
-    if (ticket && ticket.status !== "nps") {
-      console.log(`[RDS-TICKET] Reativando ticket recente ID=${ticket.id} como 'pending'`);
-      await ticket.update({
-        status: "pending",
+    const lastTicket = await Ticket.findOne({ where, order: [["updatedAt", "DESC"]] });
+
+    if (lastTicket && lastTicket.status !== "nps") {
+      console.log(`[RDS-TICKET] Reabrindo último ticket ID=${lastTicket.id} (status=${lastTicket.status}) em vez de criar outro`);
+      await lastTicket.update({
+        status: (!isNil(safeSettings.enableLGPD) && openAsLGPD && !groupContact)
+          ? "lgpd"
+          : (whatsapp.groupAsTicket === "enabled" || !groupContact) ? "pending" : "group",
         unreadMessages,
-        companyId,
+        userId: null,
+        queueId: null,
+        isBot: groupContact ? false : connectionLevelAi,
+        useIntegration: !groupContact && connectionLevelAi,
+        integrationId: !groupContact && connectionLevelAi ? lastTicket.integrationId : null
       });
+      ticket = lastTicket;
     }
   }
 

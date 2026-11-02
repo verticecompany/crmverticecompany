@@ -5,7 +5,7 @@ import CssBaseline from "@material-ui/core/CssBaseline";
 import TextField from "@material-ui/core/TextField";
 import Link from "@material-ui/core/Link";
 import Typography from "@material-ui/core/Typography";
-import { makeStyles } from "@material-ui/core/styles";
+import { makeStyles, useTheme } from "@material-ui/core/styles";
 import useAppTranslation from "../../hooks/useAppTranslation";
 import { AuthContext } from "../../context/Auth/AuthContext";
 import IconButton from "@material-ui/core/IconButton";
@@ -17,7 +17,7 @@ import { toast } from "react-toastify";
 import toastError from "../../errors/toastError";
 import useSettings from "../../hooks/useSettings";
 import MinimalLanguageSelector from "../../components/MinimalLanguageSelector";
-import { OFFICIAL_LOGO as logoVB } from "../../constants/defaultLogos";
+import { OFFICIAL_LOGO } from "../../constants/defaultLogos";
 import { openApi } from "../../services/api";
 import {
     openGoogleLoginPopup,
@@ -309,6 +309,9 @@ function GoogleIcon({ className }) {
 const Login = () => {
     const { t } = useAppTranslation();
     const classes = useStyles();
+    const theme = useTheme();
+    const logoVB =
+        (typeof theme.calculatedLogoDark === "function" && theme.calculatedLogoDark()) || OFFICIAL_LOGO;
     const [user, setUser] = useState({ email: "", password: "" });
     const [showPassword, setShowPassword] = useState(false);
     const { getPublicSetting } = useSettings();
@@ -436,7 +439,14 @@ const Login = () => {
                 <div className={classes.centerWrap}>
                     <CssBaseline />
                     <div className={classes.paper}>
-                        <img src={logoVB} alt="VBsolution" className={classes.heroLogo} />
+                        <img
+                            src={logoVB}
+                            alt={theme.appName || "Logo"}
+                            className={classes.heroLogo}
+                            onError={(e) => {
+                                if (!e.currentTarget.src.endsWith(OFFICIAL_LOGO)) e.currentTarget.src = OFFICIAL_LOGO;
+                            }}
+                        />
                         <Typography component="h1" className={classes.welcome}>
                             {t("login.welcome")}
                         </Typography>
