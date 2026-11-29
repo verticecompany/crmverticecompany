@@ -27,6 +27,7 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/src/database/migrations ./src/database/migrations
 COPY --from=builder /app/config ./config
 COPY --from=builder /app/.sequelizerc ./.sequelizerc
+COPY --from=builder /app/tsconfig.json ./tsconfig.json
 
 EXPOSE 8080
 
