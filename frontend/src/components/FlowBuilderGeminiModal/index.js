@@ -44,6 +44,10 @@ import { InputAdornment } from "@material-ui/core";
 
 // Lista de modelos Gemini suportados
 const geminiModels = [
+  "gemini-3-flash-preview",
+  "gemini-2.5-flash",
+  "gemini-2.5-pro",
+  "gemini-flash-latest",
   "gemini-pro",
   "gemini-1.5-pro", 
   "gemini-1.5-flash",
