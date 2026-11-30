@@ -25,3 +25,4 @@ backend/tmp/
 backend/.wwebjs_auth/
 backend/.wwebjs_cache/
 backend/sessions/
+.env*
