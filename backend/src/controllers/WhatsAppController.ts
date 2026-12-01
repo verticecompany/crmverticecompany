@@ -799,14 +799,14 @@ export const storeInstagramLogin = async (
         {
           channel: "instagram",
           name: connectionPayload.name,
-          facebookPageUserId: profile.id,
-          username: profile.username
+          facebookPageUserId: igId,
+          username: igUsername
         }
       ],
       nextSteps: subscribe.ok
         ? [
             "Envie um DM de teste para @ " +
-              (profile.username || "sua conta") +
+              (igUsername || "sua conta") +
               " a partir de outra conta Instagram."
           ]
         : [
