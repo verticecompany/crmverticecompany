@@ -26,6 +26,20 @@ export function buildInstagramAuthorizeUrl(clientId, redirectUri, scopes) {
   return `https://www.instagram.com/oauth/authorize?${params.toString()}`;
 }
 
+export function buildInstagramUnifiedAuthorizeUrl(clientId, configId, redirectUri) {
+  const params = new URLSearchParams({
+    client_id: String(clientId || "").trim(),
+    config_id: String(configId || "").trim(),
+    display: "popup",
+    override_default_response_type: "true",
+    redirect_uri: redirectUri,
+    response_type: "code",
+    state: IG_OAUTH_STATE_POPUP,
+    prompt: "login",
+  });
+  return `https://www.facebook.com/dialog/oauth?${params.toString()}`;
+}
+
 /** Login forçado → authorize (pede usuário/senha de novo). */
 export function buildInstagramLoginGateUrl(authorizeUrl) {
   return `https://www.instagram.com/accounts/login/?force_authentication=1&next=${encodeURIComponent(

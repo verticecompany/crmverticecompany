@@ -3,13 +3,167 @@ import logger from "../../utils/logger";
 import {
   getInstagramAppId,
   getInstagramAppSecret,
+  getMetaAppId,
   getMetaAppSecret
 } from "../../helpers/getMetaAppCredentials";
 
 const IG_GRAPH = "https://graph.instagram.com";
+const FB_GRAPH = "https://graph.facebook.com";
 const IG_GRAPH_VERSION = "v21.0";
 
 export const INSTAGRAM_LOGIN_PROVIDER = "instagram_login";
+
+export function getInstagramUnifiedConfigId(): string {
+  return String(process.env.INSTAGRAM_UNIFIED_CONFIG_ID || "").trim();
+}
+
+export async function exchangeInstagramUnifiedCode(
+  code: string,
+  redirectUri: string
+): Promise<{
+  accessToken: string;
+  igUserId: string;
+  username?: string;
+  name?: string;
+  facebookPageId?: string;
+  subscribe: { ok: boolean; error?: string };
+}> {
+  const clientId = getMetaAppId();
+  const clientSecret = getMetaAppSecret();
+  if (!clientId || !clientSecret) {
+    throw new Error("ERR_META_APP_CREDENTIALS");
+  }
+
+  const tokenRes = await axios.get(`${FB_GRAPH}/${IG_GRAPH_VERSION}/oauth/access_token`, {
+    params: {
+      client_id: clientId,
+      client_secret: clientSecret,
+      redirect_uri: redirectUri,
+      code: String(code).trim()
+    },
+    timeout: 20000
+  });
+
+  const accessToken = String(tokenRes.data?.access_token || "").trim();
+  if (!accessToken) {
+    throw new Error("Meta Unified Login não retornou access_token.");
+  }
+
+  let igUserId = "";
+  let username: string | undefined;
+  let name: string | undefined;
+  let facebookPageId: string | undefined;
+  let subscribeToken = accessToken;
+
+  // 1) Tenta descobrir target_ids diretamente via debug_token (funciona mesmo sem Página do Facebook)
+  try {
+    const dbg = await axios.get(`${FB_GRAPH}/${IG_GRAPH_VERSION}/debug_token`, {
+      params: {
+        input_token: accessToken,
+        access_token: `${clientId}|${clientSecret}`
+      },
+      timeout: 15000
+    });
+    const granular = dbg.data?.data?.granular_scopes;
+    if (Array.isArray(granular)) {
+      for (const gs of granular) {
+        if (
+          String(gs?.scope || "").includes("instagram") &&
+          Array.isArray(gs?.target_ids) &&
+          gs.target_ids.length > 0
+        ) {
+          igUserId = String(gs.target_ids[0]).trim();
+          break;
+        }
+      }
+    }
+  } catch (dbgErr: any) {
+    logger.warn("[exchangeInstagramUnifiedCode] debug_token falhou", {
+      error: dbgErr?.message
+    });
+  }
+
+  // 2) Fallback: /me/accounts (caso exista Página do Facebook vinculada ao IG)
+  if (!igUserId) {
+    try {
+      const accs = await axios.get(`${FB_GRAPH}/${IG_GRAPH_VERSION}/me/accounts`, {
+        params: {
+          fields: "id,name,access_token,instagram_business_account{id,username,name}",
+          access_token: accessToken
+        },
+        timeout: 15000
+      });
+      const pages = Array.isArray(accs.data?.data) ? accs.data.data : [];
+      const pageWithIg = pages.find((p: any) => p?.instagram_business_account?.id);
+      if (pageWithIg) {
+        facebookPageId = String(pageWithIg.id);
+        subscribeToken = String(pageWithIg.access_token || accessToken);
+        igUserId = String(pageWithIg.instagram_business_account.id);
+        username = pageWithIg.instagram_business_account.username;
+        name = pageWithIg.instagram_business_account.name;
+      }
+    } catch (accErr: any) {
+      logger.warn("[exchangeInstagramUnifiedCode] /me/accounts falhou", {
+        error: accErr?.message
+      });
+    }
+  }
+
+  // 3) Busca username/name do perfil IG se ainda não preenchido
+  if (igUserId && !username) {
+    try {
+      const prof = await axios.get(`${FB_GRAPH}/${IG_GRAPH_VERSION}/${igUserId}`, {
+        params: {
+          fields: "id,username,name",
+          access_token: accessToken
+        },
+        timeout: 15000
+      });
+      username = prof.data?.username || username;
+      name = prof.data?.name || name;
+    } catch {
+      // ignore
+    }
+  }
+
+  if (!igUserId) {
+    throw new Error(
+      "Nenhuma conta profissional do Instagram foi compartilhada neste login. Selecione sua conta do Instagram na tela de permissões da Meta e tente novamente."
+    );
+  }
+
+  // 4) Inscreve webhooks na Página (se houver) ou no próprio ativo IG
+  let subscribe: { ok: boolean; error?: string } = { ok: false };
+  try {
+    const subTarget = facebookPageId || igUserId;
+    await axios.post(
+      `${FB_GRAPH}/${IG_GRAPH_VERSION}/${subTarget}/subscribed_apps`,
+      null,
+      {
+        params: {
+          subscribed_fields: "messages",
+          access_token: subscribeToken
+        },
+        timeout: 15000
+      }
+    );
+    subscribe = { ok: true };
+  } catch (subErr: any) {
+    subscribe = {
+      ok: false,
+      error: subErr?.response?.data?.error?.message || subErr?.message
+    };
+  }
+
+  return {
+    accessToken,
+    igUserId,
+    username,
+    name,
+    facebookPageId,
+    subscribe
+  };
+}
 
 export const INSTAGRAM_LOGIN_SCOPES = [
   "instagram_business_basic",

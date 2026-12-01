@@ -620,13 +620,43 @@ export const getInstagramOAuthConfig = async (
 ): Promise<Response> => {
   const {
     getInstagramAppId,
-    getInstagramAppSecret
+    getInstagramAppSecret,
+    getMetaAppId,
+    getMetaAppSecret
   } = await import("../helpers/getMetaAppCredentials");
-  const appId = getInstagramAppId();
-  const hasSecret = Boolean(getInstagramAppSecret());
+  const { getInstagramUnifiedConfigId } = await import(
+    "../services/FacebookServices/instagramLoginAPI"
+  );
+  const igAppId = getInstagramAppId();
+  const hasIgSecret = Boolean(getInstagramAppSecret());
+  if (igAppId && hasIgSecret) {
+    return res.status(200).json({
+      mode: "instagram_login",
+      appId: igAppId,
+      configId: null,
+      configured: true,
+      redirectPath: "/connections/instagram-oauth"
+    });
+  }
+
+  const fbAppId = getMetaAppId();
+  const hasFbSecret = Boolean(getMetaAppSecret());
+  const unifiedConfigId = getInstagramUnifiedConfigId();
+  if (fbAppId && hasFbSecret && unifiedConfigId) {
+    return res.status(200).json({
+      mode: "unified_login",
+      appId: fbAppId,
+      configId: unifiedConfigId,
+      configured: true,
+      redirectPath: "/connections/instagram-oauth"
+    });
+  }
+
   return res.status(200).json({
-    appId: appId || null,
-    configured: Boolean(appId && hasSecret),
+    mode: "instagram_login",
+    appId: igAppId || null,
+    configId: unifiedConfigId || null,
+    configured: false,
     redirectPath: "/connections/instagram-oauth"
   });
 };
@@ -649,9 +679,15 @@ export const storeInstagramLogin = async (
     }
 
     const {
+      getInstagramAppId,
+      getInstagramAppSecret
+    } = await import("../helpers/getMetaAppCredentials");
+    const {
       exchangeInstagramAuthorizationCode,
       exchangeInstagramLongLivedToken,
+      exchangeInstagramUnifiedCode,
       getInstagramLoginProfile,
+      getInstagramUnifiedConfigId,
       subscribeInstagramLoginWebhooks,
       INSTAGRAM_LOGIN_PROVIDER
     } = await import("../services/FacebookServices/instagramLoginAPI");
@@ -670,23 +706,48 @@ export const storeInstagramLogin = async (
       });
     }
 
-    const short = await exchangeInstagramAuthorizationCode(code, redirectUri);
-    const longLived = await exchangeInstagramLongLivedToken(short.accessToken);
-    const profile = await getInstagramLoginProfile(longLived.accessToken);
-    const subscribe = await subscribeInstagramLoginWebhooks(longLived.accessToken);
+    const hasLegacyIg = Boolean(getInstagramAppId() && getInstagramAppSecret());
+    const unifiedConfigId = getInstagramUnifiedConfigId();
+
+    let accessToken: string;
+    let igId: string;
+    let userIdForMeta: string;
+    let igUsername: string | undefined;
+    let igName: string | undefined;
+    let subscribe: { ok: boolean; error?: string };
+
+    if (!hasLegacyIg && unifiedConfigId) {
+      const unified = await exchangeInstagramUnifiedCode(code, redirectUri);
+      accessToken = unified.accessToken;
+      igId = unified.igUserId;
+      userIdForMeta = unified.facebookPageId || unified.igUserId;
+      igUsername = unified.username;
+      igName = unified.name;
+      subscribe = unified.subscribe;
+    } else {
+      const short = await exchangeInstagramAuthorizationCode(code, redirectUri);
+      const longLived = await exchangeInstagramLongLivedToken(short.accessToken);
+      const profile = await getInstagramLoginProfile(longLived.accessToken);
+      subscribe = await subscribeInstagramLoginWebhooks(longLived.accessToken);
+      accessToken = longLived.accessToken;
+      igId = profile.id;
+      userIdForMeta = String(short.userId || profile.id);
+      igUsername = profile.username;
+      igName = profile.name;
+    }
 
     const igLabel =
-      [profile.username, profile.name, profile.id].find(
+      [igUsername, igName, igId].find(
         (v) => v != null && String(v).trim() !== "" && String(v) !== "undefined"
       ) || "instagram";
 
     const connectionPayload = {
       companyId,
       name: `Insta ${igLabel}`,
-      facebookUserId: String(short.userId || profile.id),
-      facebookPageUserId: profile.id,
-      facebookUserToken: longLived.accessToken,
-      tokenMeta: longLived.accessToken,
+      facebookUserId: userIdForMeta,
+      facebookPageUserId: igId,
+      facebookUserToken: accessToken,
+      tokenMeta: accessToken,
       provider: INSTAGRAM_LOGIN_PROVIDER,
       isDefault: false,
       channel: "instagram",
@@ -700,7 +761,7 @@ export const storeInstagramLogin = async (
 
     const exist = await Whatsapp.findOne({
       where: {
-        facebookPageUserId: profile.id,
+        facebookPageUserId: igId,
         channel: "instagram",
         companyId
       }
@@ -724,8 +785,8 @@ export const storeInstagramLogin = async (
     logger.info("[storeInstagramLogin] Conexão Instagram Login OK", {
       companyId,
       connectionId: whatsapp?.id,
-      igId: profile.id,
-      username: profile.username,
+      igId,
+      username: igUsername,
       subscribeOk: subscribe.ok
     });
 

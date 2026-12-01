@@ -12,6 +12,7 @@ import {
 import {
   IG_OAUTH_RESULT_KEY,
   buildInstagramAuthorizeUrl,
+  buildInstagramUnifiedAuthorizeUrl,
   openInstagramOAuthPopup,
   subscribeInstagramOAuthCallback,
 } from "./instagramOAuthPopup";
@@ -70,6 +71,7 @@ export default function MetaMessengerOAuthConnect({
 }) {
   const [busy, setBusy] = useState(false);
   const [instagramAppId, setInstagramAppId] = useState(ENV_INSTAGRAM_APP_ID);
+  const [instagramUnifiedConfigId, setInstagramUnifiedConfigId] = useState("");
   const unsubRef = useRef(null);
   const isInstagram = channel === "instagram";
   const label =
@@ -90,6 +92,9 @@ export default function MetaMessengerOAuthConnect({
         const { data } = await api.get("/instagram/oauth-config");
         if (!cancelled && data?.appId) {
           setInstagramAppId(String(data.appId).trim());
+        }
+        if (!cancelled && data?.configId) {
+          setInstagramUnifiedConfigId(String(data.configId).trim());
         }
       } catch (err) {
         console.warn("[Connections] /instagram/oauth-config", err);
@@ -123,11 +128,17 @@ export default function MetaMessengerOAuthConnect({
     }
 
     const redirectUri = `${window.location.origin}/connections/instagram-oauth`;
-    const url = buildInstagramAuthorizeUrl(
-      clientId,
-      redirectUri,
-      META_INSTAGRAM_BUSINESS_LOGIN_SCOPES
-    );
+    const url = instagramUnifiedConfigId
+      ? buildInstagramUnifiedAuthorizeUrl(
+          clientId,
+          instagramUnifiedConfigId,
+          redirectUri
+        )
+      : buildInstagramAuthorizeUrl(
+          clientId,
+          redirectUri,
+          META_INSTAGRAM_BUSINESS_LOGIN_SCOPES
+        );
     setBusy(true);
 
     if (typeof unsubRef.current === "function") unsubRef.current();
