@@ -18,6 +18,11 @@ import GoogleOAuthCallbackPage from "../pages/Login/GoogleOAuthCallbackPage";
 import Connections from "../pages/Connections/";
 import InstagramOAuthCallback from "../pages/Connections/InstagramOAuthCallback";
 import InstagramOAuthStart from "../pages/Connections/InstagramOAuthStart";
+import {
+  PrivacyPolicyPage,
+  TermsOfServicePage,
+  DataDeletionPage,
+} from "../pages/LegalPages";
 import Settings from "../pages/SettingsCustom/";
 import Financeiro from "../pages/Financeiro/";
 import PlatformApiHub from "../pages/PlatformApiHub/";
@@ -164,6 +169,12 @@ const RoutesContent = () => {
         <Route exact path="/teste-gratis" component={TesteGratis} title="Teste grátis" allowWhenAuth />
         <Route exact path="/register/teste-gratis" component={RegisterTesteGratis} title="Cadastro teste grátis" allowWhenAuth />
         <Route exact path="/white-label" component={RegisterWhiteLabel} title="White Label" allowWhenAuth />
+        <Route exact path="/privacidade" component={PrivacyPolicyPage} title="Política de Privacidade" allowWhenAuth />
+        <Route exact path="/privacy" component={PrivacyPolicyPage} title="Privacy Policy" allowWhenAuth />
+        <Route exact path="/termos" component={TermsOfServicePage} title="Termos de Uso" allowWhenAuth />
+        <Route exact path="/terms" component={TermsOfServicePage} title="Terms of Service" allowWhenAuth />
+        <Route exact path="/exclusao-de-dados" component={DataDeletionPage} title="Exclusão de Dados" allowWhenAuth />
+        <Route exact path="/data-deletion" component={DataDeletionPage} title="Data Deletion" allowWhenAuth />
         <WhatsAppsProvider>
           <CampaignSendingProvider>
           <LoggedInLayout hideMenu={isCompanyExpired()}>

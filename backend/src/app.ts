@@ -22,6 +22,7 @@ import basicAuth from 'basic-auth';
 import "./emailQueues";
 import { registerMcpHttpRoutes } from "./routes/mcpHttpRoutes";
 import { registerMcpBrandRoutes } from "./services/McpHttpServices/mcpBrandAssets";
+import legalRoutes from "./routes/legalRoutes";
 
 // Função de middleware para autenticação básica
 export const isBullAuth = (req, res, next) => {
@@ -124,6 +125,7 @@ app.use("/public", (req, res, next) => {
 app.get("/", (_req, res) => res.json({ ok: true }));
 app.get("/health", (_req, res) => res.json({ ok: true }));
 app.get("/healthz", (_req, res) => res.json({ ok: true }));
+app.use(legalRoutes);
 
 // Favicon / branding VBSolution (Claude, OAuth authorize, browsers)
 registerMcpBrandRoutes(app);
