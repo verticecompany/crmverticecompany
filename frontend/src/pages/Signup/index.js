@@ -411,7 +411,7 @@ const SignUp = () => {
     return (
         <React.Fragment>
             <Helmet>
-                <title>VBSolution - Cadastre-se</title>
+                <title>Vértice Company - Cadastre-se</title>
                 <link rel="icon" href="/favicon.png" />
             </Helmet>
 

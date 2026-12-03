@@ -168,7 +168,7 @@ const messages = {
         passwordRequired: "أدخل كلمة المرور",
         passwordMismatch: "كلمتا المرور غير متطابقتين",
         passwordConfirmRequired: "أكد كلمة المرور",
-        success: "تم إنشاء الحساب. مرحباً بك في VBSolution CRM.",
+        success: "تم إنشاء الحساب. مرحباً بك في Vértice Company CRM.",
         fail: "تعذر إنشاء الحساب.",
         emailTaken: "هذا البريد مسجل بالفعل",
         phoneTaken: "الهاتف مسجل بالفعل أو غير صالح"
@@ -188,7 +188,7 @@ const messages = {
         taglineMid: "",
         taglineWord2: "المستقبل",
         quote:
-          "بينما لا يزال الكثيرون يدونون الملاحظات، يتوسع آخرون بالفعل. VBSolution CRM هو الفرق بين محاولة البيع وبناء آلة مبيعات.",
+          "بينما لا يزال الكثيرون يدونون الملاحظات، يتوسع آخرون بالفعل. Vértice Company CRM هو الفرق بين محاولة البيع وبناء آلة مبيعات.",
         author: "ليوناردو سينا",
         form: {
           email: "البريد الإلكتروني",

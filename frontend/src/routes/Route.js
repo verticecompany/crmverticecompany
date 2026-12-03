@@ -12,7 +12,7 @@ const Route = ({ component: Component, isPrivate = false, title, allowWhenAuth =
 
 	useEffect(() => {
 		// Título base sempre presente
-		const baseTitle = "VBSolution";
+		const baseTitle = "Vértice Company";
 		
 		if (title) {
 			// Se houver título da página: "Título - VBSolution"

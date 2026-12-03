@@ -416,7 +416,7 @@ const Login = () => {
     return (
         <>
             <Helmet>
-                <title>VBSolution - Login</title>
+                <title>Vértice Company - Login</title>
                 <link rel="icon" href="/favicon.png" />
             </Helmet>
 
