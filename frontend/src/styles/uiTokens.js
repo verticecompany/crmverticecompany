@@ -28,16 +28,16 @@ export function getUiTokens(themeOrMode) {
   const dark = resolveMode(themeOrMode) === "dark";
   return {
     dark,
-    border: dark ? "rgba(255, 255, 255, 0.07)" : "rgba(15, 23, 42, 0.07)",
-    borderStrong: dark ? "rgba(255, 255, 255, 0.12)" : "rgba(15, 23, 42, 0.12)",
-    divider: dark ? "rgba(255, 255, 255, 0.06)" : "rgba(15, 23, 42, 0.06)",
-    hoverBg: dark ? "rgba(255, 255, 255, 0.06)" : "rgba(15, 23, 42, 0.045)",
-    selectedBg: dark ? "rgba(255, 255, 255, 0.11)" : "rgba(15, 23, 42, 0.07)",
-    pressedBg: dark ? "rgba(255, 255, 255, 0.16)" : "rgba(15, 23, 42, 0.1)",
+    border: dark ? "rgba(255, 255, 255, 0.18)" : "rgba(18, 26, 46, 0.14)",
+    borderStrong: dark ? "rgba(255, 255, 255, 0.28)" : "rgba(18, 26, 46, 0.22)",
+    divider: dark ? "rgba(255, 255, 255, 0.18)" : "rgba(18, 26, 46, 0.14)",
+    hoverBg: dark ? "rgba(255, 255, 255, 0.06)" : "rgba(18, 26, 46, 0.045)",
+    selectedBg: dark ? "rgba(255, 255, 255, 0.11)" : "rgba(18, 26, 46, 0.07)",
+    pressedBg: dark ? "rgba(255, 255, 255, 0.16)" : "rgba(18, 26, 46, 0.1)",
     selectedShadow: dark
       ? "0 1px 2px rgba(0, 0, 0, 0.35)"
-      : "0 1px 2px rgba(15, 23, 42, 0.08)",
-    focusRing: dark ? "rgba(255, 255, 255, 0.6)" : "rgba(15, 23, 42, 0.42)",
+      : "0 1px 2px rgba(18, 26, 46, 0.08)",
+    focusRing: dark ? "rgba(255, 255, 255, 0.6)" : "rgba(18, 26, 46, 0.42)",
     disabledOpacity: 0.45,
     radius: UI_RADIUS,
     space: UI_SPACE,

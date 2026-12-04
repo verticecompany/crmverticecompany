@@ -19,12 +19,11 @@ import useSettings from "../../hooks/useSettings";
 import MinimalLanguageSelector from "../../components/MinimalLanguageSelector";
 import { OFFICIAL_LOGO } from "../../constants/defaultLogos";
 import { openApi } from "../../services/api";
+import { DISPLAY_FONT_FAMILY, PREMIUM_FONT_FAMILY } from "../../constants/typography";
 import {
     openGoogleLoginPopup,
     subscribeGoogleLoginCallback,
 } from "../../utils/googleLoginOAuth";
-
-const LOGIN_BG_URL = `${process.env.PUBLIC_URL || ""}/login-bg-space.png`;
 
 const useStyles = makeStyles(() => ({
     root: {
@@ -32,93 +31,122 @@ const useStyles = makeStyles(() => ({
         minHeight: "100vh",
         width: "100%",
         display: "flex",
+        overflowX: "hidden",
+        backgroundColor: "#FFFFFF",
+        "@media (max-width: 860px)": {
+            flexDirection: "column",
+        },
+    },
+    "@keyframes fadeUpIn": {
+        from: { opacity: 0, transform: "translateY(28px)" },
+        to: { opacity: 1, transform: "translateY(0)" },
+    },
+    "@media (prefers-reduced-motion: reduce)": {
+        brandPane: { animation: "none !important" },
+        formPane: { animation: "none !important" },
+    },
+    brandPane: {
+        position: "relative",
+        flex: "1 1 50%",
+        minHeight: "100vh",
+        display: "flex",
+        flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
+        backgroundColor: "#1B2A4A",
         overflow: "hidden",
-        backgroundColor: "#010a1f",
+        padding: "48px 32px",
+        boxSizing: "border-box",
+        animation: "$fadeUpIn 0.7s ease-out",
+        "@media (max-width: 860px)": {
+            flex: "0 0 auto",
+            minHeight: 220,
+            padding: "40px 24px",
+        },
     },
-    bgLayer: {
+    brandLines: {
         position: "absolute",
         inset: 0,
-        overflow: "hidden",
         pointerEvents: "none",
-        backgroundColor: "#010a1f",
-    },
-    bgFallback: {
-        position: "absolute",
-        inset: 0,
-        background: "linear-gradient(180deg, #010a1f 0%, #061a3d 42%, #0a2a5c 100%)",
-    },
-    bgImage: {
-        position: "absolute",
-        inset: 0,
-        width: "100%",
-        height: "100%",
-        objectFit: "cover",
-        objectPosition: "center bottom",
-        opacity: 0.58,
-        imageRendering: "auto",
-        transform: "translateZ(0)",
-        backfaceVisibility: "hidden",
-        filter: "brightness(0.78) saturate(1.15) hue-rotate(8deg)",
-    },
-    bgOverlay: {
-        position: "absolute",
-        inset: 0,
-        background: [
-            "radial-gradient(ellipse 85% 65% at 50% 35%, rgba(11, 42, 126, 0.28) 0%, rgba(1, 10, 31, 0.72) 100%)",
-            "linear-gradient(180deg, rgba(1, 10, 31, 0.35) 0%, rgba(6, 26, 61, 0.22) 48%, rgba(1, 10, 31, 0.55) 100%)",
+        backgroundImage: [
+            "linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px)",
+            "linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px)",
         ].join(", "),
-        pointerEvents: "none",
+        backgroundSize: "48px 48px",
+        maskImage:
+            "radial-gradient(ellipse 70% 60% at 50% 50%, black 30%, transparent 85%)",
+    },
+    brandWordmark: {
+        position: "relative",
+        fontFamily: DISPLAY_FONT_FAMILY,
+        fontWeight: 700,
+        letterSpacing: "-0.045em",
+        lineHeight: 0.95,
+        color: "#ffffff",
+        fontSize: "clamp(48px, 8vw, 104px)",
+        textAlign: "center",
+        margin: 0,
+        "@media (max-width: 860px)": {
+            fontSize: "clamp(36px, 12vw, 56px)",
+        },
+    },
+    brandTagline: {
+        position: "relative",
+        marginTop: 18,
+        fontFamily: PREMIUM_FONT_FAMILY,
+        fontSize: 11,
+        fontWeight: 500,
+        letterSpacing: "0.22em",
+        textTransform: "uppercase",
+        color: "rgba(255,255,255,0.62)",
+        textAlign: "center",
+    },
+    formPane: {
+        position: "relative",
+        flex: "1 1 50%",
+        minHeight: "100vh",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: "#FFFFFF",
+        padding: "48px 24px",
+        boxSizing: "border-box",
+        animation: "$fadeUpIn 0.7s ease-out 0.08s both",
+        "@media (max-width: 860px)": {
+            minHeight: "auto",
+            flex: "1 1 auto",
+            padding: "40px 24px 56px",
+        },
+    },
+    langSelectorWrap: {
+        position: "absolute",
+        top: 20,
+        right: 20,
+        zIndex: 3,
     },
     centerWrap: {
-        position: "relative",
-        zIndex: 2,
         width: "100%",
-        maxWidth: 440,
-        padding: "24px 20px",
+        maxWidth: 380,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-    },
-    paper: {
-        width: "100%",
-        padding: "34px 32px 30px",
-        borderRadius: 24,
-        background: "rgba(22, 22, 24, 0.68)",
-        backdropFilter: "blur(40px) saturate(1.2)",
-        WebkitBackdropFilter: "blur(40px) saturate(1.2)",
-        border: "1px solid rgba(255, 255, 255, 0.06)",
-        boxShadow: [
-            "0 0 0 0.5px rgba(255, 255, 255, 0.05) inset",
-            "0 32px 64px rgba(0, 0, 0, 0.38)",
-        ].join(", "),
-        animation: "$fadeUp 0.6s ease-out",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif',
     },
     heroLogo: {
-        width: 160,
+        width: 120,
         height: "auto",
-        marginBottom: 4,
-        opacity: 0.96,
+        marginBottom: 20,
     },
     welcome: {
-        fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
-        fontSize: 22,
-        fontWeight: 600,
-        letterSpacing: "-0.02em",
+        fontFamily: DISPLAY_FONT_FAMILY,
+        fontSize: 28,
+        fontWeight: 500,
+        letterSpacing: "-0.03em",
         marginTop: 0,
-        marginBottom: 20,
+        marginBottom: 28,
         textAlign: "center",
-        lineHeight: 1.2,
-        color: "#ffffff",
-    },
-    "@keyframes fadeUp": {
-        from: { opacity: 0, transform: "translateY(18px)" },
-        to: { opacity: 1, transform: "translateY(0)" },
+        lineHeight: 1.15,
+        color: "#121A2E",
     },
     form: {
         width: "100%",
@@ -128,93 +156,61 @@ const useStyles = makeStyles(() => ({
         padding: "4px 0 0",
     },
     authNotice: {
-        marginBottom: 14,
+        marginBottom: 18,
         padding: "12px 14px",
-        borderRadius: 14,
-        background: "rgba(239, 68, 68, 0.1)",
-        border: "1px solid rgba(248, 113, 113, 0.2)",
+        borderRadius: 8,
+        background: "rgba(201, 123, 123, 0.1)",
+        border: "1px solid rgba(201, 123, 123, 0.3)",
         textAlign: "left",
         width: "100%",
     },
     authNoticeTitle: {
-        color: "#fecaca",
+        color: "#a23f3f",
         fontSize: 13,
         fontWeight: 600,
         lineHeight: 1.45,
         marginBottom: 4,
     },
     authNoticeEmail: {
-        color: "#fca5a5",
+        color: "#a23f3f",
         fontSize: 12,
         marginBottom: 8,
         wordBreak: "break-word",
     },
     authNoticeLink: {
-        color: "#ffffff",
+        color: "#2F4A85",
         fontSize: 12,
-        fontWeight: 600,
+        fontWeight: 700,
         textDecoration: "none",
+        textTransform: "uppercase",
+        letterSpacing: "0.06em",
         "&:hover": {
             textDecoration: "underline",
         },
     },
     textField: {
-        marginTop: 10,
+        marginTop: 14,
         marginBottom: 2,
-        "& .MuiOutlinedInput-root": {
-            borderRadius: 12,
-            backgroundColor: "rgba(255, 255, 255, 0.07)",
-            minHeight: 50,
-            transition: "background-color 0.25s ease",
-            "& fieldset": {
-                border: "none",
-            },
-            "&:hover": {
-                backgroundColor: "rgba(255, 255, 255, 0.09)",
-            },
-            "&.Mui-focused": {
-                backgroundColor: "rgba(255, 255, 255, 0.11)",
-                boxShadow: "none",
-            },
-            "&.Mui-focused fieldset": {
-                border: "none",
-            },
-        },
-        "& .MuiOutlinedInput-notchedOutline": {
-            border: "none",
-        },
         "& .MuiOutlinedInput-input": {
-            color: "#ffffff",
-            fontSize: 16,
+            color: "#121A2E",
+            fontSize: 15,
             fontWeight: 400,
-            letterSpacing: "-0.01em",
-            caretColor: "#ffffff",
-            padding: "14px 16px",
+            letterSpacing: "-0.005em",
+            caretColor: "#121A2E",
+            padding: "10px 2px",
         },
         "& input:-webkit-autofill": {
-            WebkitBoxShadow: "0 0 0 1000px rgba(44, 44, 46, 0.95) inset",
-            WebkitTextFillColor: "#ffffff",
-            caretColor: "#ffffff",
+            WebkitBoxShadow: "0 0 0 1000px #ffffff inset",
+            WebkitTextFillColor: "#121A2E",
+            caretColor: "#121A2E",
             transition: "background-color 9999s ease-out 0s",
         },
-        "& .MuiInputLabel-root": {
-            color: "#ffffff",
-            fontSize: 16,
-            fontWeight: 400,
-            letterSpacing: "-0.01em",
-            "&.Mui-focused": {
-                color: "#ffffff",
-            },
-            "&.MuiInputLabel-shrink": {
-                color: "#ffffff",
-            },
-        },
         "& .MuiFormHelperText-root": {
-            color: "rgba(255, 255, 255, 0.45)",
+            color: "rgba(18,26,46,.45)",
         },
     },
     registerLink: {
-        color: "rgba(255, 255, 255, 0.55)",
+        color: "rgba(18,26,46,.55)",
         textDecoration: "none",
         fontSize: 12,
         fontWeight: 400,
@@ -223,70 +219,34 @@ const useStyles = makeStyles(() => ({
         marginTop: 6,
         transition: "color 0.2s ease",
         "&:hover": {
-            color: "rgba(255, 255, 255, 0.88)",
+            color: "#2F4A85",
             textDecoration: "none",
         },
     },
     submit: {
-        marginTop: 20,
+        marginTop: 26,
         marginBottom: 4,
-        background: "rgba(255, 255, 255, 0.92)",
-        color: "#09090b !important",
-        borderRadius: 12,
-        padding: "11px 0",
-        fontSize: 15,
-        fontWeight: 500,
-        letterSpacing: "-0.01em",
-        textTransform: "none",
-        boxShadow: "0 1px 2px rgba(0, 0, 0, 0.12)",
-        transition: "background 0.2s ease, transform 0.15s ease",
-        "&:hover": {
-            background: "#ffffff",
-            color: "#09090b !important",
-        },
-        "&:active": {
-            transform: "scale(0.985)",
-        },
-        "&:focus": {
-            outline: "none",
-        },
     },
     dividerRow: {
         display: "flex",
         alignItems: "center",
         gap: 12,
-        margin: "16px 0 14px",
+        margin: "20px 0 16px",
     },
     dividerLine: {
         flex: 1,
         height: 1,
-        background: "rgba(255, 255, 255, 0.08)",
+        background: "rgba(18,26,46,.14)",
     },
     dividerText: {
-        color: "rgba(255, 255, 255, 0.38)",
+        color: "rgba(18,26,46,.5)",
         fontSize: 11,
         fontWeight: 500,
-        letterSpacing: "0.08em",
+        letterSpacing: "0.1em",
         textTransform: "uppercase",
     },
     googleButton: {
-        padding: "11px 16px",
-        borderRadius: 12,
-        fontSize: 15,
-        fontWeight: 500,
-        letterSpacing: "-0.01em",
-        textTransform: "none",
-        background: "rgba(255, 255, 255, 0.07)",
-        color: "rgba(255, 255, 255, 0.92)",
-        border: "none",
-        boxShadow: "none",
-        transition: "background 0.25s ease",
-        "&:hover": {
-            background: "rgba(255, 255, 255, 0.11)",
-        },
-        "&:focus": {
-            outline: "none",
-        },
+        width: "100%",
     },
     googleButtonIcon: {
         width: 18,
@@ -421,24 +381,24 @@ const Login = () => {
             </Helmet>
 
             <div className={classes.root}>
-                <div className={classes.bgLayer} aria-hidden="true">
-                    <div className={classes.bgFallback} />
-                    <img
-                        src={LOGIN_BG_URL}
-                        alt=""
-                        className={classes.bgImage}
-                        draggable={false}
-                        decoding="async"
-                        loading="eager"
-                    />
-                    <div className={classes.bgOverlay} />
+                <CssBaseline />
+
+                <div className={classes.brandPane}>
+                    <div className={classes.brandLines} aria-hidden="true" />
+                    <Typography component="h1" className={classes.brandWordmark}>
+                        VÉRTICE
+                    </Typography>
+                    <Typography className={classes.brandTagline}>
+                        {theme.appName || "Vértice Company"}
+                    </Typography>
                 </div>
 
-                <MinimalLanguageSelector enabledLanguages={enabledLanguages} variant="dark" />
+                <div className={classes.formPane}>
+                    <div className={classes.langSelectorWrap}>
+                        <MinimalLanguageSelector enabledLanguages={enabledLanguages} variant="light" />
+                    </div>
 
-                <div className={classes.centerWrap}>
-                    <CssBaseline />
-                    <div className={classes.paper}>
+                    <div className={classes.centerWrap}>
                         <img
                             src={logoVB}
                             alt={theme.appName || "Logo"}
@@ -447,7 +407,7 @@ const Login = () => {
                                 if (!e.currentTarget.src.endsWith(OFFICIAL_LOGO)) e.currentTarget.src = OFFICIAL_LOGO;
                             }}
                         />
-                        <Typography component="h1" className={classes.welcome}>
+                        <Typography component="h2" className={classes.welcome}>
                             {t("login.welcome")}
                         </Typography>
 
@@ -506,7 +466,7 @@ const Login = () => {
                                                 onClick={() => setShowPassword((value) => !value)}
                                                 edge="end"
                                                 size="small"
-                                                style={{ color: "rgba(255, 255, 255, 0.72)" }}
+                                                style={{ color: "rgba(18,26,46,.55)" }}
                                             >
                                                 {showPassword ? <VisibilityOff /> : <Visibility />}
                                             </IconButton>
@@ -518,6 +478,7 @@ const Login = () => {
                                 type="submit"
                                 fullWidth
                                 variant="contained"
+                                color="primary"
                                 className={classes.submit}
                             >
                                 {t("login.buttons.submit")}
@@ -533,7 +494,8 @@ const Login = () => {
                                     <Button
                                         type="button"
                                         fullWidth
-                                        variant="contained"
+                                        variant="outlined"
+                                        color="primary"
                                         className={classes.googleButton}
                                         onClick={handleGoogleLogin}
                                         disabled={googleLoading}

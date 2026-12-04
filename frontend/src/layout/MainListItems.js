@@ -75,6 +75,7 @@ const useStyles = makeStyles((theme) => {
       gap: 1,
     },
     item: {
+      position: "relative",
       height: SIDEBAR_ITEM_H,
       minHeight: SIDEBAR_ITEM_H,
       width: `calc(100% - ${SIDEBAR_ITEM_INSET * 2}px)`,
@@ -103,6 +104,16 @@ const useStyles = makeStyles((theme) => {
     itemActive: {
       backgroundColor: t.activeBg,
       color: t.textStrong,
+      "&::before": {
+        content: '""',
+        position: "absolute",
+        left: 0,
+        top: "20%",
+        bottom: "20%",
+        width: 2,
+        borderRadius: 2,
+        backgroundColor: t.dark ? "#ffffff" : t.iconStrong,
+      },
       "& $label": {
         fontWeight: 500,
       },

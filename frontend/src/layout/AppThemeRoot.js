@@ -31,7 +31,7 @@ import {
 import { buildChartPalette } from "../utils/chartColors";
 
 import "../styles/animations.css";
-import { PREMIUM_FONT_FAMILY } from "../constants/typography";
+import { PREMIUM_FONT_FAMILY, DISPLAY_FONT_FAMILY } from "../constants/typography";
 import { getUiTokens, getUiCssVariables } from "../styles/uiTokens";
 
 const defaultLogoLight = DEFAULT_LOGO_LIGHT;
@@ -72,28 +72,39 @@ const isValidHex = (color) => {
   return /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3}|[A-Fa-f0-9]{8})$/.test(color);
 };
 
-/** Fundos neutros (sem tom marrom); primária continua vinda do whitelabel */
-const LIGHT_BG_DEFAULT = "#f5f5f5";
+/** Fundos neutros — identidade Vértice (azul, nunca preto puro). */
+const LIGHT_BG_DEFAULT = "#FFFFFF";
 const LIGHT_BG_PAPER = "#ffffff";
-/** Modo escuro: cinzas (shell do CRM). */
-const DARK_BG_DEFAULT = "#2d2d2d";
-const DARK_BG_PAPER = "#3a3a3a";
-const DARK_BG_ELEVATED = "#454545";
+/** Seção alternada (claro) */
+const LIGHT_BG_ALT = "#F4F6FB";
+/** Modo escuro: azul-marinho profundo (shell do CRM). */
+const DARK_BG_DEFAULT = "#121A2E";
+const DARK_BG_PAPER = "#1B2A4A";
+const DARK_BG_ELEVATED = "#223560";
 /** Cards de KPI / quadros no escuro */
-const DARK_DASHBOARD_CARD = "#48484b";
-/** Topbar padrão modo escuro: azul escuro forte e nítido */
-const DARK_TOPBAR_DEFAULT = "#1e3a8a";
+const DARK_DASHBOARD_CARD = "#1B2A4A";
+/** Topbar padrão modo escuro */
+const DARK_TOPBAR_DEFAULT = "#121A2E";
 /** Painel do menu lateral desktop quando a empresa não definiu cor própria. */
-const SIDEBAR_PANEL_LIGHT = "#1f3d7a";
-const SIDEBAR_PANEL_DARK = "#1a3366";
+const SIDEBAR_PANEL_LIGHT = "#121A2E";
+const SIDEBAR_PANEL_DARK = "#121A2E";
+/** Identidade Vértice */
+const BRAND_PRIMARY = "#1B2A4A";
+const BRAND_PRIMARY_DARK = "#121A2E";
+const BRAND_ACCENT = "#2F4A85";
+const BRAND_SOFT = "#7F96C9";
+const LINE_COLOR_LIGHT = "rgba(18,26,46,.14)";
+const LINE_COLOR_DARK = "rgba(255,255,255,.18)";
+const TEXT_LIGHT = "#121A2E";
+const TEXT_SUPPORT_LIGHT = "rgba(18,26,46,.62)";
 
 const AppThemeRoot = ({ children }) => {
   const { user, isAuth } = useContext(AuthContext);
   const [locale, setLocale] = useState();
-  
+
   const getSafeColor = (color) => {
     if (color && isValidHex(color)) return color;
-    return "#3B82F6";
+    return BRAND_PRIMARY;
   };
 
   const appColorLocalStorage = getSafeColor(
@@ -270,7 +281,7 @@ const AppThemeRoot = ({ children }) => {
     const primaryButtonBgDark =
       buttonPrimaryColorDark && isValidHex(buttonPrimaryColorDark)
         ? buttonPrimaryColorDark
-        : "#3B82F6";
+        : BRAND_PRIMARY;
 
     const primaryButtonTextLight =
       buttonPrimaryTextColorLight && isValidHex(buttonPrimaryTextColorLight)
@@ -334,7 +345,7 @@ const AppThemeRoot = ({ children }) => {
             text:
               mode === "light"
                 ? {
-                    primary: "rgba(0, 0, 0, 0.87)",
+                    primary: TEXT_LIGHT,
                     secondary: "rgba(0, 0, 0, 0.6)",
                     disabled: "rgba(0, 0, 0, 0.38)",
                   }
@@ -355,11 +366,11 @@ const AppThemeRoot = ({ children }) => {
               contrastText: "#ffffff",
             },
             secondary: {
-              main: mode === "light" ? "#64748b" : "#94a3b8",
+              main: mode === "light" ? BRAND_SOFT : "#A9BBE0",
               contrastText: "#ffffff",
             },
             error: {
-              main: mode === "light" ? "#c45c5c" : "#e08a8a",
+              main: mode === "light" ? "#C97B7B" : "#D98C8C",
               contrastText: "#ffffff",
             },
             textPrimary:
@@ -389,7 +400,7 @@ const AppThemeRoot = ({ children }) => {
             sidebarMenuTextPrimary: sidebarCx.isDark
               ? sidebarCx.textPrimary
               : mode === "light"
-                ? "rgba(0, 0, 0, 0.87)"
+                ? TEXT_LIGHT
                 : "rgba(255, 255, 255, 0.92)",
             sidebarMenuTextSecondary: sidebarCx.isDark
               ? sidebarCx.textSecondary
@@ -415,9 +426,9 @@ const AppThemeRoot = ({ children }) => {
             /** Navbar secundária, faixa de filtros e cabeçalho Activities — alinhado ao menu lateral no escuro */
             chromeSurface:
               mode === "light" ? LIGHT_BG_PAPER : DARK_BG_DEFAULT,
-            /** Área dos dashboards no escuro: preto; cards usam dashboardCard */
+            /** Área dos dashboards: seção alternada no claro, cartões no escuro */
             dashboardCanvas:
-              mode === "light" ? LIGHT_BG_DEFAULT : DARK_BG_PAPER,
+              mode === "light" ? LIGHT_BG_ALT : DARK_BG_PAPER,
             dashboardCard:
               mode === "light" ? LIGHT_BG_PAPER : DARK_DASHBOARD_CARD,
             /** Listagens em tela cheia: no escuro = cinza shell (#1e1e1e), não paper preto */
@@ -432,64 +443,81 @@ const AppThemeRoot = ({ children }) => {
             fontWeightMedium: 500,
             fontSize: 13,
             body1: {
+              fontFamily: PREMIUM_FONT_FAMILY,
               fontWeight: 400,
-              fontSize: "0.8125rem",
+              fontSize: "0.875rem",
               lineHeight: 1.5,
-              letterSpacing: "-0.01em",
+              letterSpacing: "-0.005em",
             },
             body2: {
+              fontFamily: PREMIUM_FONT_FAMILY,
               fontWeight: 400,
-              fontSize: "0.75rem",
+              fontSize: "0.8125rem",
               lineHeight: 1.45,
             },
             h1: {
-              fontWeight: 600,
-              fontSize: "1.75rem",
-              letterSpacing: "-0.03em",
-              lineHeight: 1.2,
+              fontFamily: DISPLAY_FONT_FAMILY,
+              fontWeight: 700,
+              fontSize: "2.25rem",
+              letterSpacing: "-0.04em",
+              lineHeight: 1.05,
             },
             h2: {
-              fontWeight: 600,
-              fontSize: "1.375rem",
-              letterSpacing: "-0.025em",
-              lineHeight: 1.25,
+              fontFamily: DISPLAY_FONT_FAMILY,
+              fontWeight: 500,
+              fontSize: "1.75rem",
+              letterSpacing: "-0.035em",
+              lineHeight: 1.1,
             },
             h3: {
-              fontWeight: 600,
-              fontSize: "1.125rem",
-              letterSpacing: "-0.02em",
+              fontFamily: DISPLAY_FONT_FAMILY,
+              fontWeight: 500,
+              fontSize: "1.375rem",
+              letterSpacing: "-0.03em",
+              lineHeight: 1.1,
             },
             h4: {
-              fontWeight: 600,
-              fontSize: "1rem",
-              letterSpacing: "-0.02em",
+              fontFamily: DISPLAY_FONT_FAMILY,
+              fontWeight: 500,
+              fontSize: "1.125rem",
+              letterSpacing: "-0.028em",
+              lineHeight: 1.15,
             },
             h5: {
-              fontWeight: 600,
-              fontSize: "0.9375rem",
-              letterSpacing: "-0.02em",
+              fontFamily: DISPLAY_FONT_FAMILY,
+              fontWeight: 500,
+              fontSize: "1rem",
+              letterSpacing: "-0.026em",
             },
             h6: {
-              fontWeight: 600,
-              fontSize: "0.875rem",
-              letterSpacing: "-0.015em",
+              fontFamily: DISPLAY_FONT_FAMILY,
+              fontWeight: 500,
+              fontSize: "0.9375rem",
+              letterSpacing: "-0.025em",
             },
             button: {
-              fontWeight: 500,
-              fontSize: "0.8125rem",
-              textTransform: "none",
-              letterSpacing: "-0.01em",
+              fontFamily: PREMIUM_FONT_FAMILY,
+              fontWeight: 700,
+              fontSize: "0.75rem",
+              textTransform: "uppercase",
+              letterSpacing: "0.1em",
             },
             caption: {
+              fontFamily: PREMIUM_FONT_FAMILY,
               fontSize: "0.6875rem",
-              letterSpacing: "0.02em",
+              fontWeight: 500,
+              letterSpacing: "0.1em",
+              textTransform: "uppercase",
+              color: mode === "light" ? TEXT_SUPPORT_LIGHT : "rgba(255,255,255,.62)",
             },
             subtitle1: {
+              fontFamily: PREMIUM_FONT_FAMILY,
               fontSize: "0.875rem",
               fontWeight: 500,
-              letterSpacing: "-0.01em",
+              letterSpacing: "-0.005em",
             },
             subtitle2: {
+              fontFamily: PREMIUM_FONT_FAMILY,
               fontSize: "0.8125rem",
               fontWeight: 500,
             },
@@ -507,7 +535,7 @@ const AppThemeRoot = ({ children }) => {
                     mode === "light" ? LIGHT_BG_DEFAULT : DARK_BG_DEFAULT,
                   color:
                     mode === "light"
-                      ? "rgba(0, 0, 0, 0.87)"
+                      ? TEXT_LIGHT
                       : "#ffffff",
                   overflowX: "hidden",
                   overflowY: "hidden",
@@ -537,17 +565,17 @@ const AppThemeRoot = ({ children }) => {
                     mode === "light" ? "#E5E7EB" : "rgba(255, 255, 255, 0.16)"
                 },
                 ".MuiDrawer-paper .MuiSelect-root, .MuiDialog-paper .MuiSelect-root, .MuiDrawer-paper .MuiInputBase-input, .MuiDialog-paper .MuiInputBase-input": {
-                  color: mode === "light" ? "rgba(0, 0, 0, 0.87)" : "#f4f4f5"
+                  color: mode === "light" ? TEXT_LIGHT : "#f4f4f5"
                 },
                 ".MuiDrawer-paper .MuiFormHelperText-root, .MuiDialog-paper .MuiFormHelperText-root": {
                   color: mode === "light" ? "rgba(0, 0, 0, 0.6)" : "rgba(255, 255, 255, 0.65)"
                 },
                 ".MuiDrawer-root > .MuiBackdrop-root": {
-                  backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                  backgroundColor: 'rgba(18, 26, 46, 0.6)',
                   backdropFilter: 'blur(3px)',
                 },
                 ".MuiDialog-root > .MuiBackdrop-root": {
-                  backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                  backgroundColor: 'rgba(18, 26, 46, 0.6)',
                   backdropFilter: 'blur(3px)',
                 },
                 ".MuiDrawer-paper *, .MuiDialog-paper *, .MuiPopover-paper *": {
@@ -581,27 +609,28 @@ const AppThemeRoot = ({ children }) => {
                   : {}),
               },
             },
-            // Botões usando cor do tema
+            // Botões — identidade Vértice: pílula, caixa alta, peso 700
             MuiButton: {
               root: {
-                borderRadius: 6,
-                textTransform: "none",
-                fontWeight: 500,
-                fontSize: "0.8125rem",
+                borderRadius: 999,
+                textTransform: "uppercase",
+                fontWeight: 700,
+                fontSize: "0.75rem",
                 minHeight: 32,
-                padding: "6px 12px",
-                letterSpacing: "-0.01em",
+                padding: "10px 22px",
+                letterSpacing: "0.08em",
                 transition:
-                  "background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease",
+                  "background-color .25s ease, border-color .25s ease, color .25s ease",
                 boxShadow: "none",
               },
               contained: {
                 boxShadow: "none",
-                backgroundColor: mode === "dark" ? "#6b7280" : undefined,
+                backgroundColor:
+                  mode === "dark" ? DARK_BG_ELEVATED : undefined,
                 color: mode === "dark" ? "#ffffff" : undefined,
                 "&:hover": {
                   boxShadow: "none",
-                  backgroundColor: mode === "dark" ? "#4b5563" : undefined,
+                  backgroundColor: mode === "dark" ? BRAND_ACCENT : undefined,
                 },
               },
               containedPrimary: {
@@ -609,32 +638,46 @@ const AppThemeRoot = ({ children }) => {
                   mode === "light" ? primaryButtonBgLight : primaryButtonBgDark,
                 color:
                   mode === "light" ? primaryButtonTextLight : primaryButtonTextDark,
+                border: `1px solid ${
+                  mode === "light" ? primaryButtonBgLight : primaryButtonBgDark
+                }`,
                 "&:hover": {
                   boxShadow: "none",
-                  filter: "brightness(0.96)",
+                  backgroundColor: mode === "light" ? "#ffffff" : DARK_BG_DEFAULT,
+                  color:
+                    mode === "light"
+                      ? primaryButtonBgLight
+                      : "#ffffff",
                 },
               },
               outlined: {
                 borderWidth: 1,
+                borderColor: mode === "light" ? LINE_COLOR_LIGHT : LINE_COLOR_DARK,
+                "&:hover": {
+                  borderColor: mode === "light" ? BRAND_ACCENT : "#ffffff",
+                  backgroundColor: "transparent",
+                },
               },
               sizeSmall: {
-                minHeight: 28,
-                fontSize: "0.75rem",
-                padding: "4px 10px",
+                minHeight: 26,
+                fontSize: "0.6875rem",
+                padding: "6px 14px",
+                letterSpacing: "0.06em",
               },
               outlinedPrimary: {
-                color: mode === "dark" ? "#ffffff" : undefined,
-                borderColor:
-                  mode === "dark" ? "rgba(255, 255, 255, 0.35)" : undefined,
+                color: mode === "dark" ? "#ffffff" : BRAND_ACCENT,
+                borderColor: mode === "dark" ? "rgba(255, 255, 255, 0.4)" : BRAND_ACCENT,
                 "&:hover": {
-                  borderColor:
-                    mode === "dark" ? "rgba(255, 255, 255, 0.55)" : undefined,
+                  borderColor: mode === "dark" ? "#ffffff" : BRAND_ACCENT,
                   backgroundColor:
-                    mode === "dark" ? "rgba(255, 255, 255, 0.06)" : undefined,
+                    mode === "dark" ? "rgba(255, 255, 255, 0.06)" : "rgba(47,74,133,0.06)",
                 },
               },
               textPrimary: {
-                color: mode === "dark" ? "#ffffff" : undefined,
+                color: mode === "dark" ? "#ffffff" : BRAND_ACCENT,
+                textTransform: "none",
+                letterSpacing: "normal",
+                fontWeight: 500,
               },
             },
           
@@ -706,20 +749,34 @@ const AppThemeRoot = ({ children }) => {
 
             MuiMenuItem: {
               root: {
-                color: mode === "light" ? "rgba(0, 0, 0, 0.87)" : "#f4f4f5",
+                color: mode === "light" ? TEXT_LIGHT : "#f4f4f5",
               },
             },
             MuiInputLabel: {
               root: {
-                color: mode === "light" ? "rgba(0, 0, 0, 0.6)" : "rgba(255, 255, 255, 0.78)",
+                color: mode === "light" ? TEXT_SUPPORT_LIGHT : "rgba(255, 255, 255, 0.78)",
+                fontSize: "0.6875rem",
+                textTransform: "uppercase",
+                letterSpacing: "0.08em",
+                fontWeight: 500,
                 "&.Mui-focused": {
-                  color: mode === "light" ? "rgba(0, 0, 0, 0.6)" : "rgba(255, 255, 255, 0.9)",
+                  color: mode === "light" ? BRAND_ACCENT : "rgba(255, 255, 255, 0.9)",
+                },
+              },
+              outlined: {
+                transform: "translate(0, -14px) scale(0.92)",
+                "&.MuiInputLabel-shrink": {
+                  transform: "translate(0, -14px) scale(0.92)",
                 },
               },
             },
             MuiFormLabel: {
               root: {
-                color: mode === "light" ? "rgba(0, 0, 0, 0.6)" : "rgba(255, 255, 255, 0.78)",
+                color: mode === "light" ? TEXT_SUPPORT_LIGHT : "rgba(255, 255, 255, 0.78)",
+                fontSize: "0.6875rem",
+                textTransform: "uppercase",
+                letterSpacing: "0.08em",
+                fontWeight: 500,
               },
             },
             MuiInputBase: {
@@ -738,27 +795,31 @@ const AppThemeRoot = ({ children }) => {
               },
             },
 
-            // Inputs melhorados
+            // Campos de formulário — sem caixa, só linha embaixo (identidade Vértice)
             MuiOutlinedInput: {
               root: {
-                borderRadius: 6,
-                fontSize: "0.8125rem",
+                borderRadius: 0,
+                fontSize: "0.875rem",
+                fontFamily: PREMIUM_FONT_FAMILY,
                 "& .MuiOutlinedInput-notchedOutline": {
-                  borderColor:
-                    mode === "light" ? "#e2e8f0" : "rgba(255, 255, 255, 0.12)",
-                  borderWidth: 1,
+                  border: "none",
+                  borderBottom: `1px solid ${
+                    mode === "light" ? LINE_COLOR_LIGHT : LINE_COLOR_DARK
+                  }`,
+                  borderRadius: 0,
                 },
                 "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                  borderColor:
-                    mode === "light"
-                      ? `${systemPrimaryLight}55`
-                      : "rgba(255, 255, 255, 0.28)",
-                  borderWidth: 1,
+                  border: "none",
+                  borderBottom: `2px solid ${
+                    mode === "light" ? BRAND_ACCENT : "#ffffff"
+                  }`,
                   boxShadow: "none",
                 },
                 "&:hover .MuiOutlinedInput-notchedOutline": {
-                  borderColor:
-                    mode === "light" ? "#cbd5e1" : "rgba(255, 255, 255, 0.18)",
+                  border: "none",
+                  borderBottom: `1px solid ${
+                    mode === "light" ? BRAND_ACCENT : "rgba(255,255,255,.4)"
+                  }`,
                 },
                 outline: "none",
               },
@@ -766,20 +827,20 @@ const AppThemeRoot = ({ children }) => {
             MuiTextField: {
               root: {
                 '& .MuiOutlinedInput-root': {
-                  borderRadius: 8,
+                  borderRadius: 0,
                   transition: 'all 0.3s ease',
                   outline: 'none',
                   '&:hover': {
                     '& .MuiOutlinedInput-notchedOutline': {
-                      borderColor: mode === "light" ? "#ccc" : "#555",
+                      border: "none",
+                      borderBottom: `1px solid ${mode === "light" ? BRAND_ACCENT : "rgba(255,255,255,.4)"}`,
                     }
                   },
                   '&.Mui-focused': {
                     outline: 'none',
                     '& .MuiOutlinedInput-notchedOutline': {
-                      borderColor:
-                        mode === "light" ? "#E5E7EB" : "rgba(255, 255, 255, 0.12)",
-                      borderWidth: 1,
+                      border: "none",
+                      borderBottom: `2px solid ${mode === "light" ? BRAND_ACCENT : "#ffffff"}`,
                       boxShadow: 'none',
                     }
                   }
@@ -787,22 +848,23 @@ const AppThemeRoot = ({ children }) => {
               }
             },
 
-            // Tabs usando cor do tema
+            // Tabs — rótulo pequeno: caixa alta, letter-spacing .1em
             MuiTab: {
               root: {
-                textTransform: 'none',
-                fontWeight: 300,
-                letterSpacing: '0.01em',
-                borderRadius: '8px 8px 0 0',
-                transition: 'background-color 0.2s ease',
+                textTransform: 'uppercase',
+                fontWeight: 500,
+                fontSize: '0.6875rem',
+                letterSpacing: '0.1em',
+                borderRadius: 0,
+                transition: 'background-color 0.2s ease, color .2s ease',
                 '&:hover': {
                   backgroundColor: mode === "light"
                     ? `${systemPrimaryLight}14`
                     : `${systemPrimaryDark}22`,
                 },
                 '&.Mui-selected': {
-                  color: mode === "light" ? systemPrimaryLight : "#ffffff",
-                  fontWeight: 300,
+                  color: mode === "light" ? BRAND_ACCENT : "#ffffff",
+                  fontWeight: 500,
                 }
               }
             },
@@ -810,9 +872,34 @@ const AppThemeRoot = ({ children }) => {
             MuiBackdrop: {
               root: {
                 '&:not(.MuiBackdrop-invisible)': {
-                  backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                  backgroundColor: 'rgba(18, 26, 46, 0.6)',
                   backdropFilter: 'blur(3px)',
                   WebkitBackdropFilter: 'blur(3px)',
+                },
+              },
+            },
+
+            // Chips de filtro/status — pílula com borda fina
+            MuiChip: {
+              root: {
+                borderRadius: 999,
+                fontFamily: PREMIUM_FONT_FAMILY,
+                fontWeight: 500,
+                fontSize: "0.75rem",
+                border: `1px solid ${mode === "light" ? LINE_COLOR_LIGHT : LINE_COLOR_DARK}`,
+              },
+              outlined: {
+                backgroundColor: "transparent",
+              },
+              colorPrimary: {
+                backgroundColor: mode === "light" ? BRAND_PRIMARY : BRAND_ACCENT,
+                color: "#ffffff",
+                border: "none",
+              },
+              clickable: {
+                "&:hover": {
+                  backgroundColor:
+                    mode === "light" ? LIGHT_BG_ALT : "rgba(255,255,255,.06)",
                 },
               },
             },
@@ -966,15 +1053,16 @@ const AppThemeRoot = ({ children }) => {
                 borderBottomColor: ui.divider,
               },
               head: {
-                fontSize: "0.75rem",
-                fontWeight: 600,
+                fontSize: "0.6875rem",
+                fontWeight: 500,
                 lineHeight: 1.3,
-                letterSpacing: "-0.005em",
+                letterSpacing: "0.1em",
+                textTransform: "uppercase",
                 whiteSpace: "nowrap",
                 color:
                   mode === "dark"
                     ? "rgba(255, 255, 255, 0.58)"
-                    : "#71717a",
+                    : TEXT_SUPPORT_LIGHT,
                 borderBottomColor: ui.border,
                 padding: "9px 14px",
               },
@@ -991,7 +1079,7 @@ const AppThemeRoot = ({ children }) => {
                 "&:hover": {
                   backgroundColor:
                     mode === "light"
-                      ? "rgba(15, 23, 42, 0.025)"
+                      ? LIGHT_BG_ALT
                       : "rgba(255, 255, 255, 0.04)",
                 },
                 "&$selected, &$selected:hover": {
@@ -1121,8 +1209,8 @@ const AppThemeRoot = ({ children }) => {
             tbLight, tbDark, sbLight, sbDark,
             chLight, chDark
           ] = await Promise.all([
-            fb("primaryColorLight", "#3B82F6"),
-            fb("primaryColorDark", "#3B82F6"),
+            fb("primaryColorLight", BRAND_PRIMARY),
+            fb("primaryColorDark", BRAND_PRIMARY),
             resolveHex("buttonPrimaryColorLight"),
             resolveHex("buttonPrimaryColorDark"),
             resolveHex("buttonPrimaryTextColorLight"),
@@ -1151,8 +1239,8 @@ const AppThemeRoot = ({ children }) => {
           if (cancelled) return;
 
           batchUpdates(() => {
-            setPrimaryColorLight(pColorLight || "#3B82F6");
-            setPrimaryColorDark(pColorDark || "#3B82F6");
+            setPrimaryColorLight(pColorLight || BRAND_PRIMARY);
+            setPrimaryColorDark(pColorDark || BRAND_PRIMARY);
             setButtonPrimaryColorLight(btnPLight);
             setButtonPrimaryColorDark(btnPDark);
             setButtonPrimaryTextColorLight(btnPTxtLight);
@@ -1215,8 +1303,8 @@ const AppThemeRoot = ({ children }) => {
         if (cancelled) return;
 
         batchUpdates(() => {
-          setPrimaryColorLight(pcLight || "#3B82F6");
-          setPrimaryColorDark(pcDark || "#3B82F6");
+          setPrimaryColorLight(pcLight || BRAND_PRIMARY);
+          setPrimaryColorDark(pcDark || BRAND_PRIMARY);
           setButtonPrimaryColorLight(bpLight && isValidHex(bpLight) ? bpLight : "");
           setButtonPrimaryColorDark(bpDark && isValidHex(bpDark) ? bpDark : "");
           setButtonPrimaryTextColorLight(bptLight && isValidHex(bptLight) ? bptLight : "");
@@ -1263,7 +1351,7 @@ const AppThemeRoot = ({ children }) => {
           : brandLight
         : buttonPrimaryColorDark && isValidHex(buttonPrimaryColorDark)
           ? buttonPrimaryColorDark
-          : "#3B82F6";
+          : BRAND_PRIMARY;
     const btnText =
       mode === "light"
         ? buttonPrimaryTextColorLight && isValidHex(buttonPrimaryTextColorLight)
