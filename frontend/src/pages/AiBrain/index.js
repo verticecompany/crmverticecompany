@@ -65,6 +65,7 @@ import BrainVoiceGenderDialog from "../../components/BrainVoiceGenderDialog";
 import BrainVoiceIntroDialog from "../../components/BrainVoiceIntroDialog";
 import { GEMINI_BRAIN_MODELS } from "../../providers/gemini/geminiModelCatalog";
 import { GROK_BRAIN_MODELS } from "../../providers/grok/grokModelCatalog";
+import { GROQ_BRAIN_MODELS } from "../../providers/groq/groqModelCatalog";
 import toastError from "../../errors/toastError";
 import { toast } from "react-toastify";
 import BrainCodeStudio from "../../components/BrainCodeStudio";
@@ -106,7 +107,7 @@ import useBrainPersonalization from "../../hooks/useBrainPersonalization";
 import { getBrainMcpById } from "../../config/brainMcpCatalog";
 import useAppTranslation from "../../hooks/useAppTranslation";
 import useScheduleTranslateWhen from "../../hooks/useScheduleTranslateWhen";
-import { LobeClaudeIcon, LobeGeminiIcon, LobeGrokIcon, LobeOpenAIIcon } from "../../components/LobeBrandIcon";
+import { LobeClaudeIcon, LobeGeminiIcon, LobeGrokIcon, LobeGroqIcon, LobeOpenAIIcon } from "../../components/LobeBrandIcon";
 import { GoogleDriveBrandIcon } from "../../components/BrainMcpDialog/BrainMcpBrandIcons";
 import {
   buildBrainPathname,
@@ -133,21 +134,26 @@ const AI_MODELS = [
     active: true,
     description: "Agentes rápidos para pedidos simples e respostas ágeis",
   },
-  { id: "gpt-5.5", name: "GPT-5.5", provider: "openai", active: true, description: "Modelo mais avançado" },
-  { id: "gpt-5.5-mini", name: "GPT-5.5 Mini", provider: "openai", active: true, description: "Rápido e poderoso" },
+  { id: "gpt-6.2-astra", name: "GPT-6.2 Astra", provider: "openai", active: true, description: "Modelo OpenAI mais avançado" },
+  { id: "gpt-6.2-sol", name: "GPT-6.2 Sol", provider: "openai", active: true, description: "Equilíbrio ideal OpenAI 2026" },
+  { id: "gpt-6.1-terra", name: "GPT-6.1 Terra", provider: "openai", active: true, description: "Rápido e econômico" },
+  { id: "gpt-6-luna", name: "GPT-6 Luna", provider: "openai", active: true, description: "Compacto e ágil" },
+  { id: "gpt-5.5", name: "GPT-5.5", provider: "openai", active: true, description: "Legado compatível" },
   { id: "gpt-4o", name: "GPT-4o", provider: "openai", active: true, description: "Multimodal inteligente" },
   { id: "gpt-4o-mini", name: "GPT-4o Mini", provider: "openai", active: true, description: "Rápido e econômico" },
   { id: "o3", name: "O3", provider: "openai", active: true, description: "Raciocínio avançado" },
   { id: "o3-mini", name: "O3 Mini", provider: "openai", active: true, description: "Raciocínio rápido" },
-  { id: "o1", name: "O1", provider: "openai", active: true, description: "Raciocínio profundo" },
-  { id: "claude-sonnet-4-5-20250929", name: "Claude Sonnet 4.5", provider: "anthropic", active: true, description: "Recomendado" },
-  { id: "claude-sonnet-4-6", name: "Claude Sonnet 4.6", provider: "anthropic", active: true, description: "Mais recente" },
-  { id: "claude-haiku-4-5-20251001", name: "Claude Haiku 4.5", provider: "anthropic", active: true, description: "Rápido e econômico" },
-  { id: "claude-opus-4-6", name: "Claude Opus 4.6", provider: "anthropic", active: true, description: "Qualidade máxima" },
-  { id: "claude-fable-5", name: "Claude Fable 5", provider: "anthropic", active: true, description: "Frontier — 1M contexto" },
-  { id: "claude-3-5-sonnet-20241022", name: "Claude 3.5 Sonnet", provider: "anthropic", active: true, description: "Anthropic estável" },
-  { id: "claude-3-7-sonnet-latest", name: "Claude 3.7 Sonnet", provider: "anthropic", active: true, description: "Legado (mapeado automaticamente)" },
+  { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5", provider: "anthropic", active: true, description: "Recomendado Anthropic 2026" },
+  { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", provider: "anthropic", active: true, description: "Ultrarrápido e econômico" },
+  { id: "claude-opus-5-5", name: "Claude Opus 5.5", provider: "anthropic", active: true, description: "Qualidade máxima Anthropic" },
+  { id: "claude-fable-5-2", name: "Claude Fable 5.2", provider: "anthropic", active: true, description: "Frontier — 1M contexto" },
+  { id: "claude-sonnet-4-5-20250929", name: "Claude Sonnet 4.5", provider: "anthropic", active: true, description: "Geração anterior estável" },
+  { id: "claude-sonnet-4-6", name: "Claude Sonnet 4.6", provider: "anthropic", active: true, description: "Geração 4.6" },
+  { id: "claude-haiku-4-5-20251001", name: "Claude Haiku 4.5", provider: "anthropic", active: true, description: "Rápido (4.5)" },
+  { id: "claude-opus-4-6", name: "Claude Opus 4.6", provider: "anthropic", active: true, description: "Qualidade (4.6)" },
+  { id: "claude-fable-5", name: "Claude Fable 5", provider: "anthropic", active: true, description: "Frontier (legado)" },
   ...GEMINI_BRAIN_MODELS,
+  ...GROQ_BRAIN_MODELS,
   ...GROK_BRAIN_MODELS,
 ];
 
@@ -155,7 +161,8 @@ const BRAIN_PROVIDER_LABELS = {
   smart: "Vértice Company",
   openai: "OpenAI",
   anthropic: "Anthropic Claude",
-  gemini: "Google Gemini",
+  gemini: "Google Gemini (Grátis)",
+  groq: "GroqCloud (Grátis)",
   grok: "Grok (xAI)",
 };
 
@@ -167,11 +174,12 @@ function brainPlatformKeyIssue(platformKeys, provider) {
       platformKeys.openai?.configured ||
       platformKeys.anthropic?.configured ||
       platformKeys.gemini?.configured ||
+      platformKeys.groq?.configured ||
       platformKeys.grok?.configured;
     return anyConfigured ? null : "missing_platform_key";
   }
-  // Grok no Brain aceita chave da organização (Conexões → Grok) além da chave da plataforma.
-  if (provider === "grok") return null;
+  // Gemini, Groq e Grok aceitam chave da organização cadastrada em Conexões além da chave da plataforma.
+  if (provider === "gemini" || provider === "groq" || provider === "grok") return null;
   if (platformKeys[provider]?.configured) return null;
   return "missing_platform_key";
 }
@@ -227,6 +235,7 @@ function ModelProviderIcon({ provider, size = 16, modelId }) {
   if (provider === "openai") return <LobeOpenAIIcon size={size} />;
   if (provider === "anthropic") return <LobeClaudeIcon size={size} />;
   if (provider === "gemini") return <LobeGeminiIcon size={size} />;
+  if (provider === "groq") return <LobeGroqIcon size={size} />;
   if (provider === "grok") return <LobeGrokIcon size={size} />;
   return null;
 }
@@ -234,7 +243,8 @@ function ModelProviderIcon({ provider, size = 16, modelId }) {
 const MODEL_PROVIDERS = [
   { id: "openai", label: "OpenAI" },
   { id: "anthropic", label: "Anthropic Claude" },
-  { id: "gemini", label: "Google Gemini" },
+  { id: "gemini", label: "Google Gemini (Grátis)" },
+  { id: "groq", label: "GroqCloud (Grátis)" },
   { id: "grok", label: "Grok (xAI)" },
 ];
 

@@ -11,6 +11,7 @@ import api from "../../services/api";
 import anthropicIntegrationService from "../../services/anthropicIntegrationService";
 import geminiIntegrationService from "../../services/geminiIntegrationService";
 import grokIntegrationService from "../../services/grokIntegrationService";
+import groqIntegrationService from "../../services/groqIntegrationService";
 import figmaIntegrationService from "../../services/figmaIntegrationService";
 import githubIntegrationService from "../../services/githubIntegrationService";
 import platformApiService from "../../services/platformApiService";
@@ -75,6 +76,7 @@ export default function ConnectionsHub() {
   const [anthropicCount, setAnthropicCount] = useState(0);
   const [geminiCount, setGeminiCount] = useState(0);
   const [grokCount, setGrokCount] = useState(0);
+  const [groqCount, setGroqCount] = useState(0);
   const [figmaCount, setFigmaCount] = useState(0);
   const [githubCount, setGithubCount] = useState(0);
   const [googleCounts, setGoogleCounts] = useState({});
@@ -129,6 +131,10 @@ export default function ConnectionsHub() {
         const data = await grokIntegrationService.getIntegration();
         setGrokCount(data?.apiKey?.hasKey ? 1 : 0);
       } catch { /* ignore */ }
+      try {
+        const data = await groqIntegrationService.getIntegration();
+        setGroqCount(data?.apiKey?.hasKey ? 1 : 0);
+      } catch { /* ignore */ }
       if (!trial) {
         try {
           const data = await figmaIntegrationService.getIntegration();
@@ -162,6 +168,7 @@ export default function ConnectionsHub() {
       anthropicCount > 0 ||
       geminiCount > 0 ||
       grokCount > 0 ||
+      groqCount > 0 ||
       figmaCount > 0 ||
       githubCount > 0 ||
       apiCredentialCount > 0
@@ -177,6 +184,7 @@ export default function ConnectionsHub() {
     anthropicCount,
     geminiCount,
     grokCount,
+    groqCount,
     figmaCount,
     githubCount,
     apiCredentialCount,
@@ -234,6 +242,7 @@ export default function ConnectionsHub() {
               if (integration.key === "claude") count = anthropicCount;
               if (integration.key === "gemini") count = geminiCount;
               if (integration.key === "grok") count = grokCount;
+              if (integration.key === "groq") count = groqCount;
               if (integration.key === "figma") count = figmaCount;
               if (integration.key === "github") count = githubCount;
               if (integration.key === "vbsolution-api") count = apiCredentialCount;

@@ -1,9 +1,9 @@
 /**
  * Chaves fixas da plataforma VB Solution para Brain.AI.
  * Não usa chaves das integrações por organização (WhatsApp/Prompts continuam com chave do user),
- * exceto Grok, que pode cair na integração da empresa se a chave da plataforma não existir.
+ * exceto Gemini, Grok e Groq, que podem cair na integração da empresa se a chave da plataforma não existir.
  */
-export type BrainPlatformProvider = "openai" | "anthropic" | "gemini" | "grok";
+export type BrainPlatformProvider = "openai" | "anthropic" | "gemini" | "grok" | "groq";
 
 export function getBrainPlatformOpenAiKey(): string {
   return String(
@@ -39,6 +39,15 @@ export function getBrainPlatformGrokKey(): string {
   ).trim();
 }
 
+export function getBrainPlatformGroqKey(): string {
+  return String(
+    process.env.BRAIN_PLATFORM_GROQ_API_KEY ||
+      process.env.GROQ_BRAIN_API_KEY ||
+      process.env.GROQ_API_KEY ||
+      ""
+  ).trim();
+}
+
 export function getBrainPlatformApiKey(provider: BrainPlatformProvider): string {
   switch (provider) {
     case "anthropic":
@@ -47,6 +56,8 @@ export function getBrainPlatformApiKey(provider: BrainPlatformProvider): string 
       return getBrainPlatformGeminiKey();
     case "grok":
       return getBrainPlatformGrokKey();
+    case "groq":
+      return getBrainPlatformGroqKey();
     default:
       return getBrainPlatformOpenAiKey();
   }
@@ -59,7 +70,8 @@ export function assertBrainPlatformKey(provider: BrainPlatformProvider): string 
       openai: "OpenAI",
       anthropic: "Anthropic Claude",
       gemini: "Google Gemini",
-      grok: "Grok (xAI)"
+      grok: "Grok (xAI)",
+      groq: "GroqCloud"
     };
     throw new Error(
       `Chave da plataforma Brain.AI (${labels[provider]}) não configurada no servidor. Contate o administrador.`
@@ -76,6 +88,7 @@ export function listBrainPlatformKeyStatus(): Record<
     openai: { configured: Boolean(getBrainPlatformOpenAiKey()) },
     anthropic: { configured: Boolean(getBrainPlatformAnthropicKey()) },
     gemini: { configured: Boolean(getBrainPlatformGeminiKey()) },
-    grok: { configured: Boolean(getBrainPlatformGrokKey()) }
+    grok: { configured: Boolean(getBrainPlatformGrokKey()) },
+    groq: { configured: Boolean(getBrainPlatformGroqKey()) }
   };
 }

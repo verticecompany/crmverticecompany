@@ -1008,7 +1008,7 @@ async function maybeSendInboundReplyMedia(params: {
 function pickVisionModel(model: string): string {
   const m = (model || "").toLowerCase();
   if (!m) return OPENAI_DEFAULT_CHAT_MODEL;
-  if (m.includes("gpt-5")) return model;
+  if (m.includes("gpt-6") || m.includes("gpt-5")) return model;
   if (m.includes("gpt-4o") || m.includes("gpt-4.1")) return model;
   return OPENAI_DEFAULT_CHAT_MODEL;
 }

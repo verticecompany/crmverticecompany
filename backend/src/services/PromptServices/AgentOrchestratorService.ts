@@ -26,10 +26,12 @@ import { createOpenAiAgentResponse } from "../OpenAI/OpenAiResponsesService";
 import { createAnthropicAgentResponse } from "../../providers/anthropic/runtime/AnthropicAgentResponseService";
 import { createGeminiAgentResponse } from "../../providers/gemini/runtime/GeminiAgentResponseService";
 import { createGrokAgentResponse } from "../../providers/grok/runtime/GrokAgentResponseService";
+import { createGroqAgentResponse } from "../../providers/groq/runtime/GroqAgentResponseService";
 import { loadGeminiInboundMediaParts } from "../../providers/gemini/agents/geminiTicketMediaParts";
 import { resolveGeminiModelId } from "../../providers/gemini/utils/isGeminiModel";
 import { isGeminiImageGenerationModel } from "../../providers/gemini/utils/geminiModelCapabilities";
 import { resolveGrokModelId } from "../../providers/grok/utils/isGrokModel";
+import { resolveGroqModelId } from "../../providers/groq/utils/isGroqModel";
 import { normalizeAgentModelId } from "../../providers/anthropic/utils/isClaudeModel";
 import { resolveAnthropicModelId } from "../../providers/anthropic/utils/anthropicModelResolve";
 import { buildAgentKnowledgeRuntime } from "./AgentKnowledgeRuntimeService";
@@ -172,7 +174,10 @@ function getAgentOrchestratorStructuredModels(): string[] {
     .map((model) => model.trim())
     .filter(Boolean);
   const bestAgentModels = [
-    "gpt-5.5",
+    "gpt-6.2-sol",
+    "gpt-6.1-terra",
+    "gpt-6-luna",
+    "gpt-6.2-astra",
     "gpt-5.4",
     "gpt-5.4-mini",
     "gpt-4.1",
@@ -1163,6 +1168,10 @@ async function createOrchestratorCompletion(params: {
   grokModel?: string;
   grokTemperature?: number;
   grokTopP?: number;
+  groqApiKey?: string;
+  groqModel?: string;
+  groqTemperature?: number;
+  groqTopP?: number;
 }): Promise<any> {
   if (params.geminiApiKey && params.geminiModel) {
     const userParts =
@@ -1214,6 +1223,29 @@ async function createOrchestratorCompletion(params: {
         }
       ],
       _anthropic: {
+        api: result.api,
+        model: result.model
+      }
+    };
+  }
+  if (params.groqApiKey && params.groqModel) {
+    const result = await createGroqAgentResponse({
+      apiKey: params.groqApiKey,
+      model: params.groqModel,
+      messages: params.messages,
+      maxTokens: params.maxTokens,
+      temperature: params.groqTemperature ?? 0.2,
+      topP: params.groqTopP,
+      structuredJson: true
+    });
+    return {
+      choices: [
+        {
+          finish_reason: "stop",
+          message: { content: result.content }
+        }
+      ],
+      _groq: {
         api: result.api,
         model: result.model
       }
@@ -1482,6 +1514,7 @@ export async function runAgentOrchestrator(
   const useGemini = (params.prompt as any).__llmProvider === "gemini";
   const useAnthropic = (params.prompt as any).__llmProvider === "anthropic";
   const useGrok = (params.prompt as any).__llmProvider === "grok";
+  const useGroq = (params.prompt as any).__llmProvider === "groq";
   const geminiModel = resolveGeminiModelId(
     String((params.prompt as any).model || "").trim()
   );
@@ -1496,13 +1529,16 @@ export async function runAgentOrchestrator(
   const grokModel = resolveGrokModelId(
     String((params.prompt as any).model || "").trim()
   );
+  const groqModel = resolveGroqModelId(
+    String((params.prompt as any).model || "").trim()
+  );
 
   const recentMessages = await loadRecentMessages(params);
   const actions = await listPromptSmartActionToolsShared(
     params.prompt,
     params.ticket.companyId
   );
-  const knowledgeRuntime = useAnthropic || useGemini || useGrok
+  const knowledgeRuntime = useAnthropic || useGemini || useGrok || useGroq
     ? { enabled: false, vectorStoreIds: [] as string[], tools: undefined as undefined }
     : await buildAgentKnowledgeRuntime({
         companyId: params.ticket.companyId,
@@ -1517,20 +1553,22 @@ export async function runAgentOrchestrator(
             ).pausedForSideQuest
           )
       });
-  const client = useAnthropic || useGemini || useGrok
+  const client = useAnthropic || useGemini || useGrok || useGroq
     ? null
     : params.openaiClient || new OpenAI({ apiKey });
   const structuredModels = useAnthropic
-    ? [anthropicModel || "claude-3-7-sonnet-latest"]
+    ? [anthropicModel || "claude-sonnet-5-5"]
     : useGemini
-      ? [geminiModel || "gemini-2.5-flash"]
-      : useGrok
-        ? [grokModel || "grok-4-1-fast"]
-        : getAgentOrchestratorStructuredModels();
+      ? [geminiModel || "gemini-3.8-flash"]
+      : useGroq
+        ? [groqModel || "llama-3.3-70b-versatile"]
+        : useGrok
+          ? [grokModel || "grok-4.7"]
+          : getAgentOrchestratorStructuredModels();
   const orchestratorLlm = useGemini
     ? {
         geminiApiKey: apiKey,
-        geminiModel: geminiModel || "gemini-2.5-flash",
+        geminiModel: geminiModel || "gemini-3.8-flash",
         geminiCompanyId: params.ticket.companyId,
         geminiTicketId: params.ticket.id,
         geminiUserText: params.userText,
@@ -1546,12 +1584,25 @@ export async function runAgentOrchestrator(
     : useAnthropic
       ? {
           anthropicApiKey: apiKey,
-          anthropicModel: anthropicModel || "claude-3-7-sonnet-latest"
+          anthropicModel: anthropicModel || "claude-sonnet-5-5"
         }
+      : useGroq
+        ? {
+            groqApiKey: apiKey,
+            groqModel: groqModel || "llama-3.3-70b-versatile",
+            groqTemperature:
+              typeof (params.prompt as any).temperature === "number"
+                ? (params.prompt as any).temperature
+                : 0.2,
+            groqTopP:
+              typeof (params.prompt as any).topP === "number"
+                ? (params.prompt as any).topP
+                : undefined
+          }
       : useGrok
         ? {
             grokApiKey: apiKey,
-            grokModel: grokModel || "grok-4-1-fast",
+            grokModel: grokModel || "grok-4.7",
             grokTemperature:
               typeof (params.prompt as any).temperature === "number"
                 ? (params.prompt as any).temperature
@@ -1673,7 +1724,7 @@ export async function runAgentOrchestrator(
   } catch (e: any) {
     logger.warn(
       `[AGENT-ORCH] LLM falhou ticket=${params.ticket.id} provider=${
-        useGemini ? "gemini" : useAnthropic ? "anthropic" : useGrok ? "grok" : "openai"
+        useGemini ? "gemini" : useAnthropic ? "anthropic" : useGroq ? "groq" : useGrok ? "grok" : "openai"
       }: ${e?.message || e}`
     );
     return {
@@ -1683,9 +1734,11 @@ export async function runAgentOrchestrator(
         ? "gemini_failed"
         : useAnthropic
           ? "anthropic_failed"
-          : useGrok
-            ? "grok_failed"
-            : "openai_failed"
+          : useGroq
+            ? "groq_failed"
+            : useGrok
+              ? "grok_failed"
+              : "openai_failed"
     };
   }
 
@@ -2323,6 +2376,9 @@ export async function runProviderDirectReplyFallback(
   if (provider === "grok") {
     return runGrokWhatsappDirectReply(params);
   }
+  if (provider === "groq") {
+    return runGroqWhatsappDirectReply(params);
+  }
   return { handled: false, reply: "", fallbackReason: "openai_uses_legacy_chat" };
 }
 
@@ -2576,5 +2632,85 @@ export async function runGrokWhatsappDirectReply(
       `[AGENT-ORCH] Grok direct reply falhou ticket=${params.ticket.id}: ${e?.message || e}`
     );
     return { handled: false, reply: "", fallbackReason: "grok_direct_failed" };
+  }
+}
+
+export async function runGroqWhatsappDirectReply(
+  params: AgentOrchestratorInput
+): Promise<AgentOrchestratorResult> {
+  const apiKey = String((params.prompt as any).apiKey || "").trim();
+  if (!apiKey) {
+    return { handled: false, reply: "", fallbackReason: "missing_api_key" };
+  }
+  const model = resolveGroqModelId(String((params.prompt as any).model || "").trim());
+  const recentMessages = await loadRecentMessages(params);
+  const actions = await listPromptSmartActionToolsShared(
+    params.prompt,
+    params.ticket.companyId
+  );
+  const system = [
+    buildOrchestratorSystemPrompt({
+      prompt: params.prompt,
+      ticket: params.ticket,
+      contact: params.contact,
+      recentMessages,
+      actions,
+      systemPrompt: params.systemPrompt,
+      userText: params.userText
+    }),
+    "",
+    "Responda ao cliente em português do Brasil com texto natural (sem JSON).",
+    "Siga o roteiro, regras gerais, etapas e configuração salvas neste agente.",
+    "Uma pergunta principal por mensagem; não repita etapas já concluídas no histórico."
+  ].join("\n");
+  const user = [
+    "Mensagem atual do cliente:",
+    JSON.stringify(params.userText),
+    "",
+    "Gere somente o texto que o cliente deve receber no WhatsApp."
+  ].join("\n");
+  try {
+    const result = await createGroqAgentResponse({
+      apiKey,
+      model,
+      messages: [
+        { role: "system", content: system },
+        ...recentMessages.slice(-16).map((m: any) => ({
+          role: m.fromMe ? "assistant" : "user",
+          content: String(m.body || "")
+        })),
+        { role: "user", content: user }
+      ],
+      maxTokens: getAgentOrchestratorMaxTokens(params.prompt),
+      temperature:
+        typeof (params.prompt as any).temperature === "number"
+          ? (params.prompt as any).temperature
+          : 0.7,
+      topP:
+        typeof (params.prompt as any).topP === "number"
+          ? (params.prompt as any).topP
+          : undefined,
+      structuredJson: false
+    });
+    const raw = String(result.content || "").trim();
+    if (!raw) {
+      return { handled: false, reply: "", fallbackReason: "empty_groq_reply" };
+    }
+    const naturalText = sanitizeOrchestratorCustomerReply(raw);
+    const reply = naturalText
+      ? applyAgentOrchestratorGuardrails(naturalText, {
+          lastAssistantText: lastAssistantText(recentMessages),
+          actionConfirmed: false
+        })
+      : "";
+    if (!String(reply || "").trim()) {
+      return { handled: false, reply: "", fallbackReason: "empty_groq_reply" };
+    }
+    return { handled: true, reply: String(reply).trim() };
+  } catch (e: any) {
+    logger.warn(
+      `[AGENT-ORCH] Groq direct reply falhou ticket=${params.ticket.id}: ${e?.message || e}`
+    );
+    return { handled: false, reply: "", fallbackReason: "groq_direct_failed" };
   }
 }

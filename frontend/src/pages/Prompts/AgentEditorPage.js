@@ -83,8 +83,10 @@ import useAnthropicIntegration from "../../hooks/useAnthropicIntegration";
 import { isClaudeModelId } from "../../providers/anthropic/models";
 import { isGeminiModelId } from "../../providers/gemini/models";
 import { isGrokModelId } from "../../providers/grok/models";
+import { isGroqModelId } from "../../providers/groq/models";
 import useGeminiIntegration from "../../hooks/useGeminiIntegration";
 import useGrokIntegration from "../../hooks/useGrokIntegration";
+import useGroqIntegration from "../../hooks/useGroqIntegration";
 
 import { buildDefaultAgentV2, normalizeApiResponseToV2, mergeImportedAgentJson } from "./defaultAgentV2";
 import { PLAN_PROMPT_CHAR_LIMIT } from "./openAiIntegrationConstants";
@@ -1091,11 +1093,12 @@ export default function AgentEditorPage() {
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState("idle");
   const [tab, setTab] = useState(isCreate ? TAB_INTEGRATION : TAB_RULES);
-  const [v2, setV2] = useState(() => buildDefaultAgentV2({ apiKey: "", model: "gpt-5.5" }));
-  const [integrationPeek, setIntegrationPeek] = useState({ apiKey: "", model: "gpt-5.5" });
+  const [v2, setV2] = useState(() => buildDefaultAgentV2({ apiKey: "", model: "gpt-6.2-sol" }));
+  const [integrationPeek, setIntegrationPeek] = useState({ apiKey: "", model: "gpt-6.2-sol" });
   const anthropicHook = useAnthropicIntegration();
   const geminiHook = useGeminiIntegration();
   const grokHook = useGrokIntegration();
+  const groqHook = useGroqIntegration();
   const [queues, setQueues] = useState([]);
   const [users, setUsers] = useState([]);
   const [whatsapps, setWhatsapps] = useState([]);
@@ -1311,10 +1314,22 @@ export default function AgentEditorPage() {
     const isClaude = isClaudeModelId(selectedModel);
     const isGemini = isGeminiModelId(selectedModel);
     const isGrok = isGrokModelId(selectedModel);
-    if (!isClaude && !isGemini && !isGrok && !String(payload.integration.apiKey || "").trim()) {
+    const isGroq = isGroqModelId(selectedModel);
+    if (!isClaude && !isGemini && !isGrok && !isGroq && !String(payload.integration.apiKey || "").trim()) {
       payload.integration.apiKey = String(integrationPeek.apiKey || "").trim();
     }
-    if (isGrok) {
+    if (isGroq) {
+      try {
+        const integration = await groqHook.getIntegration();
+        if (!integration?.enabled || !integration?.apiKey?.hasKey) {
+          toast.error("Configure GroqCloud em Integrações antes de salvar.");
+          return;
+        }
+      } catch {
+        toast.error("Não foi possível verificar a integração GroqCloud.");
+        return;
+      }
+    } else if (isGrok) {
       try {
         const integration = await grokHook.getIntegration();
         if (!integration?.enabled || !integration?.apiKey?.hasKey) {
@@ -1352,9 +1367,9 @@ export default function AgentEditorPage() {
       return;
     }
     if (!String(payload.integration.model || "").trim()) {
-      payload.integration.model = integrationPeek.model || "gpt-5.5";
+      payload.integration.model = integrationPeek.model || "gpt-6.2-sol";
     }
-    if (typeof payload.integration.responderGrupo === "boolean" && !isClaude && !isGemini && !isGrok) {
+    if (typeof payload.integration.responderGrupo === "boolean" && !isClaude && !isGemini && !isGrok && !isGroq) {
       try {
         const { data } = await api.get("/settings/agent_integration");
         const prev =

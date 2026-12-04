@@ -12,10 +12,23 @@ import {
   grokModelLabel,
   isGrokModelId
 } from "../../providers/grok/models";
+import {
+  AGENT_GROQ_PRIMARY_MODELS,
+  GROQ_MODEL_LABELS,
+  groqModelLabel,
+  isGroqModelId
+} from "../../providers/groq/models";
 import { geminiModelInfo } from "./geminiIntegrationConstants";
 
 /** Principais modelos OpenAI no editor de agentes (sem repetir famílias/versões). */
-export const AGENT_OPENAI_PRIMARY_MODELS = ["gpt-5.5", "gpt-4o", "gpt-4o-mini", "o4-mini"];
+export const AGENT_OPENAI_PRIMARY_MODELS = [
+  "gpt-6.2-sol",
+  "gpt-6.1-terra",
+  "gpt-6.2-astra",
+  "gpt-6-luna",
+  "gpt-4o",
+  "gpt-4o-mini"
+];
 
 export const AGENT_OPENAI_MODEL_GROUPS = [
   { label: "OpenAI", models: AGENT_OPENAI_PRIMARY_MODELS }
@@ -27,10 +40,12 @@ export const AGENT_OPENAI_MODEL_IDS = [...AGENT_OPENAI_PRIMARY_MODELS];
  * Principais modelos Claude — listados no agente somente com integração Claude ativa em Conexões.
  */
 export const AGENT_CLAUDE_PRIMARY_MODELS = [
+  "claude-sonnet-5-5",
+  "claude-haiku-5-5",
+  "claude-opus-5-5",
+  "claude-fable-5-2",
   "claude-sonnet-4-6",
-  "claude-haiku-4-5-20251001",
-  "claude-opus-4-6",
-  "claude-fable-5"
+  "claude-haiku-4-5-20251001"
 ];
 
 export const AGENT_CLAUDE_MODEL_GROUPS = [
@@ -47,6 +62,10 @@ export const AGENT_GEMINI_MODEL_IDS = [...AGENT_GEMINI_PRIMARY_MODELS];
 export { AGENT_GROK_PRIMARY_MODELS };
 export const AGENT_GROK_MODEL_IDS = [...AGENT_GROK_PRIMARY_MODELS];
 
+/** Principais modelos GroqCloud (plano gratuito). */
+export { AGENT_GROQ_PRIMARY_MODELS };
+export const AGENT_GROQ_MODEL_IDS = [...AGENT_GROQ_PRIMARY_MODELS];
+
 /**
  * Monta grupos do select de modelo do agente (sem IDs duplicados).
  * Itens ficam desabilitados (cinza) se a integração correspondente não estiver pronta.
@@ -57,6 +76,7 @@ export function buildAgentModelSelectGroups({
   claudeReady = false,
   geminiReady = false,
   grokReady = false,
+  groqReady = false,
   currentModelId = ""
 }) {
   const groups = [];
@@ -65,6 +85,7 @@ export function buildAgentModelSelectGroups({
   const curIsClaude = isClaudeModelId(cur);
   const curIsGemini = isGeminiModelId(cur);
   const curIsGrok = isGrokModelId(cur);
+  const curIsGroq = isGroqModelId(cur);
 
   const pushGroup = (label, models, prov, disabled = false) => {
     const uniq = models.filter((id) => {
@@ -79,6 +100,7 @@ export function buildAgentModelSelectGroups({
   const showOpenAi = provider === "openai" || provider === "auto";
   const showClaude = provider === "anthropic" || provider === "auto";
   const showGemini = provider === "gemini" || provider === "auto";
+  const showGroq = provider === "groq" || provider === "auto";
   const showGrok = provider === "grok" || provider === "auto";
 
   if (showOpenAi) {
@@ -88,27 +110,34 @@ export function buildAgentModelSelectGroups({
     pushGroup("Claude", AGENT_CLAUDE_PRIMARY_MODELS, "anthropic", !claudeReady);
   }
   if (showGemini) {
-    pushGroup("Gemini", AGENT_GEMINI_PRIMARY_MODELS, "gemini", !geminiReady);
+    pushGroup("Gemini (Google)", AGENT_GEMINI_PRIMARY_MODELS, "gemini", !geminiReady);
+  }
+  if (showGroq) {
+    pushGroup("GroqCloud (Grátis)", AGENT_GROQ_PRIMARY_MODELS, "groq", !groqReady);
   }
   if (showGrok) {
     pushGroup("Grok", AGENT_GROK_PRIMARY_MODELS, "grok", !grokReady);
   }
 
   if (cur && !seen.has(cur)) {
-    const curProvider = curIsGrok
-      ? "grok"
-      : curIsGemini
-        ? "gemini"
-        : curIsClaude
-          ? "anthropic"
-          : "openai";
-    const curLabel = curIsGrok
-      ? "Modelo atual (Grok)"
-      : curIsGemini
-        ? "Modelo atual (Gemini)"
-        : curIsClaude
-          ? "Modelo atual (Claude)"
-          : "Modelo atual";
+    const curProvider = curIsGroq
+      ? "groq"
+      : curIsGrok
+        ? "grok"
+        : curIsGemini
+          ? "gemini"
+          : curIsClaude
+            ? "anthropic"
+            : "openai";
+    const curLabel = curIsGroq
+      ? "Modelo atual (Groq)"
+      : curIsGrok
+        ? "Modelo atual (Grok)"
+        : curIsGemini
+          ? "Modelo atual (Gemini)"
+          : curIsClaude
+            ? "Modelo atual (Claude)"
+            : "Modelo atual";
     groups.unshift({
       label: curLabel,
       models: [cur],
@@ -120,6 +149,42 @@ export function buildAgentModelSelectGroups({
 }
 
 export const claudeModelInfo = {
+  "claude-sonnet-5-5": {
+    title: "Claude Sonnet 5.5",
+    desc: "Equilíbrio ideal Anthropic 2026 — atendimento, ferramentas e thinking adaptativo.",
+    context: "1M",
+    speed: "Rápido",
+    quality: "Muito alta",
+    cost: "Médio",
+    iconColor: "#D97757"
+  },
+  "claude-haiku-5-5": {
+    title: "Claude Haiku 5.5",
+    desc: "Ultrarrápido e baixíssimo custo para alto volume de tickets.",
+    context: "1M",
+    speed: "Muito rápido",
+    quality: "Alta",
+    cost: "Muito baixo",
+    iconColor: "#D97757"
+  },
+  "claude-opus-5-5": {
+    title: "Claude Opus 5.5",
+    desc: "Máxima precisão para análises complexas e documentos extensos.",
+    context: "1M",
+    speed: "Moderado",
+    quality: "Máxima",
+    cost: "Alto",
+    iconColor: "#D97757"
+  },
+  "claude-fable-5-2": {
+    title: "Claude Fable 5.2",
+    desc: "Frontier reasoning + engenharia autônoma com 1M de contexto.",
+    context: "1M",
+    speed: "Moderado",
+    quality: "Frontier",
+    cost: "Premium",
+    iconColor: "#B45309"
+  },
   "claude-fable-5": {
     title: "Claude Fable 5",
     desc: "Frontier Mythos-class — raciocínio longo, código autônomo e documentos de 1M tokens.",
@@ -168,6 +233,51 @@ export const claudeModelInfo = {
 };
 
 export const grokModelInfo = {
+  "grok-4.7": {
+    title: "Grok 4.7",
+    desc: "Flagship xAI — multimodal, código e uso geral.",
+    context: "256K+",
+    speed: "Rápido",
+    quality: "Máxima",
+    cost: "Médio/Alto",
+    iconColor: "#1C1C1C"
+  },
+  "grok-4.6": {
+    title: "Grok 4.6",
+    desc: "Otimizado para agentes, código e tool calling.",
+    context: "256K+",
+    speed: "Rápido",
+    quality: "Muito alta",
+    cost: "Médio",
+    iconColor: "#1C1C1C"
+  },
+  "grok-4.20-non-reasoning": {
+    title: "Grok 4.20 Fast Support",
+    desc: "Baixa latência pensado para atendimento ao cliente.",
+    context: "256K+",
+    speed: "Muito rápido",
+    quality: "Alta",
+    cost: "Médio",
+    iconColor: "#1C1C1C"
+  },
+  "grok-4.20-reasoning": {
+    title: "Grok 4.20 Reasoning",
+    desc: "Raciocínio estruturado com baixa alucinação.",
+    context: "256K+",
+    speed: "Rápido",
+    quality: "Muito alta",
+    cost: "Médio",
+    iconColor: "#1C1C1C"
+  },
+  "grok-4.1-fast": {
+    title: "Grok 4.1 Fast",
+    desc: "Janela 2M com velocidade alta para atendimento.",
+    context: "2M",
+    speed: "Muito rápido",
+    quality: "Alta",
+    cost: "Baixo/Médio",
+    iconColor: "#1C1C1C"
+  },
   "grok-4-1-fast": {
     title: "Grok 4.1 Fast",
     desc: "Rápido e recomendado para atendimento.",
@@ -224,9 +334,70 @@ export const grokModelInfo = {
   }
 };
 
+export const groqModelInfo = {
+  "llama-3.3-70b-versatile": {
+    title: "Llama 3.3 70B Versatile (Groq)",
+    desc: "Gratuito (cota console.groq.com) — ótimo equilíbrio para atendimento e ferramentas.",
+    context: "128K",
+    speed: "Ultrarrápido",
+    quality: "Muito alta",
+    cost: "Grátis / Baixo",
+    iconColor: "#F55036"
+  },
+  "llama-3.1-8b-instant": {
+    title: "Llama 3.1 8B Instant (Groq)",
+    desc: "Gratuito — respostas instantâneas e triagem de alto volume.",
+    context: "128K",
+    speed: "Ultrarrápido",
+    quality: "Boa",
+    cost: "Grátis / Muito baixo",
+    iconColor: "#F55036"
+  },
+  "openai/gpt-oss-120b": {
+    title: "GPT-OSS 120B (Groq)",
+    desc: "Gratuito na Groq — modelo aberto de raciocínio avançado.",
+    context: "128K",
+    speed: "Muito rápido",
+    quality: "Muito alta",
+    cost: "Grátis / Baixo",
+    iconColor: "#F55036"
+  },
+  "openai/gpt-oss-20b": {
+    title: "GPT-OSS 20B (Groq)",
+    desc: "Gratuito na Groq — leve e veloz para fluxos curtos.",
+    context: "128K",
+    speed: "Ultrarrápido",
+    quality: "Alta",
+    cost: "Grátis / Muito baixo",
+    iconColor: "#F55036"
+  },
+  "qwen/qwen3.8-27b": {
+    title: "Qwen 3.8 27B (Groq)",
+    desc: "Gratuito na Groq — ótimo em raciocínio estruturado e ferramentas.",
+    context: "128K",
+    speed: "Muito rápido",
+    quality: "Muito alta",
+    cost: "Grátis / Baixo",
+    iconColor: "#F55036"
+  }
+};
+
 export function resolveModelMeta(modelId) {
   const id = String(modelId || "").trim();
   if (!id) return null;
+  if (isGroqModelId(id)) {
+    return (
+      groqModelInfo[id] || {
+        title: groqModelLabel(id),
+        desc: "Modelo GroqCloud (plano gratuito em console.groq.com).",
+        context: "128K",
+        speed: "Ultrarrápido",
+        quality: "Alta",
+        cost: "Grátis / Baixo",
+        iconColor: "#F55036"
+      }
+    );
+  }
   if (isGrokModelId(id)) {
     return (
       grokModelInfo[id] || {
@@ -281,6 +452,7 @@ export function resolveModelMeta(modelId) {
 
 export function labelForAgentModel(modelId) {
   const id = String(modelId || "").trim();
+  if (isGroqModelId(id)) return GROQ_MODEL_LABELS[id] || groqModelLabel(id);
   if (isGrokModelId(id)) return GROK_MODEL_LABELS[id] || grokModelLabel(id);
   if (isGeminiModelId(id)) return GEMINI_MODEL_LABELS[id] || geminiModelLabel(id);
   if (isClaudeModelId(id)) return CLAUDE_MODEL_LABELS[id] || id;

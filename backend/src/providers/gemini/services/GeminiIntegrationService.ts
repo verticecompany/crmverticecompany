@@ -250,3 +250,14 @@ export async function loadGeminiApiKeyForCompany(companyId: number): Promise<str
   }
   return key.trim();
 }
+
+/** Chave da empresa se integração ativa; senão vazia (para Brain fallback). */
+export async function tryLoadGeminiApiKeyForCompany(
+  companyId: number
+): Promise<string> {
+  try {
+    return await loadGeminiApiKeyForCompany(companyId);
+  } catch {
+    return "";
+  }
+}

@@ -18,5 +18,6 @@ export const BRAIN_MODEL_PROVIDERS = [
   { id: "openai", label: "OpenAI" },
   { id: "claude", label: "Claude" },
   { id: "gemini", label: "Gemini" },
+  { id: "groq", label: "Groq" },
   { id: "grok", label: "Grok" }
 ];

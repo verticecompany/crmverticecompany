@@ -14,6 +14,7 @@ export const INTEGRATION_CATALOG_KEYS = [
   "claude",
   "gemini",
   "grok",
+  "groq",
   "linkedin-messaging",
   "tiktok",
   "google-drive",

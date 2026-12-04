@@ -786,7 +786,8 @@ export async function handleAgentInboundMessage(job: { id?: string | number; dat
     if (
       (prompt as any).__llmProvider === "gemini" ||
       (prompt as any).__llmProvider === "anthropic" ||
-      (prompt as any).__llmProvider === "grok"
+      (prompt as any).__llmProvider === "grok" ||
+      (prompt as any).__llmProvider === "groq"
     ) {
       const direct = await runProviderDirectReplyFallback({
         prompt,

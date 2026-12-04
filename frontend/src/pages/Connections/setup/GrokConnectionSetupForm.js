@@ -4,7 +4,7 @@ import { toast } from "react-toastify";
 import AiProviderSetupPanel from "../AiProviderSetupPanel";
 import useGrokIntegration from "../../../hooks/useGrokIntegration";
 
-const HIDDEN_DEFAULT_MODEL = "grok-4-1-fast";
+const HIDDEN_DEFAULT_MODEL = "grok-4.7";
 
 const DEFAULT_STATE = {
   enabled: false,

@@ -15,3 +15,7 @@ export function resolveBrainGeminiApiKey(): string {
 export function resolveBrainGrokApiKey(): string {
   return assertBrainPlatformKey("grok");
 }
+
+export function resolveBrainGroqApiKey(): string {
+  return assertBrainPlatformKey("groq");
+}

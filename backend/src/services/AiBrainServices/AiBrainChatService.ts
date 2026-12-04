@@ -42,6 +42,7 @@ import { isClaudeModelId } from "../../providers/anthropic/utils/isClaudeModel";
 import { anthropicBrainChat } from "../../providers/anthropic/brain/AnthropicBrainChatService";
 import { geminiBrainChat } from "../../providers/gemini/brain/GeminiBrainChatService";
 import { grokBrainChat } from "../../providers/grok/brain/GrokBrainChatService";
+import { groqBrainChat } from "../../providers/groq/brain/GroqBrainChatService";
 import {
   assertBrainModelAvailable,
   brainProviderFromModel,
@@ -106,6 +107,9 @@ export async function aiBrainChat(params: ChatParams): Promise<ChatResult> {
   };
   if (route.provider === "gemini") {
     return geminiBrainChat(routedParams as any) as any;
+  }
+  if (route.provider === "groq") {
+    return groqBrainChat(routedParams as any) as any;
   }
   if (route.provider === "grok") {
     return grokBrainChat(routedParams as any) as any;

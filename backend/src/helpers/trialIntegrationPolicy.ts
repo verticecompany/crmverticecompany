@@ -16,7 +16,8 @@ export const FREE_TRIAL_ALLOWED_INTEGRATION_KEYS = [
   "openai",
   "claude",
   "gemini",
-  "grok"
+  "grok",
+  "groq"
 ] as const;
 
 export const FREE_TRIAL_BLOCKED_INTEGRATION_KEYS = [

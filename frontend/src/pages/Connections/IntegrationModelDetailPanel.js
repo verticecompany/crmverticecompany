@@ -5,6 +5,7 @@ import AnthropicIntegrationSidePanel from "../Prompts/components/AnthropicIntegr
 import OpenAiIntegrationSidePanel from "../Prompts/components/OpenAiIntegrationSidePanel";
 import GeminiIntegrationSidePanel from "../../providers/gemini/components/GeminiIntegrationSidePanel";
 import GrokIntegrationSidePanel from "../../providers/grok/components/GrokIntegrationSidePanel";
+import GroqIntegrationSidePanel from "../../providers/groq/components/GroqIntegrationSidePanel";
 
 /** Painel detalhado do modelo (igual à antiga aba Integração em Agentes). */
 export default function IntegrationModelDetailPanel({
@@ -23,6 +24,18 @@ export default function IntegrationModelDetailPanel({
 }) {
   const classes = useIntegrationTabStyles();
   const keyOk = hasKey || hadKey;
+
+  if (provider === "groq") {
+    return (
+      <GroqIntegrationSidePanel
+        defaultModel={model}
+        scope={scope}
+        enabled={enabled}
+        hasGroqKey={hasKey || hadKey}
+        wrapPaper={false}
+      />
+    );
+  }
 
   if (provider === "grok") {
     return (

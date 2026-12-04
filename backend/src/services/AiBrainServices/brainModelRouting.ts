@@ -1,19 +1,21 @@
 import { isClaudeModelId } from "../../providers/anthropic/utils/isClaudeModel";
 import { isGeminiModelId } from "../../providers/gemini/utils/isGeminiModel";
 import { isGrokModelId } from "../../providers/grok/utils/isGrokModel";
+import { isGroqModelId } from "../../providers/groq/utils/isGroqModel";
 import {
   assertBrainPlatformKey,
   listBrainPlatformKeyStatus
 } from "./brainPlatformCredentials";
 import { assertGeminiBrainModelAvailable } from "../../providers/gemini/utils/geminiBrainRouting";
 import { assertGrokBrainModelAvailable } from "../../providers/grok/utils/grokBrainRouting";
+import { assertGroqBrainModelAvailable } from "../../providers/groq/utils/groqBrainRouting";
 import {
   isBrainSmartModeId,
   normalizeBrainSmartModeId,
   resolveBrainSmartModeModel
 } from "./brainSmartModelResolve";
 
-export type BrainLlmProvider = "openai" | "anthropic" | "gemini" | "grok";
+export type BrainLlmProvider = "openai" | "anthropic" | "gemini" | "grok" | "groq";
 
 export type BrainModelRouteContext = {
   message?: string | null;
@@ -24,6 +26,7 @@ export type BrainModelRouteContext = {
 
 export function brainProviderFromModel(model?: string | null): BrainLlmProvider {
   if (isBrainSmartModeId(model)) return "openai";
+  if (isGroqModelId(model)) return "groq";
   if (isGrokModelId(model)) return "grok";
   if (isGeminiModelId(model)) return "gemini";
   return isClaudeModelId(model) ? "anthropic" : "openai";
@@ -31,16 +34,19 @@ export function brainProviderFromModel(model?: string | null): BrainLlmProvider 
 
 export function normalizeBrainModelId(model?: string | null): string {
   const raw = String(model || "").trim();
-  if (!raw) return "gpt-5.5";
+  if (!raw) return "gpt-6.2-sol";
   if (isBrainSmartModeId(raw)) return raw.toLowerCase();
   if (raw.startsWith("anthropic:")) {
-    return raw.slice("anthropic:".length) || "claude-sonnet-4-5-20250929";
+    return raw.slice("anthropic:".length) || "claude-sonnet-5-5";
+  }
+  if (raw.startsWith("groq:")) {
+    return raw.slice("groq:".length) || "llama-3.3-70b-versatile";
   }
   if (raw.startsWith("grok:")) {
-    return raw.slice("grok:".length) || "grok-4-1-fast";
+    return raw.slice("grok:".length) || "grok-4.7";
   }
   if (raw.startsWith("xai:")) {
-    return raw.slice("xai:".length) || "grok-4-1-fast";
+    return raw.slice("xai:".length) || "grok-4.7";
   }
   return raw;
 }
@@ -74,6 +80,11 @@ export async function assertBrainModelAvailable(
       modelId: concrete.modelId,
       persistModel: smartMode
     };
+  }
+
+  if (isGroqModelId(modelId)) {
+    const routed = await assertGroqBrainModelAvailable(companyId, modelId);
+    return { provider: routed.provider, modelId: routed.modelId, persistModel: null };
   }
 
   if (isGrokModelId(modelId)) {

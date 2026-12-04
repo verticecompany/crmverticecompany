@@ -10,6 +10,34 @@ export type AnthropicModelMeta = {
 
 /** Metadados aproximados para sidebar UI — valores orientativos. */
 export const ANTHROPIC_MODEL_META: Partial<Record<AnthropicAllowedModelId, AnthropicModelMeta>> = {
+  "claude-sonnet-5-5": {
+    label: "Claude Sonnet 5.5",
+    contextTokens: 1000000,
+    inputPricePerMillionUsd: 2,
+    outputPricePerMillionUsd: 10,
+    latencyHint: "Rápido (recomendado)"
+  },
+  "claude-haiku-5-5": {
+    label: "Claude Haiku 5.5",
+    contextTokens: 1000000,
+    inputPricePerMillionUsd: 0.1,
+    outputPricePerMillionUsd: 0.5,
+    latencyHint: "Ultrarrápido e econômico"
+  },
+  "claude-opus-5-5": {
+    label: "Claude Opus 5.5",
+    contextTokens: 1000000,
+    inputPricePerMillionUsd: 4,
+    outputPricePerMillionUsd: 20,
+    latencyHint: "Moderado (alta precisão)"
+  },
+  "claude-fable-5-2": {
+    label: "Claude Fable 5.2",
+    contextTokens: 1000000,
+    inputPricePerMillionUsd: 8,
+    outputPricePerMillionUsd: 40,
+    latencyHint: "Frontier (thinking adaptativo)"
+  },
   "claude-fable-5": {
     label: "Claude Fable 5",
     contextTokens: 1000000,

@@ -74,6 +74,7 @@ import aiBrainRoutes from "./aiBrainRoutes";
 import anthropicRoutes from "../providers/anthropic/routes/anthropicRoutes";
 import geminiRoutes from "../providers/gemini/routes/geminiRoutes";
 import grokRoutes from "../providers/grok/routes/grokRoutes";
+import groqRoutes from "../providers/groq/routes/groqRoutes";
 import figmaIntegrationRoutes from "./figmaIntegrationRoutes";
 import githubIntegrationRoutes from "./githubIntegrationRoutes";
 import brainGithubRoutes, {
@@ -173,6 +174,7 @@ routes.use(brainGithubRoutes);
 routes.use(anthropicRoutes);
 routes.use(geminiRoutes);
 routes.use(grokRoutes);
+routes.use(groqRoutes);
 routes.use(figmaIntegrationRoutes);
 routes.use(githubIntegrationRoutes);
 routes.use(apiCredentialRoutes);

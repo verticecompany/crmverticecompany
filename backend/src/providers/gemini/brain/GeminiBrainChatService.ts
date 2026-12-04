@@ -7,7 +7,7 @@ import LeadSale from "../../../models/LeadSale";
 import GeminiIntegration from "../../../models/GeminiIntegration";
 import { geminiGenerateContent } from "../runtime/GeminiRuntime";
 import { resolveGeminiModelId } from "../utils/isGeminiModel";
-import { resolveBrainGeminiApiKey } from "../../../services/AiBrainServices/brainPlatformApiKeys";
+import { assertGeminiBrainModelAvailable } from "../utils/geminiBrainRouting";
 import { chargeBrainTurn } from "../../../services/AiBrainServices/BrainCreditService";
 import { isGeminiImageGenerationModel } from "../utils/geminiModelCapabilities";
 import {
@@ -349,8 +349,9 @@ async function geminiBrainChatWithToolsResilient(
  */
 export async function geminiBrainChat(params: GeminiBrainChatParams): Promise<ChatResult> {
   const { companyId, userId } = params;
-  const apiKey = resolveBrainGeminiApiKey();
-  const modelId = resolveGeminiModelId(params.model);
+  const routed = await assertGeminiBrainModelAvailable(companyId, params.model);
+  const apiKey = routed.apiKey;
+  const modelId = resolveGeminiModelId(routed.modelId);
   const message = String(params.message || "").trim();
   const language = params.language || "pt-BR";
 

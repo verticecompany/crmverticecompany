@@ -13,7 +13,8 @@ export const FREE_TRIAL_ALLOWED_KEYS = new Set([
   "instagram",
   "openai",
   "claude",
-  "gemini"
+  "gemini",
+  "groq"
 ]);
 
 export const FREE_TRIAL_BLOCKED_KEYS = new Set([

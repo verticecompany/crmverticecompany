@@ -10,13 +10,17 @@ export const GEMINI_BRAIN_IMAGE_MODEL_FALLBACKS = [
   "gemini-3-pro-image-preview"
 ] as const;
 
-/** Modelos de chat tentados em ordem quando há 429 / cota no modelo escolhido. */
+/** Modelos de chat tentados em ordem quando há 429 / cota ou indisponibilidade no modelo escolhido. */
 export const GEMINI_BRAIN_CHAT_MODEL_FALLBACKS = [
+  "gemini-3.8-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.6-flash",
+  "gemini-4-hydrogen",
+  "gemini-3-flash-preview",
   "gemini-2.5-flash",
   "gemini-2.5-flash-lite",
   "gemini-2.5-pro",
-  "gemini-2.0-flash",
-  "gemini-2.0-flash-001"
+  "gemini-2.0-flash"
 ] as const;
 
 export function listGeminiBrainChatModelsToTry(preferred?: string | null): string[] {

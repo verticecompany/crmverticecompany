@@ -49,17 +49,17 @@ export default function IntegrationTab({
   const theme = useTheme();
   const isDark = theme.palette.type === "dark";
   /** Fonte única: integrationState.model (sem forçar Claude só porque enabled=true). */
-  const rawModel = String(integrationState.model || "gpt-5.5").trim() || "gpt-5.5";
+  const rawModel = String(integrationState.model || "gpt-6.2-sol").trim() || "gpt-6.2-sol";
   const isAnthropic = rawModel.startsWith("anthropic:");
   let selectValue = rawModel;
   if (isAnthropic) {
     const id = rawModel.slice("anthropic:".length);
     if (!id || !anthropicModels.includes(id)) {
-      const dm = anthropicState.defaultModel || "claude-sonnet-4-5-20250929";
+      const dm = anthropicState.defaultModel || "claude-sonnet-5-5";
       selectValue = `anthropic:${dm}`;
     }
   } else if (!openAiModels.includes(rawModel)) {
-    selectValue = "gpt-5.5";
+    selectValue = "gpt-6.2-sol";
   }
 
   const anthropicModelId = isAnthropic

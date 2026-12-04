@@ -1,7 +1,13 @@
 /** Catálogo de modelos Grok (xAI) suportados no CRM. */
-export const GROK_DEFAULT_MODEL = "grok-4-1-fast";
+export const GROK_DEFAULT_MODEL = "grok-4.7";
 
 export const GROK_ALLOWED_MODEL_IDS = [
+  "grok-4.7",
+  "grok-4.6",
+  "grok-4.5",
+  "grok-4.20-reasoning",
+  "grok-4.20-non-reasoning",
+  "grok-4.1-fast",
   "grok-4",
   "grok-4-latest",
   "grok-4-1-fast",
@@ -16,10 +22,16 @@ export const GROK_ALLOWED_MODEL_IDS = [
 export type GrokAllowedModelId = (typeof GROK_ALLOWED_MODEL_IDS)[number];
 
 export const GROK_MODEL_LABELS: Record<string, string> = {
+  "grok-4.7": "Grok 4.7",
+  "grok-4.6": "Grok 4.6",
+  "grok-4.5": "Grok 4.5",
+  "grok-4.20-reasoning": "Grok 4.20 Reasoning",
+  "grok-4.20-non-reasoning": "Grok 4.20 Fast Support",
+  "grok-4.1-fast": "Grok 4.1 Fast",
   "grok-4": "Grok 4",
   "grok-4-latest": "Grok 4 (latest)",
-  "grok-4-1-fast": "Grok 4.1 Fast",
-  "grok-4-1-fast-reasoning": "Grok 4.1 Fast (reasoning)",
+  "grok-4-1-fast": "Grok 4.1 Fast (legado)",
+  "grok-4-1-fast-reasoning": "Grok 4.1 Fast Reasoning",
   "grok-3": "Grok 3",
   "grok-3-mini": "Grok 3 Mini",
   "grok-3-mini-fast": "Grok 3 Mini Fast",

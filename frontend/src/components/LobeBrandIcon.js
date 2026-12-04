@@ -77,6 +77,40 @@ export function LobeGrokIcon({ size = 24, style, className }) {
   );
 }
 
+/** GroqCloud (@lobehub/icons com fallback SVG). */
+export function LobeGroqIcon({ size = 24, style, className }) {
+  const [failed, setFailed] = React.useState(false);
+  if (failed) {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="none"
+        className={className}
+        style={{ display: "block", flexShrink: 0, ...style }}
+        aria-label="Groq"
+      >
+        <rect width="24" height="24" rx="6" fill="#F55036" />
+        <path
+          d="M12 6.5a5.5 5.5 0 1 0 5.5 5.5v-1.2h-4.6v2.1h2.4a3.3 3.3 0 1 1-3.3-4.2 3.2 3.2 0 0 1 2.2.88l1.55-1.56A5.45 5.45 0 0 0 12 6.5Z"
+          fill="#fff"
+        />
+      </svg>
+    );
+  }
+  return (
+    <LobeBrandImg
+      brandId="groq"
+      size={size}
+      style={style}
+      className={className}
+      title="GroqCloud"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 /** OpenAI — preto no claro, branco no escuro. */
 export function LobeOpenAIIcon({ size = 24, style, className }) {
   const theme = useTheme();

@@ -291,7 +291,7 @@ export default function IntegrationHubCard({
   const comingSoon = Boolean(integration.comingSoon);
   const isLocked = disabled || comingSoon;
   const isConfigIntegration =
-    ["openai", "claude", "gemini", "grok", "figma", "github"].includes(
+    ["openai", "claude", "gemini", "grok", "groq", "figma", "github"].includes(
       integration.key
     );
 

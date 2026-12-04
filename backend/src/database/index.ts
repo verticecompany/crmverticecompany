@@ -102,6 +102,7 @@ import AnthropicIntegration from "../models/AnthropicIntegration";
 import AnthropicMultiAgent from "../models/AnthropicMultiAgent";
 import GeminiIntegration from "../models/GeminiIntegration";
 import GrokIntegration from "../models/GrokIntegration";
+import GroqIntegration from "../models/GroqIntegration";
 import FigmaIntegration from "../models/FigmaIntegration";
 import GithubIntegration from "../models/GithubIntegration";
 import ApiCredential from "../models/ApiCredential";
@@ -280,6 +281,7 @@ const models = [
   AnthropicIntegration,
   GeminiIntegration,
   GrokIntegration,
+  GroqIntegration,
   FigmaIntegration,
   GithubIntegration,
   AnthropicMultiAgent,

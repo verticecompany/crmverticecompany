@@ -15,6 +15,7 @@ import OpenAiConnectionSetupForm from "./setup/OpenAiConnectionSetupForm";
 import AnthropicConnectionSetupForm from "./setup/AnthropicConnectionSetupForm";
 import GeminiConnectionSetupForm from "./setup/GeminiConnectionSetupForm";
 import GrokConnectionSetupForm from "./setup/GrokConnectionSetupForm";
+import GroqConnectionSetupForm from "./setup/GroqConnectionSetupForm";
 import FigmaConnectionSetupForm from "./setup/FigmaConnectionSetupForm";
 import GithubConnectionSetupForm from "./setup/GithubConnectionSetupForm";
 import GoogleWorkspaceConnectForm from "./setup/GoogleWorkspaceConnectForm";
@@ -37,6 +38,7 @@ const SETUP_KEYS = new Set([
   "claude",
   "gemini",
   "grok",
+  "groq",
   "google-drive",
   "google-sheets",
   "google-calendar",
@@ -75,6 +77,7 @@ export default function ConnectionsChannelSetupPage() {
     integrationKey === "openai" ||
     integrationKey === "gemini" ||
     integrationKey === "grok" ||
+    integrationKey === "groq" ||
     integrationKey === "figma" ||
     integrationKey === "github" ||
     GOOGLE_WORKSPACE_INTEGRATION_KEYS.has(integrationKey);
@@ -91,6 +94,7 @@ export default function ConnectionsChannelSetupPage() {
         "openai",
         "gemini",
         "grok",
+        "groq",
         "figma",
         "github",
         ...GOOGLE_WORKSPACE_INTEGRATION_KEYS,
@@ -198,6 +202,15 @@ export default function ConnectionsChannelSetupPage() {
   } else if (integrationKey === "gemini") {
     content = (
       <GeminiConnectionSetupForm
+        isEdit={isEdit || Boolean(whatsAppId)}
+        onCancel={onCancel}
+        onSaved={onSaved}
+        hidePageHeader
+      />
+    );
+  } else if (integrationKey === "groq") {
+    content = (
+      <GroqConnectionSetupForm
         isEdit={isEdit || Boolean(whatsAppId)}
         onCancel={onCancel}
         onSaved={onSaved}

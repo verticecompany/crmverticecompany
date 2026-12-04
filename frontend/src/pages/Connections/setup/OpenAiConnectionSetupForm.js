@@ -6,7 +6,7 @@ import AiProviderSetupPanel from "../AiProviderSetupPanel";
 
 const DEFAULT_STATE = {
   apiKey: "",
-  model: "gpt-5.5",
+  model: "gpt-6.2-sol",
   aplicarTodos: false,
   topP: 1,
   presencePenalty: 0,

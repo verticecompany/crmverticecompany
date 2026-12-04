@@ -23,9 +23,11 @@ import api from "../../../services/api";
 import anthropicIntegrationService from "../../../services/anthropicIntegrationService";
 import geminiIntegrationService from "../../../services/geminiIntegrationService";
 import grokIntegrationService from "../../../services/grokIntegrationService";
+import groqIntegrationService from "../../../services/groqIntegrationService";
 import { isClaudeModelId } from "../../../providers/anthropic/models";
 import { isGeminiModelId } from "../../../providers/gemini/models";
 import { isGrokModelId } from "../../../providers/grok/models";
+import { isGroqModelId } from "../../../providers/groq/models";
 import GeminiIntegrationModal from "../../../providers/gemini/components/GeminiIntegrationModal";
 import { buildAgentModelSelectGroups } from "../agentModelCatalog";
 import {
@@ -371,6 +373,12 @@ export default function AgentIntegrationSection({
     defaultModel: "",
     apiKey: { hasKey: false }
   });
+  const [groqIntegration, setGroqIntegration] = useState({
+    enabled: false,
+    scope: "Pessoal",
+    defaultModel: "",
+    apiKey: { hasKey: false }
+  });
   const [geminiModalOpen, setGeminiModalOpen] = useState(false);
   const [pendingGeminiModel, setPendingGeminiModel] = useState("");
 
@@ -431,6 +439,18 @@ export default function AgentIntegrationSection({
         /* ignore */
       }
       try {
+        const gq = await groqIntegrationService.getIntegration();
+        if (!alive) return;
+        setGroqIntegration({
+          enabled: Boolean(gq?.enabled),
+          scope: gq?.scope || "Pessoal",
+          defaultModel: gq?.defaultModel || "",
+          apiKey: gq?.apiKey || { hasKey: false }
+        });
+      } catch {
+        /* ignore */
+      }
+      try {
         const { data } = await api.get("/whatsapp/");
         if (!alive) return;
         const ok =
@@ -456,6 +476,8 @@ export default function AgentIntegrationSection({
   const geminiReady = geminiHasKey && geminiIntegration?.enabled !== false;
   const grokHasKey = Boolean(grokIntegration?.apiKey?.hasKey);
   const grokReady = grokHasKey && grokIntegration?.enabled !== false;
+  const groqHasKey = Boolean(groqIntegration?.apiKey?.hasKey);
+  const groqReady = groqHasKey && groqIntegration?.enabled !== false;
 
   const modelGroups = useMemo(
     () =>
@@ -465,33 +487,43 @@ export default function AgentIntegrationSection({
         claudeReady,
         geminiReady,
         grokReady,
+        groqReady,
         currentModelId: model
       }),
-    [provider, openAiReady, claudeReady, geminiReady, grokReady, model]
+    [provider, openAiReady, claudeReady, geminiReady, grokReady, groqReady, model]
   );
 
   const currentModel = String(model || "").trim();
   const isClaude = isClaudeModelId(currentModel);
   const isGemini = isGeminiModelId(currentModel);
   const isGrok = isGrokModelId(currentModel);
-  const integrationPath = isGrok
-    ? "/connections/grok/manage"
-    : isGemini
-      ? "/connections/gemini/manage"
-      : isClaude
-        ? "/connections/claude/manage"
-        : "/connections/openai/manage";
-  const integrationReady = isGrok
-    ? grokReady
-    : isGemini
-      ? geminiReady
-      : isClaude
-        ? claudeReady
-        : openAiReady;
+  const isGroq = isGroqModelId(currentModel);
+  const integrationPath = isGroq
+    ? "/connections/groq/manage"
+    : isGrok
+      ? "/connections/grok/manage"
+      : isGemini
+        ? "/connections/gemini/manage"
+        : isClaude
+          ? "/connections/claude/manage"
+          : "/connections/openai/manage";
+  const integrationReady = isGroq
+    ? groqReady
+    : isGrok
+      ? grokReady
+      : isGemini
+        ? geminiReady
+        : isClaude
+          ? claudeReady
+          : openAiReady;
 
   const handleModelChange = (next) => {
     const id = String(next || "").trim();
     if (!id) return;
+    if (isGroqModelId(id) && !groqReady) {
+      history.push("/connections/groq/manage");
+      return;
+    }
     if (isGrokModelId(id) && !grokReady) {
       history.push("/connections/grok/manage");
       return;
@@ -509,6 +541,7 @@ export default function AgentIntegrationSection({
       !isClaudeModelId(id) &&
       !isGeminiModelId(id) &&
       !isGrokModelId(id) &&
+      !isGroqModelId(id) &&
       !openAiReady
     ) {
       history.push("/connections/openai/manage");
@@ -517,13 +550,15 @@ export default function AgentIntegrationSection({
     onModelChange?.(id);
   };
 
-  const panelProvider = isGrok
-    ? "grok"
-    : isGemini
-      ? "gemini"
-      : isClaude
-        ? "anthropic"
-        : "openai";
+  const panelProvider = isGroq
+    ? "groq"
+    : isGrok
+      ? "grok"
+      : isGemini
+        ? "gemini"
+        : isClaude
+          ? "anthropic"
+          : "openai";
   const openAiHasKey = openAiHadKey;
 
   return (
@@ -708,40 +743,48 @@ export default function AgentIntegrationSection({
                 provider={panelProvider}
                 model={currentModel}
                 scope={
-                  isGrok
-                    ? grokIntegration.scope
-                    : isGemini
-                    ? geminiIntegration.scope
-                    : isClaude
-                      ? claudeIntegration.scope
-                      : openAiSettings.scope
+                  isGroq
+                    ? groqIntegration.scope
+                    : isGrok
+                      ? grokIntegration.scope
+                      : isGemini
+                        ? geminiIntegration.scope
+                        : isClaude
+                          ? claudeIntegration.scope
+                          : openAiSettings.scope
                 }
                 active={openAiSettings.active !== false}
                 enabled={
-                  isGrok
-                    ? grokIntegration.enabled
-                    : isGemini
-                      ? geminiIntegration.enabled
-                      : claudeIntegration.enabled
+                  isGroq
+                    ? groqIntegration.enabled
+                    : isGrok
+                      ? grokIntegration.enabled
+                      : isGemini
+                        ? geminiIntegration.enabled
+                        : claudeIntegration.enabled
                 }
                 responderGrupo={responderGrupo}
                 hasKey={
-                  isGrok
-                    ? grokHasKey
-                    : isGemini
-                      ? geminiHasKey
-                      : isClaude
-                        ? claudeHasKey
-                        : openAiHasKey
+                  isGroq
+                    ? groqHasKey
+                    : isGrok
+                      ? grokHasKey
+                      : isGemini
+                        ? geminiHasKey
+                        : isClaude
+                          ? claudeHasKey
+                          : openAiHasKey
                 }
                 hadKey={
-                  isGrok
-                    ? grokHasKey
-                    : isGemini
-                      ? geminiHasKey
-                      : isClaude
-                        ? claudeHasKey
-                        : openAiHadKey
+                  isGroq
+                    ? groqHasKey
+                    : isGrok
+                      ? grokHasKey
+                      : isGemini
+                        ? geminiHasKey
+                        : isClaude
+                          ? claudeHasKey
+                          : openAiHadKey
                 }
                 whatsappConnected={whatsappConnected}
                 openAiModel={openAiSettings.model}

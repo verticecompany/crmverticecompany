@@ -1,5 +1,9 @@
-/** Modelos exibidos no seletor (legados mantidos para registros antigos no banco). */
+/** Modelos exibidos no seletor (geração 5.5/5.2 + legados mantidos para registros antigos no banco). */
 export const CLAUDE_MODEL_IDS = [
+  "claude-sonnet-5-5",
+  "claude-haiku-5-5",
+  "claude-opus-5-5",
+  "claude-fable-5-2",
   "claude-sonnet-4-5-20250929",
   "claude-fable-5",
   "claude-sonnet-4-6",
@@ -11,11 +15,15 @@ export const CLAUDE_MODEL_IDS = [
   "claude-opus-4-20250514"
 ];
 
-export const CLAUDE_DEFAULT_MODEL = "claude-sonnet-4-5-20250929";
+export const CLAUDE_DEFAULT_MODEL = "claude-sonnet-5-5";
 
 export const CLAUDE_MODEL_LABELS = {
-  "claude-fable-5": "Claude Fable 5 (frontier)",
-  "claude-sonnet-4-5-20250929": "Claude Sonnet 4.5 (recomendado)",
+  "claude-sonnet-5-5": "Claude Sonnet 5.5 (recomendado)",
+  "claude-haiku-5-5": "Claude Haiku 5.5 (ultrarrápido)",
+  "claude-opus-5-5": "Claude Opus 5.5",
+  "claude-fable-5-2": "Claude Fable 5.2 (frontier)",
+  "claude-fable-5": "Claude Fable 5 (legado)",
+  "claude-sonnet-4-5-20250929": "Claude Sonnet 4.5 (legado)",
   "claude-sonnet-4-6": "Claude Sonnet 4.6",
   "claude-haiku-4-5-20251001": "Claude Haiku 4.5",
   "claude-opus-4-6": "Claude Opus 4.6",

@@ -12,6 +12,8 @@ import { tryResolveGeminiPrompt } from "../../gemini/services/resolveGeminiPromp
 import { isGeminiModelId } from "../../gemini/utils/isGeminiModel";
 import { tryResolveGrokPrompt } from "../../grok/services/resolveGrokPrompt";
 import { isGrokModelId } from "../../grok/utils/isGrokModel";
+import { tryResolveGroqPrompt } from "../../groq/services/resolveGroqPrompt";
+import { isGroqModelId } from "../../groq/utils/isGroqModel";
 
 export type ConnectionAgentRef =
   | { kind: "prompt"; promptId: number }
@@ -20,7 +22,7 @@ export type ConnectionAgentRef =
 export type ResolvedConnectionAgent = {
   prompt: Record<string, any>;
   ref: ConnectionAgentRef;
-  llmProvider: "openai" | "anthropic" | "gemini" | "grok";
+  llmProvider: "openai" | "anthropic" | "gemini" | "grok" | "groq";
 };
 
 function promptToRuntimePlain(prompt: Record<string, any> | Prompt): Record<string, any> {
@@ -117,6 +119,15 @@ export async function resolvePromptWithLlmProvider(
       prompt: geminiResolved.prompt,
       ref: { kind: "prompt", promptId: geminiResolved.prompt.id },
       llmProvider: "gemini"
+    };
+  }
+
+  const groqResolved = await tryResolveGroqPrompt(companyId, promptId);
+  if (groqResolved) {
+    return {
+      prompt: groqResolved.prompt,
+      ref: { kind: "prompt", promptId: groqResolved.prompt.id },
+      llmProvider: "groq"
     };
   }
 
@@ -243,11 +254,13 @@ export async function listConnectionAgentOptions(companyId: number) {
       model,
       provider: isGeminiModelId(model)
         ? "gemini"
-        : isGrokModelId(model)
-          ? "grok"
-          : isClaudeModelId(model)
-            ? "anthropic"
-            : "openai",
+        : isGroqModelId(model)
+          ? "groq"
+          : isGrokModelId(model)
+            ? "grok"
+            : isClaudeModelId(model)
+              ? "anthropic"
+              : "openai",
       connectionValue: `prompt:${p.id}`
     };
     if (isClaudeModelId(model)) {

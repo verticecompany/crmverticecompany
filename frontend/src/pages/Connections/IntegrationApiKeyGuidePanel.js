@@ -1,6 +1,6 @@
 import React from "react";
 import { Box, Link, Typography, useTheme } from "@material-ui/core";
-import { LobeClaudeIcon, LobeGeminiIcon, LobeGrokIcon, LobeOpenAIIcon } from "../../components/LobeBrandIcon";
+import { LobeClaudeIcon, LobeGeminiIcon, LobeGrokIcon, LobeGroqIcon, LobeOpenAIIcon } from "../../components/LobeBrandIcon";
 import { FigmaBrandIcon } from "../../components/BrainMcpDialog/BrainMcpBrandIcons";
 import { SiGithub } from "react-icons/si";
 import { OPENAI_API_KEYS_URL } from "../../components/OpenAiApiKeyHint";
@@ -16,6 +16,8 @@ import { useIntegrationAsideCardStyles } from "./integrationAsideCardStyles";
 
 const XAI_CONSOLE_URL = "https://console.x.ai/";
 const XAI_API_KEYS_URL = "https://console.x.ai/";
+const GROQ_CONSOLE_URL = "https://console.groq.com/";
+const GROQ_API_KEYS_URL = "https://console.groq.com/keys";
 
 const OPENAI_STEPS = [
   {
@@ -363,6 +365,50 @@ const GROK_STEPS = [
   }
 ];
 
+const GROQ_STEPS = [
+  {
+    title: "Para que serve esta chave (Grátis)",
+    body: (
+      <>
+        A API Key gratuita da <strong>GroqCloud</strong> alimenta <strong>Agentes de IA</strong> (WhatsApp,
+        Telegram, Meta) e o <strong>Brain.AI</strong> sem exigir cartão de crédito na cota inicial (30 RPM / 1.000 RPD).
+      </>
+    )
+  },
+  {
+    title: "Entre no console GroqCloud",
+    body: (
+      <>
+        Acesse{" "}
+        <Link href={GROQ_CONSOLE_URL} target="_blank" rel="noopener noreferrer">
+          console.groq.com
+        </Link>{" "}
+        com sua conta Google ou GitHub.
+      </>
+    )
+  },
+  {
+    title: "Crie uma API Key gratuita",
+    body: (
+      <>
+        Em{" "}
+        <Link href={GROQ_API_KEYS_URL} target="_blank" rel="noopener noreferrer">
+          API Keys
+        </Link>
+        , clique em Create API Key. Copie o valor completo (começa com <code>gsk_</code>).
+      </>
+    )
+  },
+  {
+    title: "Copie e cole aqui",
+    body: "Cole a chave no campo à esquerda. Ela é armazenada criptografada por organização."
+  },
+  {
+    title: "Salve a integração",
+    body: 'Ative "Groq ativo" e clique em Salvar. Depois selecione um modelo Groq (ex.: Llama 3.3 70B) em Agente IA → Integração ou no Brain.AI.'
+  }
+];
+
 const PROVIDER_META = {
   openai: {
     icon: (size) => <LobeOpenAIIcon size={size} />,
@@ -379,6 +425,10 @@ const PROVIDER_META = {
   grok: {
     icon: (size) => <LobeGrokIcon size={size} />,
     subtitle: "xAI Console — passo a passo"
+  },
+  groq: {
+    icon: (size) => <LobeGroqIcon size={size} />,
+    subtitle: "GroqCloud (Grátis) — passo a passo"
   },
   figma: {
     icon: (size) => <FigmaBrandIcon size={size} />,
@@ -400,25 +450,29 @@ export default function IntegrationApiKeyGuidePanel({ provider }) {
       ? "openai"
       : provider === "gemini"
         ? "gemini"
-        : provider === "grok"
-          ? "grok"
-          : provider === "figma"
-            ? "figma"
-            : provider === "github"
-              ? "github"
-              : "anthropic";
+        : provider === "groq"
+          ? "groq"
+          : provider === "grok"
+            ? "grok"
+            : provider === "figma"
+              ? "figma"
+              : provider === "github"
+                ? "github"
+                : "anthropic";
   const steps =
     key === "openai"
       ? OPENAI_STEPS
       : key === "gemini"
         ? GEMINI_STEPS
-        : key === "grok"
-          ? GROK_STEPS
-          : key === "figma"
-            ? FIGMA_STEPS
-            : key === "github"
-              ? GITHUB_STEPS
-              : CLAUDE_STEPS;
+        : key === "groq"
+          ? GROQ_STEPS
+          : key === "grok"
+            ? GROK_STEPS
+            : key === "figma"
+              ? FIGMA_STEPS
+              : key === "github"
+                ? GITHUB_STEPS
+                : CLAUDE_STEPS;
   const meta = PROVIDER_META[key];
   const guideTitle =
     key === "figma"

@@ -1,5 +1,5 @@
 import React from "react";
-import { LobeClaudeIcon, LobeGeminiIcon, LobeGrokIcon, LobeOpenAIIcon } from "../../LobeBrandIcon";
+import { LobeClaudeIcon, LobeGeminiIcon, LobeGrokIcon, LobeGroqIcon, LobeOpenAIIcon } from "../../LobeBrandIcon";
 import { cn } from "../../../lib/utils";
 import { BRAIN_MODEL_PROVIDERS } from "./constants";
 
@@ -9,6 +9,7 @@ const PROVIDER_ICONS = {
   openai: LobeOpenAIIcon,
   claude: LobeClaudeIcon,
   gemini: LobeGeminiIcon,
+  groq: LobeGroqIcon,
   grok: LobeGrokIcon
 };
 

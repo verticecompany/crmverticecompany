@@ -11,7 +11,7 @@ import {
 } from "react-icons/si";
 import tiktokIcon from "../../assets/tiktok-icon.png";
 const VBSOLUTION_FAVICON = "/android-chrome-192x192.png";
-import { LobeClaudeIcon, LobeGeminiIcon, LobeGrokIcon, LobeOpenAIIcon } from "../../components/LobeBrandIcon";
+import { LobeClaudeIcon, LobeGeminiIcon, LobeGrokIcon, LobeGroqIcon, LobeOpenAIIcon } from "../../components/LobeBrandIcon";
 import {
   FigmaBrandIcon,
   GoogleDriveBrandIcon,
@@ -144,6 +144,7 @@ const BRAND_RENDERERS = {
   claude: ({ size }) => <LobeClaudeIcon size={size} />,
   gemini: ({ size }) => <LobeGeminiIcon size={size} />,
   grok: ({ size }) => <LobeGrokIcon size={size} />,
+  groq: ({ size }) => <LobeGroqIcon size={size} />,
   tiktok: ({ size }) => <BrandImageIcon src={tiktokIcon} size={size} alt="TikTok" />,
   linkedin: ({ size, color }) => (
     <LinkedInBrandIcon size={size} color={color || "#0A66C2"} />
@@ -233,6 +234,7 @@ export default function IntegrationBrandIcon({
     "tiktok",
     "linkedin",
     "grok",
+    "groq",
   ]);
 
   if (plain || multicolorBrandKeys.has(brandKey)) {
@@ -281,6 +283,7 @@ export function getBrandVisual(integration) {
     claude: { brandKey: "claude", accent: "#D97757", iconBg: "#CC785C" },
     gemini: { brandKey: "gemini", accent: "#4285F4", iconBg: "#5B7FD6" },
     grok: { brandKey: "grok", accent: "#1C1C1C", iconBg: "#111111" },
+    groq: { brandKey: "groq", accent: "#F55036", iconBg: "#F55036" },
     "linkedin-messaging": {
       brandKey: "linkedin",
       accent: "#0A66C2",

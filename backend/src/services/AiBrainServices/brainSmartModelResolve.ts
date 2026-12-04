@@ -11,32 +11,36 @@ const SMART_MODE_IDS = new Set(["auto", "flash"]);
 
 /** Modelos rápidos / econômicos (equivalente ao Flash do Cursor). */
 const FLASH_MODELS: Record<BrainLlmProvider, string> = {
-  openai: "gpt-4o-mini",
-  anthropic: "claude-haiku-4-5-20251001",
-  gemini: "gemini-2.5-flash",
-  grok: "grok-4-1-fast"
+  openai: "gpt-6.1-terra",
+  anthropic: "claude-haiku-5-5",
+  gemini: "gemini-3.8-flash",
+  grok: "grok-4.1-fast",
+  groq: "llama-3.1-8b-instant"
 };
 
 /** Modelos equilibrados para pedidos médios no modo Auto. */
 const STANDARD_MODELS: Record<BrainLlmProvider, string> = {
-  openai: "gpt-5.5-mini",
-  anthropic: "claude-sonnet-4-5-20250929",
-  gemini: "gemini-2.5-flash",
-  grok: "grok-4-1-fast"
+  openai: "gpt-6.2-sol",
+  anthropic: "claude-sonnet-5-5",
+  gemini: "gemini-3.8-flash",
+  grok: "grok-4.7",
+  groq: "llama-3.3-70b-versatile"
 };
 
 /** Modelos mais capazes para pedidos complexos no modo Auto. */
 const COMPLEX_MODELS: Record<BrainLlmProvider, string> = {
-  openai: "gpt-5.5",
-  anthropic: "claude-sonnet-4-6",
-  gemini: "gemini-2.5-pro",
-  grok: "grok-4"
+  openai: "gpt-6.2-astra",
+  anthropic: "claude-opus-5-5",
+  gemini: "gemini-4-argon",
+  grok: "grok-4.7",
+  groq: "openai/gpt-oss-120b"
 };
 
 const PROVIDER_PRIORITY: BrainLlmProvider[] = [
   "openai",
   "anthropic",
   "gemini",
+  "groq",
   "grok"
 ];
 
@@ -108,11 +112,12 @@ function providerConfigured(provider: BrainPlatformProvider): boolean {
  */
 export function pickAvailableBrainProvider(): BrainLlmProvider {
   for (const provider of PROVIDER_PRIORITY) {
-    if (provider === "grok") continue;
+    if (provider === "grok" || provider === "groq") continue;
     if (providerConfigured(provider)) return provider;
   }
-  // Último recurso: tentar Grok (assertGrok pode usar chave da empresa).
-  return "grok";
+  if (providerConfigured("groq")) return "groq";
+  // Fallback para Gemini/Groq/Grok usando chave cadastrada em Conexões da empresa.
+  return "gemini";
 }
 
 export function resolveBrainSmartModeModel(params: {

@@ -14,7 +14,19 @@ export async function probeGeminiApiKey(
   model = GEMINI_DEFAULT_MODEL
 ): Promise<GeminiProbeResult> {
   const candidates = Array.from(
-    new Set([model, GEMINI_DEFAULT_MODEL, "gemini-3-flash-preview", "gemini-2.5-flash", "gemini-flash-latest"].filter(Boolean))
+    new Set(
+      [
+        model,
+        GEMINI_DEFAULT_MODEL,
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.6-flash",
+        "gemini-4-hydrogen",
+        "gemini-3-flash-preview",
+        "gemini-2.5-flash",
+        "gemini-flash-latest"
+      ].filter(Boolean)
+    )
   );
   let lastError: any = null;
 

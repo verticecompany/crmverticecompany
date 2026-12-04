@@ -1,5 +1,9 @@
-/** Modelos Claude suportados (inclui legados no banco; a API usa resolveAnthropicModelId). */
+/** Modelos Claude suportados (inclui geração 5.5/5.2 e legados no banco). */
 export const ANTHROPIC_ALLOWED_MODEL_IDS = [
+  "claude-sonnet-5-5",
+  "claude-haiku-5-5",
+  "claude-opus-5-5",
+  "claude-fable-5-2",
   "claude-fable-5",
   "claude-sonnet-4-5-20250929",
   "claude-sonnet-4-6",

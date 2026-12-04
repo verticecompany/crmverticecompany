@@ -1,6 +1,12 @@
-export const GROK_DEFAULT_MODEL = "grok-4-1-fast";
+export const GROK_DEFAULT_MODEL = "grok-4.7";
 
 export const GROK_MODEL_IDS = [
+  "grok-4.7",
+  "grok-4.6",
+  "grok-4.5",
+  "grok-4.20-reasoning",
+  "grok-4.20-non-reasoning",
+  "grok-4.1-fast",
   "grok-4",
   "grok-4-latest",
   "grok-4-1-fast",
@@ -13,18 +19,24 @@ export const GROK_MODEL_IDS = [
 ];
 
 export const AGENT_GROK_PRIMARY_MODELS = [
-  "grok-4-1-fast",
-  "grok-4-1-fast-reasoning",
-  "grok-4",
-  "grok-3",
-  "grok-3-mini",
-  "grok-2-vision-1212"
+  "grok-4.7",
+  "grok-4.6",
+  "grok-4.20-non-reasoning",
+  "grok-4.20-reasoning",
+  "grok-4.1-fast",
+  "grok-3-mini"
 ];
 
 export const GROK_MODEL_LABELS = {
+  "grok-4.7": "Grok 4.7",
+  "grok-4.6": "Grok 4.6",
+  "grok-4.5": "Grok 4.5",
+  "grok-4.20-reasoning": "Grok 4.20 Reasoning",
+  "grok-4.20-non-reasoning": "Grok 4.20 Fast Support",
+  "grok-4.1-fast": "Grok 4.1 Fast",
   "grok-4": "Grok 4",
   "grok-4-latest": "Grok 4 (latest)",
-  "grok-4-1-fast": "Grok 4.1 Fast",
+  "grok-4-1-fast": "Grok 4.1 Fast (legado)",
   "grok-4-1-fast-reasoning": "Grok 4.1 Fast (reasoning)",
   "grok-3": "Grok 3",
   "grok-3-mini": "Grok 3 Mini",
@@ -34,13 +46,13 @@ export const GROK_MODEL_LABELS = {
 };
 
 export const GROK_BRAIN_MODELS = [
-  { id: "grok-4-1-fast", name: "Grok 4.1 Fast", provider: "grok", active: true, description: "Rápido e recomendado" },
-  { id: "grok-4-1-fast-reasoning", name: "Grok 4.1 Fast Reasoning", provider: "grok", active: true, description: "Raciocínio" },
-  { id: "grok-4", name: "Grok 4", provider: "grok", active: true, description: "Qualidade máxima" },
-  { id: "grok-4-latest", name: "Grok 4 Latest", provider: "grok", active: true, description: "Sempre o mais novo" },
-  { id: "grok-3", name: "Grok 3", provider: "grok", active: true, description: "Estável" },
-  { id: "grok-3-mini", name: "Grok 3 Mini", provider: "grok", active: true, description: "Econômico" },
-  { id: "grok-2-vision-1212", name: "Grok 2 Vision", provider: "grok", active: true, description: "Visão" }
+  { id: "grok-4.7", name: "Grok 4.7", provider: "grok", active: true, description: "Principal — multimodal, código e uso geral" },
+  { id: "grok-4.6", name: "Grok 4.6", provider: "grok", active: true, description: "Frontier para código e tool calling" },
+  { id: "grok-4.20-reasoning", name: "Grok 4.20 Reasoning", provider: "grok", active: true, description: "Raciocínio com baixa alucinação" },
+  { id: "grok-4.20-non-reasoning", name: "Grok 4.20 Fast Support", provider: "grok", active: true, description: "Baixa latência para atendimento" },
+  { id: "grok-4.1-fast", name: "Grok 4.1 Fast", provider: "grok", active: true, description: "Contexto 2M e respostas rápidas" },
+  { id: "grok-4", name: "Grok 4", provider: "grok", active: true, description: "Geração anterior" },
+  { id: "grok-3-mini", name: "Grok 3 Mini", provider: "grok", active: true, description: "Econômico" }
 ];
 
 export function isGrokModelId(model) {

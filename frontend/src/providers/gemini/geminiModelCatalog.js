@@ -5,21 +5,30 @@
 
 /** Modelos principais no editor de agentes */
 export const AGENT_GEMINI_PRIMARY_MODELS = [
-  "gemini-2.5-pro",
+  "gemini-3.8-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-4-hydrogen",
+  "gemini-4-argon",
+  "gemini-3.6-flash",
   "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-2.0-flash"
+  "gemini-2.5-pro"
 ];
 
 /** Todos os IDs suportados no CRM */
 export const GEMINI_MODEL_IDS = [
+  "gemini-4-carbon",
+  "gemini-4-neon",
+  "gemini-4-argon",
+  "gemini-4-hydrogen",
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3-flash-preview",
+  "gemini-3.1-pro-preview",
   "gemini-2.5-pro",
   "gemini-2.5-flash",
   "gemini-2.5-flash-lite",
-  "gemini-2.5-flash-preview-05-20",
   "gemini-2.0-flash",
-  "gemini-2.0-flash-001",
-  "gemini-2.0-flash-thinking-exp",
   "gemini-2.5-flash-image",
   "gemini-3.1-flash-image-preview",
   "gemini-3-pro-image-preview",
@@ -30,13 +39,19 @@ export const GEMINI_MODEL_IDS = [
 ];
 
 export const GEMINI_MODEL_LABELS = {
+  "gemini-4-carbon": "Gemini 4 Carbon",
+  "gemini-4-neon": "Gemini 4 Neon",
+  "gemini-4-argon": "Gemini 4 Argon",
+  "gemini-4-hydrogen": "Gemini 4 Hydrogen (Grátis limitado)",
+  "gemini-3.8-flash": "Gemini 3.8 Flash (Cota gratuita)",
+  "gemini-3.6-flash": "Gemini 3.6 Flash (Cota gratuita)",
+  "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite (Cota gratuita)",
+  "gemini-3-flash-preview": "Gemini 3 Flash (preview)",
+  "gemini-3.1-pro-preview": "Gemini 3.1 Pro (preview)",
   "gemini-2.5-pro": "Gemini 2.5 Pro",
   "gemini-2.5-flash": "Gemini 2.5 Flash",
   "gemini-2.5-flash-lite": "Gemini 2.5 Flash Lite",
-  "gemini-2.5-flash-preview-05-20": "Gemini 2.5 Flash (preview)",
   "gemini-2.0-flash": "Gemini 2.0 Flash",
-  "gemini-2.0-flash-001": "Gemini 2.0 Flash GA",
-  "gemini-2.0-flash-thinking-exp": "Gemini 2.0 Flash Thinking",
   "gemini-2.5-flash-image": "Nano Banana (imagem)",
   "gemini-3.1-flash-image-preview": "Nano Banana 2 (imagem)",
   "gemini-3-pro-image-preview": "Nano Banana Pro (imagem)",
@@ -47,13 +62,19 @@ export const GEMINI_MODEL_LABELS = {
 };
 
 const GEMINI_MODEL_DESCRIPTIONS = {
-  "gemini-2.5-pro": "Máxima inteligência — raciocínio, código e multimodal",
-  "gemini-2.5-flash": "Equilíbrio ideal — rápido, multimodal, agentes",
-  "gemini-2.5-flash-lite": "Custo baixo e alta velocidade",
-  "gemini-2.5-flash-preview-05-20": "Preview com thinking budget",
-  "gemini-2.0-flash": "GA — contexto 1M, ferramentas e visão",
-  "gemini-2.0-flash-001": "Versão estável 2.0 Flash",
-  "gemini-2.0-flash-thinking-exp": "Raciocínio expandido (thinking)",
+  "gemini-4-carbon": "Frontier — raciocínio profundo, código avançado e auditorias",
+  "gemini-4-neon": "Frontier rápido — codificação multiarquivo e workflows complexos",
+  "gemini-4-argon": "Frontier eficiente — menor latência e menor consumo",
+  "gemini-4-hydrogen": "Uso geral e agentes — disponível em cota gratuita no AI Studio",
+  "gemini-3.8-flash": "Flash principal — equilibrado, rápido e elegível ao plano gratuito",
+  "gemini-3.6-flash": "Flash estável — ideal para fluxos comerciais e atendimento",
+  "gemini-3.5-flash-lite": "Ultrarrápido e econômico — alto volume no plano gratuito",
+  "gemini-3-flash-preview": "Preview Gemini 3 Flash",
+  "gemini-3.1-pro-preview": "Preview Gemini 3.1 Pro",
+  "gemini-2.5-pro": "Geração 2.5 — raciocínio e multimodal (legado)",
+  "gemini-2.5-flash": "Geração 2.5 — agentes e multimodal (legado)",
+  "gemini-2.5-flash-lite": "Geração 2.5 — velocidade e baixo custo (legado)",
+  "gemini-2.0-flash": "GA — contexto 1M, ferramentas e visão (legado)",
   "gemini-2.5-flash-image": "Geração/edição de imagem (Nano Banana)",
   "gemini-3.1-flash-image-preview": "Imagem Nano Banana 2 — até 4K",
   "gemini-3-pro-image-preview": "Imagem Nano Banana Pro — máxima fidelidade",
@@ -65,13 +86,19 @@ const GEMINI_MODEL_DESCRIPTIONS = {
 
 /** Suporte real no CRM (UI) */
 export const GEMINI_MODEL_SUPPORT = {
-  "gemini-2.5-pro": { tier: "full", tags: ["Chat", "Visão", "Agentes"] },
-  "gemini-2.5-flash": { tier: "full", tags: ["Chat", "Visão", "Agentes"] },
-  "gemini-2.5-flash-lite": { tier: "full", tags: ["Chat", "Agentes"] },
-  "gemini-2.5-flash-preview-05-20": { tier: "full", tags: ["Chat", "Preview"] },
-  "gemini-2.0-flash": { tier: "full", tags: ["Chat", "Visão", "Agentes"] },
-  "gemini-2.0-flash-001": { tier: "full", tags: ["Chat", "Visão"] },
-  "gemini-2.0-flash-thinking-exp": { tier: "full", tags: ["Chat", "Thinking"] },
+  "gemini-4-carbon": { tier: "full", tags: ["Frontier", "Código", "Raciocínio"] },
+  "gemini-4-neon": { tier: "full", tags: ["Frontier", "Agentes"] },
+  "gemini-4-argon": { tier: "full", tags: ["Frontier", "Rápido"] },
+  "gemini-4-hydrogen": { tier: "full", tags: ["Grátis (AI Studio)", "Agentes", "Chat"] },
+  "gemini-3.8-flash": { tier: "full", tags: ["Grátis (AI Studio)", "Visão", "Agentes"] },
+  "gemini-3.6-flash": { tier: "full", tags: ["Grátis (AI Studio)", "Chat", "Agentes"] },
+  "gemini-3.5-flash-lite": { tier: "full", tags: ["Grátis (AI Studio)", "Alta velocidade"] },
+  "gemini-3-flash-preview": { tier: "full", tags: ["Preview", "Chat"] },
+  "gemini-3.1-pro-preview": { tier: "full", tags: ["Preview", "Pro"] },
+  "gemini-2.5-pro": { tier: "full", tags: ["Chat", "Visão", "Legado"] },
+  "gemini-2.5-flash": { tier: "full", tags: ["Chat", "Visão", "Legado"] },
+  "gemini-2.5-flash-lite": { tier: "full", tags: ["Chat", "Legado"] },
+  "gemini-2.0-flash": { tier: "full", tags: ["Chat", "Legado"] },
   "gemini-2.5-flash-image": { tier: "image", tags: ["Gera imagem", "Brain", "Agente"] },
   "gemini-3.1-flash-image-preview": { tier: "image", tags: ["Gera imagem", "Preview"] },
   "gemini-3-pro-image-preview": { tier: "image", tags: ["Gera imagem", "Alta fidelidade"] },

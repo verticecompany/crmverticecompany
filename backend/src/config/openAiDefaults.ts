@@ -5,12 +5,12 @@
  */
 export const OPENAI_DEFAULT_CHAT_MODEL =
   (typeof process !== "undefined" && process.env.OPENAI_DEFAULT_CHAT_MODEL?.trim()) ||
-  "gpt-5.5";
+  "gpt-6.2-sol";
 
 /** Chamadas curtas (classificador, checagem de objetivo SIM/NÃO, etc.). */
 export const OPENAI_DEFAULT_FAST_MODEL =
   (typeof process !== "undefined" && process.env.OPENAI_DEFAULT_FAST_MODEL?.trim()) ||
-  "gpt-5.4-mini";
+  "gpt-6.1-terra";
 
 function readBoundedInt(name: string, def: number, min: number, max: number): number {
   if (typeof process === "undefined") return def;

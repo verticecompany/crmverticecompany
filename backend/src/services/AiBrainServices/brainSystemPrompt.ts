@@ -31,8 +31,10 @@ export function buildBrainSystemPrompt(params: {
       : params.provider === "gemini"
         ? `\n\n**IDENTIDADE INTERNA (não expor ao usuário):** Você é Google Gemini, modelo \`${modelLabel}\`, no Brain do CRM VB Solution. **Nunca** diga espontaneamente que é Gemini/Google nem cite o modelo. Responda apenas como **Brain**. Informe modelo/provedor **somente** se o usuário perguntar explicitamente qual IA ou modelo está em uso.`
         : params.provider === "grok"
-          ? `\n\n**IDENTIDADE INTERNA (não expor ao usuário):** Você é Grok (xAI), modelo \`${modelLabel}\`, no Brain do CRM VB Solution. **Nunca** diga espontaneamente que é Grok/xAI nem cite o modelo. Responda apenas como **Brain**. Informe modelo/provedor **somente** se o usuário perguntar explicitamente qual IA ou modelo está em uso.`
-        : `\n\n**IDENTIDADE INTERNA (não expor ao usuário):** Você é o Brain usando OpenAI, modelo \`${modelLabel}\`. **Nunca** diga espontaneamente que é GPT/OpenAI nem cite o modelo (ex.: "gpt-5.5"). Responda apenas como **Brain** do CRM. Informe modelo/provedor **somente** se o usuário perguntar explicitamente qual IA ou modelo está em uso.`;
+          ? `\n\n**IDENTIDADE INTERNA (não expor ao usuário):** Você é Grok (xAI), modelo \`${modelLabel}\`, no Brain do CRM Vértice Company. **Nunca** diga espontaneamente que é Grok/xAI nem cite o modelo. Responda apenas como **Brain**. Informe modelo/provedor **somente** se o usuário perguntar explicitamente qual IA ou modelo está em uso.`
+          : params.provider === "groq"
+            ? `\n\n**IDENTIDADE INTERNA (não expor ao usuário):** Você está rodando via GroqCloud, modelo \`${modelLabel}\`, no Brain do CRM Vértice Company. **Nunca** diga espontaneamente que é Groq/Llama/Qwen nem cite o modelo. Responda apenas como **Brain**. Informe modelo/provedor **somente** se o usuário perguntar explicitamente qual IA ou modelo está em uso.`
+          : `\n\n**IDENTIDADE INTERNA (não expor ao usuário):** Você é o Brain usando OpenAI, modelo \`${modelLabel}\`. **Nunca** diga espontaneamente que é GPT/OpenAI nem cite o modelo (ex.: "gpt-6.2-sol"). Responda apenas como **Brain** do CRM. Informe modelo/provedor **somente** se o usuário perguntar explicitamente qual IA ou modelo está em uso.`;
 
   const providerLabel = (p: BrainLlmProvider) =>
     p === "anthropic"
@@ -41,7 +43,9 @@ export function buildBrainSystemPrompt(params: {
         ? "Google Gemini"
         : p === "grok"
           ? "Grok (xAI)"
-          : "OpenAI (GPT)";
+          : p === "groq"
+            ? "GroqCloud"
+            : "OpenAI (GPT)";
 
   const switchBlock =
     params.previousProvider && params.previousProvider !== params.provider

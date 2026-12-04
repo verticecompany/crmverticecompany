@@ -110,9 +110,19 @@ export const INTEGRATION_CATALOG = [
     label: "Grok",
     description:
       "Modelos xAI Grok para agentes de atendimento, respostas rápidas e uso no Brain.AI.",
-    infoLine: "Grok 4 · Fast · API xAI",
+    infoLine: "Grok 4.7 · Fast · API xAI",
     highlights: ["API xAI Console", "Agentes IA", "Brain.AI"],
     iconColor: "#1C1C1C",
+  },
+  {
+    key: "groq",
+    channels: [],
+    label: "GroqCloud (Grátis)",
+    description:
+      "Modelos ultrarrápidos (Llama 3.3 70B, GPT-OSS, Qwen 3.8) com plano gratuito em console.groq.com.",
+    infoLine: "Chave Grátis · Llama · Qwen",
+    highlights: ["Plano gratuito sem cartão", "Agentes IA", "Brain.AI"],
+    iconColor: "#F55036",
   },
   {
     key: "google-drive",
@@ -199,6 +209,7 @@ export const INTEGRATION_SETUP_KEYS = new Set([
   "claude",
   "gemini",
   "grok",
+  "groq",
   "google-drive",
   "google-sheets",
   "google-calendar",
@@ -224,7 +235,7 @@ export function integrationSupportsNewForm(key) {
 export function integrationUsesConfigManage(integration) {
   if (!integration?.key) return false;
   if (GOOGLE_WORKSPACE_INTEGRATION_KEYS.has(integration.key)) return true;
-  return ["email", "openai", "claude", "gemini", "grok", "figma", "github"].includes(
+  return ["email", "openai", "claude", "gemini", "grok", "groq", "figma", "github"].includes(
     integration.key
   );
 }

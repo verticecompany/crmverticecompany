@@ -15,6 +15,7 @@ import { toast } from "react-toastify";
 import api from "../../services/api";
 import geminiIntegrationService from "../../services/geminiIntegrationService";
 import grokIntegrationService from "../../services/grokIntegrationService";
+import groqIntegrationService from "../../services/groqIntegrationService";
 import figmaIntegrationService from "../../services/figmaIntegrationService";
 import githubIntegrationService from "../../services/githubIntegrationService";
 import smtpService from "../../services/smtpService";
@@ -333,6 +334,7 @@ export default function IntegrationConfigManage({ integrationKey }) {
   const [anthropic, setAnthropic] = useState(null);
   const [gemini, setGemini] = useState(null);
   const [grok, setGrok] = useState(null);
+  const [groq, setGroq] = useState(null);
   const [figma, setFigma] = useState(null);
   const [github, setGithub] = useState(null);
   const [googleItems, setGoogleItems] = useState([]);
@@ -362,6 +364,9 @@ export default function IntegrationConfigManage({ integrationKey }) {
       } else if (integrationKey === "grok") {
         const data = await grokIntegrationService.getIntegration();
         setGrok(data || null);
+      } else if (integrationKey === "groq") {
+        const data = await groqIntegrationService.getIntegration();
+        setGroq(data || null);
       } else if (integrationKey === "figma") {
         const data = await figmaIntegrationService.getIntegration();
         setFigma(data || null);
@@ -568,6 +573,32 @@ export default function IntegrationConfigManage({ integrationKey }) {
           } · Toque para editar`}
           statusLabel="Configurado"
           onEdit={() => history.push("/connections/grok/edit/settings")}
+        />
+      </Box>
+    );
+  }
+
+  if (integrationKey === "groq") {
+    const hasKey = Boolean(groq?.apiKey?.hasKey);
+    if (!hasKey) {
+      return (
+        <Typography className={classes.empty}>
+          GroqCloud ainda não configurada. Use &quot;Criar conexão&quot; para
+          informar sua API Key gratuita de console.groq.com.
+        </Typography>
+      );
+    }
+    return (
+      <Box className={classes.aiCenter}>
+        <ConfigCard
+          variant="ai"
+          integrationKey="groq"
+          title="GroqCloud"
+          subtitle={`${groq?.enabled ? "Ativa" : "Inativa"} · Escopo: ${
+            groq?.scope || "—"
+          } · Toque para editar`}
+          statusLabel="Configurado"
+          onEdit={() => history.push("/connections/groq/edit/settings")}
         />
       </Box>
     );

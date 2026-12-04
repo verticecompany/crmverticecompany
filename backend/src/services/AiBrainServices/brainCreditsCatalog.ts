@@ -158,9 +158,10 @@ export function resolveBrainModelTier(modelId?: string | null): BrainModelTier {
   if (m === "flash") return "flash";
   if (m === "auto") return "sonnet_gpt4o";
   if (m.includes("fable") || m.includes("mythos")) return "fable";
-  if (m.includes("haiku")) return "haiku";
+  if (m.includes("haiku") || m.includes("terra") || m.includes("luna")) return "haiku";
   if (/\bo[13](-|$|\b)/.test(m) || m.startsWith("o1") || m.startsWith("o3")) return "o1";
-  if (m.includes("gpt-5") || m.includes("gpt5")) return "gpt5_5";
+  if (m.includes("gpt-6.2-astra") || m.includes("gpt-5") || m.includes("gpt5")) return "gpt5_5";
+  if (m.includes("gpt-6") || m.includes("gpt6")) return "sonnet_gpt4o";
   if (
     m.includes("sonnet") ||
     m.includes("opus") ||
@@ -169,9 +170,24 @@ export function resolveBrainModelTier(modelId?: string | null): BrainModelTier {
   ) {
     return "sonnet_gpt4o";
   }
-  if (m.includes("gemini") && (m.includes("flash") || m.includes("lite"))) return "flash";
-  if (m.includes("grok") && (m.includes("mini") || m.includes("fast"))) return "flash";
-  if (m.includes("mini") && !m.includes("gpt-5")) return "flash";
+  if (
+    m.includes("gemini") &&
+    (m.includes("flash") || m.includes("lite") || m.includes("hydrogen"))
+  ) {
+    return "flash";
+  }
+  if (
+    m.includes("llama") ||
+    m.includes("qwen") ||
+    m.includes("gpt-oss") ||
+    m.includes("mixtral")
+  ) {
+    return "flash";
+  }
+  if (m.includes("grok") && (m.includes("mini") || m.includes("fast") || m.includes("non-reasoning"))) {
+    return "flash";
+  }
+  if (m.includes("mini") && !m.includes("gpt-5") && !m.includes("gpt-6")) return "flash";
   return "sonnet_gpt4o";
 }
 
@@ -231,6 +247,7 @@ export function estimateTokenCostUsd(
   if (provider === "gemini") return p * rate.in * 0.8 + c * rate.out * 0.8;
   if (provider === "anthropic") return p * rate.in * 1.1 + c * rate.out * 1.1;
   if (provider === "grok") return p * rate.in * 0.95 + c * rate.out * 0.95;
+  if (provider === "groq") return p * rate.in * 0.5 + c * rate.out * 0.5;
   return p * rate.in + c * rate.out;
 }
 

@@ -165,6 +165,7 @@ export default function AiProviderSetupPanel({
   const isOpenAi = provider === "openai";
   const isGemini = provider === "gemini";
   const isGrok = provider === "grok";
+  const isGroq = provider === "groq";
 
   useEffect(() => {
     if (!registerHeaderActions) return undefined;
@@ -204,7 +205,7 @@ export default function AiProviderSetupPanel({
           <TextField
             className={fieldClass}
             placeholder={
-              isOpenAi ? "sk-..." : isGemini ? "AIza..." : isGrok ? "xai-..." : "sk-ant-..."
+              isOpenAi ? "sk-..." : isGemini ? "AIza..." : isGroq ? "gsk_..." : isGrok ? "xai-..." : "sk-ant-..."
             }
             type={showApiKey ? "text" : "password"}
             label="API Key"
@@ -255,9 +256,16 @@ export default function AiProviderSetupPanel({
 
           {isGemini ? (
             <Typography variant="body2" color="textSecondary" style={{ fontSize: "0.8125rem", lineHeight: 1.5 }}>
-              Esta API Key é usada pelos <strong>Agentes de IA</strong> no atendimento. O Brain.AI utiliza
-              infraestrutura interna da Vértice Company (créditos Brain) — não depende da chave cadastrada aqui.
-              O modelo Gemini é escolhido em Agente IA → Integração e no seletor do Brain.AI.
+              Esta API Key gratuita do <strong>Google AI Studio</strong> alimenta tanto os{" "}
+              <strong>Agentes de IA</strong> no atendimento quanto o <strong>Brain.AI</strong> (quando a
+              plataforma não tiver chave global própria). Escolha o modelo Gemini em Agente IA → Integração
+              e no seletor do Brain.AI.
+            </Typography>
+          ) : isGroq ? (
+            <Typography variant="body2" color="textSecondary" style={{ fontSize: "0.8125rem", lineHeight: 1.5 }}>
+              Esta API Key gratuita da <strong>GroqCloud</strong> (console.groq.com) alimenta tanto os{" "}
+              <strong>Agentes Groq</strong> (WhatsApp, Instagram, Telegram) quanto o <strong>Brain.AI</strong>{" "}
+              com baixíssima latência.
             </Typography>
           ) : isGrok ? (
             <Typography variant="body2" color="textSecondary" style={{ fontSize: "0.8125rem", lineHeight: 1.5 }}>
@@ -271,7 +279,7 @@ export default function AiProviderSetupPanel({
               <strong> Brain.AI</strong> usa chaves internas da plataforma — não é necessário cadastrar chave
               aqui para conversar no Brain.
             </Typography>
-          ) : !isGemini && !isOpenAi && !isGrok ? (
+          ) : !isGemini && !isOpenAi && !isGrok && !isGroq ? (
             <Typography variant="body2" color="textSecondary" style={{ fontSize: "0.8125rem", lineHeight: 1.5 }}>
               Esta API Key Anthropic é usada pelos <strong>Agentes de IA Claude</strong> no atendimento. O
               Brain.AI opera com infraestrutura interna da Vértice Company e cobrança via créditos Brain.
@@ -284,9 +292,11 @@ export default function AiProviderSetupPanel({
                 ? "Integração ativa"
                 : isGemini
                   ? "Gemini ativo"
-                  : isGrok
-                    ? "Grok ativo"
-                    : "Claude ativo"}
+                  : isGroq
+                    ? "Groq ativo"
+                    : isGrok
+                      ? "Grok ativo"
+                      : "Claude ativo"}
             </Typography>
             <Switch
               color="primary"
@@ -324,9 +334,11 @@ export default function AiProviderSetupPanel({
                 ? "openai"
                 : isGemini
                   ? "gemini"
-                  : isGrok
-                    ? "grok"
-                    : "anthropic"
+                  : isGroq
+                    ? "groq"
+                    : isGrok
+                      ? "grok"
+                      : "anthropic"
             }
           />
         </div>

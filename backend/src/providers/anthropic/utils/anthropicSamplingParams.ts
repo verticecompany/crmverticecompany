@@ -9,13 +9,16 @@ export function anthropicModelRequiresExclusiveSampling(model?: string | null): 
   if (
     m.includes("claude-fable") ||
     m.includes("claude-mythos") ||
+    m.includes("claude-opus-5") ||
+    m.includes("claude-sonnet-5") ||
+    m.includes("claude-haiku-5") ||
     m.includes("claude-opus-4") ||
     m.includes("claude-sonnet-4") ||
     m.includes("claude-haiku-4")
   ) {
     return true;
   }
-  if (/\bclaude-[a-z]+-4-[56]/.test(m) || m.includes("-4-5-") || m.includes("-4-6")) {
+  if (/\bclaude-[a-z]+-[45]-[\d]/.test(m) || m.includes("-4-5-") || m.includes("-4-6")) {
     return true;
   }
   return false;

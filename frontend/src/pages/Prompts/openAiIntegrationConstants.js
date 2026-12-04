@@ -1,5 +1,9 @@
-/** Modelos e metadados da aba Integração (inalterado). */
+/** Modelos e metadados da aba Integração. */
 export const openAiModels = [
+  "gpt-6.2-astra",
+  "gpt-6.2-sol",
+  "gpt-6.1-terra",
+  "gpt-6-luna",
   "gpt-5.5",
   "gpt-5.4",
   "gpt-5.4-mini",
@@ -20,6 +24,46 @@ export const openAiModels = [
 ];
 
 export const modelInfo = {
+  "gpt-6.2-astra": {
+    title: "GPT‑6.2 Astra",
+    desc: "Flagship OpenAI 2026 — raciocínio profundo e fluxos autônomos.",
+    context: "1M+",
+    output: "128K",
+    speed: "Rápido",
+    quality: "Frontier",
+    cost: "Alto",
+    iconColor: "#0d9488"
+  },
+  "gpt-6.2-sol": {
+    title: "GPT‑6.2 Sol",
+    desc: "Equilíbrio principal entre inteligência, velocidade e custo.",
+    context: "1M",
+    output: "128K",
+    speed: "Muito rápido",
+    quality: "Muito alta",
+    cost: "Médio",
+    iconColor: "#10a37f"
+  },
+  "gpt-6.1-terra": {
+    title: "GPT‑6.1 Terra",
+    desc: "Rápido e econômico para atendimento e automações em escala.",
+    context: "400K+",
+    output: "128K",
+    speed: "Ultrarrápido",
+    quality: "Alta",
+    cost: "Baixo",
+    iconColor: "#14b8a6"
+  },
+  "gpt-6-luna": {
+    title: "GPT‑6 Luna",
+    desc: "Compacto de baixíssima latência e alto volume.",
+    context: "400K",
+    output: "64K",
+    speed: "Ultrarrápido",
+    quality: "Alta",
+    cost: "Muito baixo",
+    iconColor: "#0ea5a4"
+  },
   "gpt-5.5": {
     title: "GPT‑5.5",
     desc: "Modelo de fronteira — raciocínio e código complexos.",

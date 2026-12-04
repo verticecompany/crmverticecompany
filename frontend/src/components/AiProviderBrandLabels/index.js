@@ -1,11 +1,12 @@
 import React from "react";
 import { makeStyles, useTheme } from "@material-ui/core/styles";
 import { OpenAIIcon } from "../ui/OpenAIIcon";
-import { LobeClaudeIcon, LobeGeminiIcon, LobeGrokIcon } from "../LobeBrandIcon";
+import { LobeClaudeIcon, LobeGeminiIcon, LobeGrokIcon, LobeGroqIcon } from "../LobeBrandIcon";
 import { getOpenAiIconColor } from "../../pages/Connections/connectionsTheme";
 import { isClaudeModelId } from "../../providers/anthropic/models";
 import { isGeminiModelId } from "../../providers/gemini/models";
 import { isGrokModelId } from "../../providers/grok/models";
+import { isGroqModelId } from "../../providers/groq/models";
 import { labelForAgentModel } from "../../pages/Prompts/agentModelCatalog";
 
 const ICON = { header: 18, option: 17, field: 16 };
@@ -53,15 +54,18 @@ function ProviderIcon({ providerKind, size, color }) {
   if (providerKind === "claude") return <LobeClaudeIcon size={size} />;
   if (providerKind === "gemini") return <LobeGeminiIcon size={size} />;
   if (providerKind === "grok") return <LobeGrokIcon size={size} />;
+  if (providerKind === "groq") return <LobeGroqIcon size={size} />;
   return <OpenAIIcon size={size} color={color} />;
 }
 
 function providerKindFromId(modelOrProvider) {
   const s = String(modelOrProvider || "");
+  if (s === "groq") return "groq";
   if (s === "grok" || s === "xai") return "grok";
   if (s === "gemini" || s === "anthropic" || s === "claude") {
     return s === "gemini" ? "gemini" : "claude";
   }
+  if (isGroqModelId(s)) return "groq";
   if (isGrokModelId(s)) return "grok";
   if (isGeminiModelId(s)) return "gemini";
   if (isClaudeModelId(s)) return "claude";
@@ -97,13 +101,15 @@ export function AiProviderGroupHeader({ provider, label, suffix, className }) {
   const kind = providerKindFromId(provider);
   const text =
     label ||
-    (kind === "grok"
-      ? "Grok"
-      : kind === "gemini"
-        ? "Gemini"
-        : kind === "claude"
-          ? "Claude"
-          : "OpenAI");
+    (kind === "groq"
+      ? "Groq (Grátis)"
+      : kind === "grok"
+        ? "Grok"
+        : kind === "gemini"
+          ? "Gemini"
+          : kind === "claude"
+            ? "Claude"
+            : "OpenAI");
   const iconColor = getOpenAiIconColor(theme);
 
   return (
