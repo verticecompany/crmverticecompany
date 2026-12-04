@@ -38,6 +38,8 @@ import Invoices from "../models/Invoices";
 import Subscriptions from "../models/Subscriptions";
 import ApiUsages from "../models/ApiUsages";
 import Files from "../models/Files";
+import VerticeStationDoc from "../models/VerticeStationDoc";
+import VerticeStationAsset from "../models/VerticeStationAsset";
 import FilesOptions from "../models/FilesOptions";
 import ContactTag from "../models/ContactTag";
 import CompaniesSettings from "../models/CompaniesSettings";
@@ -216,6 +218,8 @@ const models = [
   Subscriptions,
   ApiUsages,
   Files,
+  VerticeStationDoc,
+  VerticeStationAsset,
   FilesOptions,
   CompaniesSettings,
   LogTicket,

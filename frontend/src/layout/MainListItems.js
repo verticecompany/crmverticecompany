@@ -28,6 +28,7 @@ import {
   Mail,
   Workflow,
   Settings,
+  Rocket,
   Bot,
   Plug,
   Webhook,
@@ -38,6 +39,7 @@ import { WhatsAppsContext } from "../context/WhatsApp/WhatsAppsContext";
 import { AuthContext } from "../context/Auth/AuthContext";
 import { isFreeTrialUser } from "../helpers/trialIntegrationFilter";
 import { isInternalAutomationUser } from "../hooks/useNavPermissions";
+import { isVerticeStationAllowed } from "../constants/verticeStationAccess";
 import { useActiveMenu } from "../context/ActiveMenuContext";
 
 import { isArray } from "lodash";
@@ -707,6 +709,10 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0 }) =>
 
           {isInternalAutomationUser(user) && (
             <ListItemLink to="/automacao-interna" primary={translateUi("Automação Interna")} icon={<AppIcon icon={Zap} />} collapsed={collapsed} />
+          )}
+
+          {isVerticeStationAllowed(user) && (
+            <ListItemLink to="/estacao-vertice" primary={translateUi("Estação Vértice")} icon={<AppIcon icon={Rocket} />} collapsed={collapsed} />
           )}
 
           <div className={classes.groupGap} aria-hidden />

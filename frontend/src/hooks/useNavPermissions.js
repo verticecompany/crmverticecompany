@@ -3,6 +3,7 @@ import { AuthContext } from "../context/Auth/AuthContext";
 import usePlans from "./usePlans";
 import useHelps from "./useHelps";
 import { isFreeTrialUser } from "../helpers/trialIntegrationFilter";
+import { isVerticeStationAllowed } from "../constants/verticeStationAccess";
 
 export const INTERNAL_AUTOMATION_EMAIL = "admin@admin.com";
 
@@ -83,6 +84,7 @@ export default function useNavPermissions() {
     hasHelps,
     isFreeTrial: freeTrial,
     isInternalAutomationAdmin: isInternalAutomationUser(user),
+    isVerticeStationAccess: isVerticeStationAllowed(user),
     showContacts: user?.showContacts === "enabled",
     showFlow: user?.showFlow === "enabled",
     showAgents: Boolean(plan.useOpenAi || (user?.profile && user.profile !== "user")),

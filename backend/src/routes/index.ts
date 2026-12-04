@@ -80,6 +80,7 @@ import brainGithubRoutes, {
   githubOAuthCallbackRoutes
 } from "./brainGithubRoutes";
 import apiCredentialRoutes from "./apiCredentialRoutes";
+import verticeStationRoutes from "./verticeStationRoutes";
 import crmApiV1Routes from "./crmApiV1Routes";
 import freeTrialRoutes from "./freeTrialRoutes";
 import ticketListRoutes from "./ticketListRoutes";
@@ -175,6 +176,7 @@ routes.use(grokRoutes);
 routes.use(figmaIntegrationRoutes);
 routes.use(githubIntegrationRoutes);
 routes.use(apiCredentialRoutes);
+routes.use(verticeStationRoutes);
 routes.use("/api/v1/crm", crmApiV1Routes);
 
 routes.post("/chats/backfill", ChatController.backfillChats);

@@ -24,6 +24,7 @@ import {
   DataDeletionPage,
 } from "../pages/LegalPages";
 import Settings from "../pages/SettingsCustom/";
+import EstacaoVertice from "../pages/EstacaoVertice/";
 import Financeiro from "../pages/Financeiro/";
 import PlatformApiHub from "../pages/PlatformApiHub/";
 import Users from "../pages/Users";
@@ -271,6 +272,13 @@ const RoutesContent = () => {
                   component={Settings}
                   isPrivate
                   title="Configurações"
+                />
+                <Route
+                  exact
+                  path="/estacao-vertice"
+                  component={EstacaoVertice}
+                  isPrivate
+                  title="Estação Vértice"
                 />
                 <Route exact path="/queues" component={Queues} isPrivate title="Filas e Chatbot" />
                 <Route exact path="/reports" component={Reports} isPrivate title="Relatórios" />
