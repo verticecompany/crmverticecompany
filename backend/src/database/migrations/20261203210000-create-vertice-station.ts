@@ -32,8 +32,7 @@ module.exports = {
       }
     });
 
-    await queryInterface.addConstraint("VerticeStationDocs", {
-      fields: ["collection", "docId"],
+    await queryInterface.addConstraint("VerticeStationDocs", ["collection", "docId"], {
       type: "unique",
       name: "vertice_station_docs_collection_docid_unique"
     });
