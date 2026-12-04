@@ -8,6 +8,7 @@ import { isVerticeStationAllowed } from "../../constants/verticeStationAccess.js
 import ForbiddenPage from "../../components/ForbiddenPage/index.js";
 import AgentesPanel from "./AgentesPanel";
 import DocCollectionPanel from "./DocCollectionPanel";
+import HubPanel from "./HubPanel";
 
 const useStyles = makeStyles((theme) => ({
   root: {
@@ -25,29 +26,21 @@ const useStyles = makeStyles((theme) => ({
   },
 }));
 
-const COLLECTION_TABS = [
-  { name: "clientes", label: "Clientes" },
-  { name: "financeiro_clientes", label: "Financeiro" },
-  { name: "planejamentos", label: "Planejamentos" },
-  { name: "catalogo", label: "Catálogo" },
-  { name: "roteamento", label: "Roteamento" },
-  { name: "pedidos", label: "Projetos/Pedidos" },
-  { name: "tarefas", label: "Tarefas" },
-  { name: "atividade", label: "Atividade" },
-  { name: "memoria", label: "Memória" },
-];
-
 /**
- * Estação Vértice — área interna dos sócios dentro do CRM: ponto de
- * partida de projetos, controle, gestão e financeiro da Vértice Company,
- * e banco de agentes de IA para treinar/testar antes de replicar para um
- * cliente específico. Só comercialvertice@gmail.com, luiz.fiaux.neves@gmail.com
- * e admin@local.dev acessam esta página — ver constants/verticeStationAccess.js.
+ * Estação Vértice — central da Vértice Company dentro do próprio CRM.
+ * "Central" é um mural de atalhos para o que já existe no CRM (clientes,
+ * financeiro, catálogo, pedidos, planejamentos, tarefas, atividade,
+ * calendário, roteamento) — nada duplicado, só um link direto para a
+ * página real. "Agentes" é o banco próprio dos sócios para treinar/testar
+ * agentes de IA antes de clonar para um cliente. "Memória" é o bloco de
+ * notas interno que não existe em nenhuma outra parte do CRM.
+ * Só comercialvertice@gmail.com, luiz.fiaux.neves@gmail.com e
+ * admin@local.dev acessam esta página — ver constants/verticeStationAccess.js.
  */
 export default function EstacaoVertice() {
   const classes = useStyles();
   const { user } = useContext(AuthContext);
-  const [tab, setTab] = useState("agentes");
+  const [tab, setTab] = useState("central");
 
   if (!isVerticeStationAllowed(user)) {
     return <ForbiddenPage />;
@@ -58,7 +51,7 @@ export default function EstacaoVertice() {
       <Box className={classes.header}>
         <Typography variant="h6">Estação Vértice</Typography>
         <Typography variant="body2" color="textSecondary">
-          Área interna — projetos, agentes e dados de gestão da Vértice Company.
+          Central da Vértice Company — atalhos do CRM, banco de agentes e memória interna.
         </Typography>
       </Box>
       <Tabs
@@ -69,20 +62,20 @@ export default function EstacaoVertice() {
         variant="scrollable"
         scrollButtons="auto"
       >
+        <Tab label="Central" value="central" />
         <Tab label="Agentes" value="agentes" />
-        {COLLECTION_TABS.map((c) => (
-          <Tab key={c.name} label={c.label} value={c.name} />
-        ))}
+        <Tab label="Memória" value="memoria" />
       </Tabs>
 
+      <TabPanel value={tab} name="central">
+        <HubPanel />
+      </TabPanel>
       <TabPanel value={tab} name="agentes">
         <AgentesPanel />
       </TabPanel>
-      {COLLECTION_TABS.map((c) => (
-        <TabPanel key={c.name} value={tab} name={c.name}>
-          <DocCollectionPanel collection={c.name} title={c.label} />
-        </TabPanel>
-      ))}
+      <TabPanel value={tab} name="memoria">
+        <DocCollectionPanel collection="memoria" title="Memória" />
+      </TabPanel>
     </Paper>
   );
 }

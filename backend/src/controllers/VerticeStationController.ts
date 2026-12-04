@@ -5,22 +5,15 @@ import VerticeStationAsset from "../models/VerticeStationAsset";
 import AppError from "../errors/AppError";
 
 /**
- * Coleções que a Estação Vértice conhece. Mesmos nomes usados na importação
- * dos dados legados (backend/src/db/legacy-import no repo grupo-vertice-ecosystem),
- * para manter continuidade quando os dados forem migrados para cá.
+ * Coleções que a Estação Vértice guarda como banco próprio — só o que NÃO
+ * existe em nenhum outro lugar do CRM. Clientes, financeiro, catálogo,
+ * pedidos, planejamentos, tarefas, atividade e roteamento já têm página
+ * própria no CRM (ver HubPanel.js no frontend) e não são duplicados aqui;
+ * os dados legados dessas categorias (app antigo grupo-vertice-ecosystem)
+ * devem ser conciliados com os modelos nativos do CRM na migração, não
+ * reimportados como coleção paralela.
  */
-export const ALLOWED_COLLECTIONS = [
-  "agentes",
-  "roteamento",
-  "pedidos",
-  "tarefas",
-  "atividade",
-  "memoria",
-  "planejamentos",
-  "catalogo",
-  "clientes",
-  "financeiro_clientes"
-];
+export const ALLOWED_COLLECTIONS = ["agentes", "memoria"];
 
 function ensureCollection(collection: string): void {
   if (!ALLOWED_COLLECTIONS.includes(collection)) {
