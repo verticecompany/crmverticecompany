@@ -91,10 +91,10 @@ const useStyles = makeStyles((theme) => ({
     borderRadius: '50%'
   },
   columnTitle: {
-    fontSize: '0.85rem',
-    fontWeight: 400,
-    letterSpacing: '0.06em',
-    color: theme.palette.type === 'dark' ? '#94a3b8' : '#6B7280',
+    fontSize: '0.6875rem',
+    fontWeight: 500,
+    letterSpacing: '0.1em',
+    color: theme.palette.type === 'dark' ? 'rgba(255,255,255,.62)' : 'rgba(18,26,46,.62)',
     textTransform: 'uppercase',
     opacity: 1
   },
@@ -256,10 +256,10 @@ const KanbanBoard = ({ activities, onActivityClick, onAdd, onMove, onDelete, col
   const backendUrl = getBackendUrl && getBackendUrl();
 
   const columns = columnsProp || [
-    { id: 'backlog', title: 'Backlog', color: '#4B5563' },
-    { id: 'pending', title: 'Pendente', color: '#4B5563' },
-    { id: 'in_progress', title: 'Em Progresso', color: '#F97316' },
-    { id: 'completed', title: 'Concluído', color: '#10B981' }
+    { id: 'backlog', title: 'Backlog', color: '#7F96C9' },
+    { id: 'pending', title: 'Pendente', color: '#7F96C9' },
+    { id: 'in_progress', title: 'Em Progresso', color: '#D6A05E' },
+    { id: 'completed', title: 'Concluído', color: '#7FAE8F' }
   ];
 
   const columnCount = (columns || []).length;

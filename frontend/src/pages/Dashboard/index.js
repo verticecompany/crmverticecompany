@@ -163,10 +163,10 @@ const useStyles = makeStyles((theme) => ({
     border:
       theme.palette.type === "dark"
         ? "1px solid rgba(255, 255, 255, 0.08)"
-        : "1px solid rgba(15, 23, 42, 0.06)",
+        : "1px solid rgba(18, 26, 46, 0.06)",
     boxShadow:
       theme.palette.mode === "light"
-        ? "0 1px 2px rgba(15, 23, 42, 0.04)"
+        ? "0 1px 2px rgba(18, 26, 46, 0.04)"
         : theme.shadows[2],
     aspectRatio: "1 / 0.85",
     minHeight: 140,
@@ -181,11 +181,11 @@ const useStyles = makeStyles((theme) => ({
       boxShadow:
         theme.palette.type === "dark"
           ? "0 8px 24px rgba(0, 0, 0, 0.45), 0 4px 10px rgba(0, 0, 0, 0.3)"
-          : "0 8px 24px rgba(15, 23, 42, 0.12), 0 4px 10px rgba(15, 23, 42, 0.06)",
+          : "0 8px 24px rgba(18, 26, 46, 0.12), 0 4px 10px rgba(18, 26, 46, 0.06)",
       borderColor:
         theme.palette.type === "dark"
           ? "rgba(255, 255, 255, 0.14)"
-          : "rgba(15, 23, 42, 0.1)",
+          : "rgba(18, 26, 46, 0.1)",
     },
     "&:hover $dragHandleBtn": {
       visibility: "visible",
@@ -524,11 +524,11 @@ const useStyles = makeStyles((theme) => ({
     padding: theme.spacing(1.5),
     textAlign: "center",
     borderRadius: 10,
-    boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04)",
+    boxShadow: "0 1px 2px rgba(18, 26, 46, 0.04)",
     border:
       theme.palette.type === "dark"
         ? "1px solid rgba(255, 255, 255, 0.08)"
-        : "1px solid rgba(15, 23, 42, 0.06)",
+        : "1px solid rgba(18, 26, 46, 0.06)",
     backgroundColor: theme.palette.background.paper,
     marginBottom: theme.spacing(1.5),
     transition: "box-shadow 0.25s cubic-bezier(0.4,0,0.2,1), transform 0.25s cubic-bezier(0.4,0,0.2,1), border-color 0.25s ease",
@@ -537,11 +537,11 @@ const useStyles = makeStyles((theme) => ({
       boxShadow:
         theme.palette.type === "dark"
           ? "0 8px 24px rgba(0, 0, 0, 0.45), 0 4px 10px rgba(0, 0, 0, 0.3)"
-          : "0 8px 24px rgba(15, 23, 42, 0.12), 0 4px 10px rgba(15, 23, 42, 0.06)",
+          : "0 8px 24px rgba(18, 26, 46, 0.12), 0 4px 10px rgba(18, 26, 46, 0.06)",
       borderColor:
         theme.palette.type === "dark"
           ? "rgba(255, 255, 255, 0.14)"
-          : "rgba(15, 23, 42, 0.1)",
+          : "rgba(18, 26, 46, 0.1)",
     },
   },
   infoIcon: {

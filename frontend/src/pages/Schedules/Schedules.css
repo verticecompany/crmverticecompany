@@ -1,13 +1,13 @@
 /* ===== Schedules Page: full-bleed, no double scrollbars ===== */
 .schedules-page {
   --vb-page-bg: #ffffff;
-  --vb-primary: #131B2D;
-  --vb-text: #111827;
-  --vb-muted: #6B7280;
+  --vb-primary: #1B2A4A;
+  --vb-text: #121A2E;
+  --vb-muted: rgba(18,26,46,.62);
   --vb-surface: #FFFFFF;
-  --vb-surface-2: #F8FAFC;
-  --vb-border: #E5E7EB;
-  --vb-border-strong: #D1D5DB;
+  --vb-surface-2: #F4F6FB;
+  --vb-border: rgba(18,26,46,.14);
+  --vb-border-strong: rgba(18,26,46,.22);
   --vb-radius-lg: 12px;
   --vb-radius-md: 10px;
   --vb-radius-sm: 8px;
@@ -16,7 +16,7 @@
   --vb-day-label-size: 12px;
   --vb-date-size: 12px;
   --vb-event-font-size: 12px;
-  --vb-today-bg: #F1F5F9;
+  --vb-today-bg: rgba(47, 74, 133, 0.06);
   --vb-aside-width: 220px;
 
   width: 100%;
@@ -216,6 +216,18 @@
   text-align: right;
 }
 .schedules-page .rbc-off-range .rbc-date-cell { color: #CBD5E1; }
+.schedules-page .rbc-now .rbc-button-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--vb-primary);
+  color: #fff !important;
+  font-weight: 700;
+}
 .schedules-page .rbc-day-bg.rbc-today { background: var(--vb-today-bg); }
 .schedules-page .rbc-now .rbc-date-cell { color: var(--vb-text); }
 
@@ -1030,7 +1042,7 @@
   --vb-surface-2: #2d2d2d;
   --vb-border: rgba(255, 255, 255, 0.1);
   --vb-border-strong: rgba(255, 255, 255, 0.16);
-  --vb-today-bg: rgba(255, 255, 255, 0.08);
+  --vb-today-bg: rgba(127, 150, 201, 0.14);
   color: var(--vb-text);
 }
 .schedules-page[data-theme="dark"] .schedules-calendar-col {

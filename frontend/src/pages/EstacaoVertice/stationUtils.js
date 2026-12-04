@@ -3,21 +3,22 @@ import { Box, Typography, Link, Collapse, Button } from "@material-ui/core";
 import api from "../../services/api";
 
 /** Cor de identidade visual de cada coleção da Estação Vértice. */
+/** Identidade Vértice: apenas tons de azul (primária, destaque, azul suave). */
 export const COLLECTION_COLORS = {
-  agentes: "#7C3AED",
-  clientes: "#2563EB",
-  financeiro_clientes: "#10B981",
-  pedidos: "#F59E0B",
-  planejamentos: "#EC4899",
-  catalogo: "#0EA5E9",
-  roteamento: "#6366F1",
-  tarefas: "#14B8A6",
-  atividade: "#F97316",
-  memoria: "#6B7280",
+  agentes: "#1B2A4A",
+  clientes: "#2F4A85",
+  financeiro_clientes: "#1B2A4A",
+  pedidos: "#2F4A85",
+  planejamentos: "#7F96C9",
+  catalogo: "#2F4A85",
+  roteamento: "#7F96C9",
+  tarefas: "#1B2A4A",
+  atividade: "#2F4A85",
+  memoria: "#7F96C9",
 };
 
 export function collectionColor(collection) {
-  return COLLECTION_COLORS[collection] || "#6366F1";
+  return COLLECTION_COLORS[collection] || "#2F4A85";
 }
 
 export function withAlpha(hex, alpha) {
