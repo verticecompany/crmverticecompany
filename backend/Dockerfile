@@ -31,4 +31,4 @@ COPY --from=builder /app/tsconfig.json ./tsconfig.json
 
 EXPOSE 8080
 
-CMD ["sh", "-c", "NODE_ENV=production npm run db:migrate:status && NODE_ENV=production npm run db:migrate && NODE_ENV=production node dist/server.js"]
+CMD ["sh", "-c", "NODE_ENV=production npm run db:migrate:status && NODE_ENV=production npm run db:migrate && NODE_ENV=production npm run import:estacao-legacy && NODE_ENV=production node dist/server.js"]
