@@ -1,0 +1,24 @@
+{
+  "adicionais": {
+    "extra-chatbot": {
+      "implementacao": 0,
+      "mensal": 0
+    },
+    "extra-ifood": {
+      "implementacao": 0,
+      "mensal": 0
+    },
+    "extra-ifood-ads": {
+      "implementacao": 0,
+      "mensal": 0
+    }
+  },
+  "atualizadoEm": "2026-11-22T17:16:18.754Z",
+  "atualizadoPor": "u_1ab9pPPo1HgxaQsvM_WRCA",
+  "formaPagamento": "Pix",
+  "inicio": "01/10/2026",
+  "obs": "Aumento de contrato após o funcionamento do estabelecimento.\nIniciando com 500 reais mensais.",
+  "prazo": "",
+  "valorContrato": 500,
+  "vencimentoDia": ""
+}

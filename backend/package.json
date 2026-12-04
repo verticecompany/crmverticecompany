@@ -19,6 +19,7 @@
     "db:seed": "node -r ts-node/register/transpile-only node_modules/sequelize-cli/lib/sequelize db:seed:all",
     "db:setup": "npm run db:migrate && npm run db:seed",
     "fix:birthday-settings": "ts-node src/scripts/fix-birthday-settings.ts",
+    "import:estacao-legacy": "node -r ts-node/register/transpile-only src/db/legacy-import/importEstacaoVerticeLegacy.ts",
     "pretest": "NODE_ENV=test sequelize db:migrate && NODE_ENV=test sequelize db:seed:all",
     "test": "NODE_ENV=test jest",
     "posttest": "NODE_ENV=test sequelize db:migrate:undo:all",

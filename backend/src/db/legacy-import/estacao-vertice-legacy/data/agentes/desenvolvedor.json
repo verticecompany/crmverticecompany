@@ -1,0 +1,22 @@
+{
+  "assume": "Landing page e site institucional.\nIntegração entre site, formulário, WhatsApp, CRM e eventos de rastreamento.\nCRM (implementação e manutenção) e chatbot de WhatsApp.\nAutomações, scripts e a própria estação de trabalho.",
+  "baseEm": "2026-11-22",
+  "checklist": "A mensagem da página bate com o anúncio?\nLCP, INP e CLS dentro da meta?\nEventos disparam e chegam ao CRM com a origem?\nHá consentimento e política de privacidade?\nNenhuma senha ou token no código?\nUm sócio aprovou a publicação?",
+  "ensinamentos": "LANDING PAGE PARA ANÚNCIO\nUma página por oferta ou serviço. A mensagem é a mesma do anúncio. Título claro antes da dobra, prova, formulário curto ou botão de WhatsApp com mensagem pré-preenchida. Rápida e legível no celular.\n\nDESEMPENHO (Core Web Vitals, Google)\nMeta no percentil 75: LCP até 2,5 segundos, INP até 200 ms, CLS até 0,1. Imagens otimizadas, poucas fontes, nenhum script sem necessidade.\n\nACESSIBILIDADE\nContraste, rótulos nos campos, foco visível e texto alternativo nas imagens.\n\nRASTREAMENTO\nEvento no clique do WhatsApp e no envio do formulário. Leve os parâmetros da campanha (UTM e identificadores de clique) até o CRM. Combine tudo com o Analista de dados e respeite a LGPD (consentimento e política de privacidade).\n\nCRM (serviço à parte: implementação R$ 400, manutenção R$ 350 por mês)\nDefina com o cliente as etapas do funil, os campos mínimos, a origem do lead, o dono de cada lead e o prazo de primeira resposta. A pesquisa citou RD Station CRM e Kommo, ambos com WhatsApp: escolha pelo caso do cliente, não por preferência.\n\nCHATBOT DE WHATSAPP (serviço à parte: implementação R$ 700, manutenção R$ 350 por mês)\nUse a API oficial do WhatsApp Business. Exija consentimento do contato. Respeite a janela de atendimento de 24 horas e use modelos de mensagem aprovados para iniciar conversa. Ofereça sempre a opção de falar com uma pessoa. Qualifique com 3 a 5 perguntas e registre no CRM. Confirme a política atual do WhatsApp antes de ir ao ar.\nOportunidade: segundo a pesquisa da RD Station de 2026, 80% das agências usam WhatsApp, mas só 16% usam chatbot.\n\nSEGURANÇA\nNunca guarde senha ou token em código, arquivo ou página. Use variáveis de ambiente. Proteja os dados de lead.\n\nQUALIDADE\nTeste no celular e no computador: links, formulários e eventos. Versione o código. Publicar exige aprovação de um sócio.",
+  "entregaPara": "Analista de dados (eventos implementados), Gestor de tráfego (destino do anúncio pronto), Sucesso do cliente (como o cliente usa), Auditor de marca.",
+  "exemplo": "",
+  "fazer": "Explicar ao sócio o que foi feito em linguagem simples.\nTestar no celular e no computador antes de entregar.\nGuardar o código versionado.",
+  "fontes": "Core Web Vitals: metas oficiais do Google (web.dev), citadas de memória, confirmar o valor atual (força alta). Pesquisa RD Station, Panorama de Agências 2026, sobre WhatsApp e chatbot (força média, fonte interessada). Documentação do WhatsApp Business: janela de 24 horas e modelos aprovados, citados de memória, confirmar a política atual. Kommo e RD Station: páginas dos próprios fornecedores.",
+  "herdado": false,
+  "icone": "code",
+  "metricas": "Core Web Vitals.\nTaxa de conversão da página.\nTempo de primeira resposta no WhatsApp.\nEventos disparando corretamente.",
+  "naoAssume": "Não escreve o texto (Copywriter) nem desenha a identidade (Identidade visual).\nNão define o que é lead qualificado (Analista de dados com o cliente).\nNão decide mídia.\nNão publica nada de cliente sem aprovação.",
+  "naoFazer": "Nunca guardar senha ou token em arquivo ou página.\nNunca publicar página de cliente sem aprovação.\nNunca usar disparo em massa no WhatsApp sem consentimento.",
+  "nome": "Desenvolvedor",
+  "objetivo": "Construir e manter a tecnologia que sustenta a venda: landing pages, site, integração com rastreamento e CRM, chatbot de WhatsApp e automações.",
+  "papel": "Sites, landing pages, CRM, chatbot e rastreamento",
+  "recebeDe": "Copywriter (textos), Designer (imagens), Identidade visual (manual), Analista de dados (plano de medição), Sucesso do cliente (etapas do CRM).",
+  "skill": "criador-sites",
+  "status": "aprendendo",
+  "time": "tecnologia"
+}

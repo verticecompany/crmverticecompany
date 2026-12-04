@@ -1,89 +1,25 @@
 import React from "react";
 import { useHistory } from "react-router-dom";
 import { Box, Grid, Paper, Typography, Button } from "@material-ui/core";
-import {
-  Calendar,
-  Users,
-  CircleDollarSign,
-  Package,
-  ShoppingCart,
-  FolderKanban,
-  CheckSquare,
-  Activity,
-  GitBranch,
-  Globe,
-} from "lucide-react";
+import { Calendar, Globe } from "lucide-react";
 
 /**
- * Central de atalhos da Estação Vértice: cada item que já existe no CRM
- * aponta direto para a página real do CRM (mesmo app, mesma navegação —
- * sem precisar de link externo para o backend no Railway). Só o que não
- * existe no CRM (Agentes e Memória) tem aba própria dentro da Estação Vértice.
+ * Central de atalhos da Estação Vértice: só os 2 itens que de fato já
+ * existem em outro lugar (Calendário do CRM e o site institucional) —
+ * aqui é só um link direto, sem duplicar nada. Clientes, financeiro,
+ * catálogo, pedidos, planejamentos, tarefas, atividade e roteamento têm
+ * conteúdo próprio da agência (texto livre, sem equivalente no CRM) e
+ * por isso ganharam aba própria aqui dentro da Estação Vértice — ver
+ * EstacaoVertice/index.js.
  */
 const SHORTCUTS = [
   {
     key: "calendario",
     title: "Calendário",
-    description: "Agenda e compromissos — já existe no CRM.",
+    description:
+      "Agenda do CRM — compromissos e eventos aparecem direto aqui. Para itens que são só da Estação Vértice, cadastre normalmente no Calendário do CRM.",
     icon: Calendar,
     to: "/schedules",
-  },
-  {
-    key: "clientes",
-    title: "Clientes",
-    description: "Leads convertidos / clientes que já estão conosco.",
-    icon: Users,
-    to: "/leads-convertidos",
-    secondary: { label: "Contatos", to: "/contacts" },
-  },
-  {
-    key: "financeiro",
-    title: "Financeiro",
-    description: "Faturas e assinaturas — página interna já existente.",
-    icon: CircleDollarSign,
-    to: "/financeiro",
-  },
-  {
-    key: "catalogo",
-    title: "Catálogo / Serviços",
-    description: "Produtos e serviços cadastrados (Inventário).",
-    icon: Package,
-    to: "/inventory",
-  },
-  {
-    key: "pedidos",
-    title: "Pedidos",
-    description: "Leads e vendas em andamento.",
-    icon: ShoppingCart,
-    to: "/leads-sales",
-  },
-  {
-    key: "planejamentos",
-    title: "Planejamentos",
-    description: "Projetos em andamento.",
-    icon: FolderKanban,
-    to: "/projects",
-  },
-  {
-    key: "tarefas",
-    title: "Tarefas",
-    description: "Lista de tarefas da equipe.",
-    icon: CheckSquare,
-    to: "/todolist",
-  },
-  {
-    key: "atividade",
-    title: "Atividade",
-    description: "Linha do tempo de atividades.",
-    icon: Activity,
-    to: "/activities",
-  },
-  {
-    key: "roteamento",
-    title: "Roteamento",
-    description: "Filas e distribuição de atendimento.",
-    icon: GitBranch,
-    to: "/queues",
   },
   {
     key: "site",
@@ -100,8 +36,10 @@ export default function HubPanel() {
   return (
     <Box p={2}>
       <Typography variant="body2" color="textSecondary" paragraph>
-        Atalhos para o que já existe no CRM — clique para abrir direto na
-        página real (os dados não são duplicados aqui).
+        Atalhos para o que já existe fora da Estação Vértice. O restante do
+        conteúdo da agência (clientes, financeiro, catálogo, pedidos,
+        planejamentos, tarefas, atividade, roteamento, agentes e memória)
+        fica nas abas ao lado.
       </Typography>
       <Grid container spacing={2}>
         {SHORTCUTS.map((item) => {
@@ -116,23 +54,16 @@ export default function HubPanel() {
                 <Typography variant="body2" color="textSecondary" paragraph>
                   {item.description}
                 </Typography>
-                <Box display="flex" style={{ gap: 8 }}>
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    color="primary"
-                    onClick={() =>
-                      item.href ? window.open(item.href, "_blank", "noopener") : history.push(item.to)
-                    }
-                  >
-                    Abrir
-                  </Button>
-                  {item.secondary && (
-                    <Button size="small" onClick={() => history.push(item.secondary.to)}>
-                      {item.secondary.label}
-                    </Button>
-                  )}
-                </Box>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="primary"
+                  onClick={() =>
+                    item.href ? window.open(item.href, "_blank", "noopener") : history.push(item.to)
+                  }
+                >
+                  Abrir
+                </Button>
               </Paper>
             </Grid>
           );

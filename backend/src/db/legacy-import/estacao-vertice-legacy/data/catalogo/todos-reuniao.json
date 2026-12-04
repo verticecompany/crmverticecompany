@@ -1,0 +1,9 @@
+{
+  "grupo": "Em todos os planos",
+  "nome": "Reunião de resultados mensal",
+  "planos": [
+    "essencial",
+    "performance",
+    "plano-360"
+  ]
+}

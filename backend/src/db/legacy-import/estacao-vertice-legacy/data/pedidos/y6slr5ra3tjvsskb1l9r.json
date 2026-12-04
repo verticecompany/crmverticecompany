@@ -1,0 +1,33 @@
+{
+  "clienteId": "iphj1e2992zzq7qlyj9t",
+  "criadoEm": "2026-11-22T18:48:44.521Z",
+  "criadoPor": "u_1ab9pPPo1HgxaQsvM_WRCA",
+  "descricao": "Chat, para o planejamento mensal do Divino, quero que em- pegue de base todos os planejamentos que a gente já fez, dá uma olhada no ITA deles, né? A gente tem que dar uma saída fora da curva. Não quero muita escrita no planejamento, eu quero algo direto já. eh, bater muito em cima do food porn, utilizando muitas imagens que dê, dê vontade. E vamos tentar elaborar pelo menos três vídeos esse mês. Três vídeos e quatro artes.",
+  "estado": "concluido",
+  "perguntas": [
+    "1. Qual é o prazo para entrega do painel e, depois dele, das 3 vídeos e 4 artes?",
+    "2. Quais produtos devem ser os heróis do mês (por exemplo, potes de açaí Premium, Tradicional, Zero ou sorvete de pote de 1,5 L) e há alguma data comercial ou ação do iFood a destacar?",
+    "3. Para o food porn, o Daniel pode fornecer fotos ou vídeos reais dos produtos, ou o Luiz envia as imagens? Imagens geradas por IA de produto devem seguir só o que existe de verdade."
+  ],
+  "prazo": "",
+  "resultado": {
+    "aprovado": true,
+    "geradoEm": "2026-11-22T21:05:00.000Z",
+    "imgCelular": "0a64aa215729b6f72da519d159c8e3e7",
+    "imgComputador": "c56c8b2f5255b6f81b916c74f7f28cef",
+    "pdfCelular": "f59b2f98b886ecefcba5617a785be8cd",
+    "pdfComputador": "3aed3535dd44d7bc1563c75e823baa15",
+    "titulo": "Planejamento de dezembro de 2026, Divino"
+  },
+  "resumo": "O Gerente transforma o pedido em um planejamento de novembro/dezembro do Divino: um painel de uma página bem visual e direto, com calendário, 3 vídeos e 4 artes, partindo dos planejamentos anteriores e da ficha do cliente. O ponto de ruptura pedido (saída fora da curva, muito apelo de vontade de comer) será traduzido dentro das regras da marca: pote fechado de pé em foto limpa de estúdio, açaí denso e puro, sem copo, granola, fruta ou calda, sem açaí aguado e sem produto que não existe. O planejador mensal responde pelo painel; os demais apoiam e o Auditor confere antes de ir aos sócios. Nada é produzido nem publicado sem escolha e aprovação dos sócios.",
+  "riscos": [
+    "Depende de decisão do sócio: escolher as opções numeradas e aprovar o plano final antes de qualquer produção.",
+    "Depende de aprovação do sócio: qualquer publicação das artes e dos vídeos no ar, e qualquer verba de tráfego para impulsionar as peças (o investimento mensal em tráfego está em R$ 0).",
+    "Conflito de direção: o pedido de bater forte em food porn colide com as regras do Divino (premium e limpo, texto curto, pote fechado de pé como herói, nada de copo, canudo, granola, fruta, calda ou food porn de produto que não existe). A decisão seguirá o que a regra fixa manda, com a adaptação de apelo dentro do padrão. Se os sócios quiserem mudar a regra, isso precisa de decisão deles e do Daniel.",
+    "Risco de repetir o problema de 13/10: vídeo ou arte que pareça low ticket é reprovado. O Auditor confere antes de ir ao sócio.",
+    "Frase do diferencial (açaí puro, de muita qualidade, com gosto totalmente diferente) ainda precisa ser confirmada com o Daniel antes de entrar nos vídeos.",
+    "Risco de política: alegações de zero lactose, zero glúten e reduzida em calorias exigem conferência da Conformidade; imagens e vídeos feitos com IA e uso de imagem também."
+  ],
+  "tipo": "Planejamento do mês: painel de uma página, calendário e peças",
+  "tipoId": "planejamento-mensal"
+}

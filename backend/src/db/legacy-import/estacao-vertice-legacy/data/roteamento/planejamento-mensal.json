@@ -1,0 +1,15 @@
+{
+  "apoio": [
+    "pesquisador-mercado",
+    "pesquisador-anuncios",
+    "copywriter",
+    "designer",
+    "gestor-trafego",
+    "analista-dados"
+  ],
+  "aprova": "Sócio escolhe as opções e aprova o plano antes de produzir",
+  "entrega": "Painel visual do mês (HTML e PDF), em duas etapas: opções numeradas e plano final",
+  "ordem": 26.5,
+  "pedido": "Planejamento do mês: painel de uma página, calendário e peças",
+  "responsavel": "planejador-mensal"
+}

@@ -1,0 +1,9 @@
+{
+  "grupo": "Em todos os planos",
+  "nome": "Planejamento, gestão e otimização das campanhas",
+  "planos": [
+    "essencial",
+    "performance",
+    "plano-360"
+  ]
+}

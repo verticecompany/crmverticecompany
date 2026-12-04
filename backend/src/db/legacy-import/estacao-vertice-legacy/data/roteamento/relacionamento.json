@@ -1,0 +1,11 @@
+{
+  "apoio": [
+    "analista-dados",
+    "gerente"
+  ],
+  "aprova": "Sócio em caso de escopo ou preço",
+  "entrega": "Ata e próximos passos",
+  "ordem": 18,
+  "pedido": "Relacionamento, dúvidas e reunião mensal com o cliente",
+  "responsavel": "sucesso-cliente"
+}

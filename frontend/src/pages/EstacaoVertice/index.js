@@ -28,15 +28,30 @@ const useStyles = makeStyles((theme) => ({
 
 /**
  * Estação Vértice — central da Vértice Company dentro do próprio CRM.
- * "Central" é um mural de atalhos para o que já existe no CRM (clientes,
- * financeiro, catálogo, pedidos, planejamentos, tarefas, atividade,
- * calendário, roteamento) — nada duplicado, só um link direto para a
- * página real. "Agentes" é o banco próprio dos sócios para treinar/testar
- * agentes de IA antes de clonar para um cliente. "Memória" é o bloco de
- * notas interno que não existe em nenhuma outra parte do CRM.
+ *
+ * "Central" é só um mural com os 2 atalhos que de fato já existem em
+ * outro lugar do CRM (Calendário e Site institucional) — o resto do
+ * conteúdo legado (clientes, financeiro, catálogo, pedidos,
+ * planejamentos, tarefas, atividade, roteamento) é texto livre e
+ * específico da agência, sem equivalente nos modelos genéricos do CRM,
+ * então vive aqui dentro como banco próprio, em abas. "Agentes" é o
+ * banco próprio dos sócios para treinar/testar agentes de IA antes de
+ * clonar para um cliente. "Memória" é o bloco de notas interno.
  * Só comercialvertice@gmail.com, luiz.fiaux.neves@gmail.com e
  * admin@local.dev acessam esta página — ver constants/verticeStationAccess.js.
  */
+const DOC_TABS = [
+  { value: "clientes", label: "Clientes", collection: "clientes" },
+  { value: "financeiro_clientes", label: "Financeiro", collection: "financeiro_clientes" },
+  { value: "pedidos", label: "Pedidos", collection: "pedidos" },
+  { value: "planejamentos", label: "Planejamentos", collection: "planejamentos" },
+  { value: "catalogo", label: "Catálogo", collection: "catalogo" },
+  { value: "roteamento", label: "Roteamento", collection: "roteamento" },
+  { value: "tarefas", label: "Tarefas", collection: "tarefas" },
+  { value: "atividade", label: "Atividade", collection: "atividade" },
+  { value: "memoria", label: "Memória", collection: "memoria" },
+];
+
 export default function EstacaoVertice() {
   const classes = useStyles();
   const { user } = useContext(AuthContext);
@@ -51,7 +66,7 @@ export default function EstacaoVertice() {
       <Box className={classes.header}>
         <Typography variant="h6">Estação Vértice</Typography>
         <Typography variant="body2" color="textSecondary">
-          Central da Vértice Company — atalhos do CRM, banco de agentes e memória interna.
+          Central da Vértice Company — projetos, clientes, agentes e gestão da agência.
         </Typography>
       </Box>
       <Tabs
@@ -64,7 +79,9 @@ export default function EstacaoVertice() {
       >
         <Tab label="Central" value="central" />
         <Tab label="Agentes" value="agentes" />
-        <Tab label="Memória" value="memoria" />
+        {DOC_TABS.map((t) => (
+          <Tab key={t.value} label={t.label} value={t.value} />
+        ))}
       </Tabs>
 
       <TabPanel value={tab} name="central">
@@ -73,9 +90,11 @@ export default function EstacaoVertice() {
       <TabPanel value={tab} name="agentes">
         <AgentesPanel />
       </TabPanel>
-      <TabPanel value={tab} name="memoria">
-        <DocCollectionPanel collection="memoria" title="Memória" />
-      </TabPanel>
+      {DOC_TABS.map((t) => (
+        <TabPanel key={t.value} value={tab} name={t.value}>
+          <DocCollectionPanel collection={t.collection} title={t.label} />
+        </TabPanel>
+      ))}
     </Paper>
   );
 }

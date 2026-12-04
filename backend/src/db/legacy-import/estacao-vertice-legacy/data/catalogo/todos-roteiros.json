@@ -1,0 +1,9 @@
+{
+  "grupo": "Em todos os planos",
+  "nome": "Fornecimento de roteiros para vídeos",
+  "planos": [
+    "essencial",
+    "performance",
+    "plano-360"
+  ]
+}

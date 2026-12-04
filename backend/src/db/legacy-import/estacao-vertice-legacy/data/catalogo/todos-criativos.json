@@ -1,0 +1,9 @@
+{
+  "grupo": "Em todos os planos",
+  "nome": "Criação de criativos para anúncios",
+  "planos": [
+    "essencial",
+    "performance",
+    "plano-360"
+  ]
+}

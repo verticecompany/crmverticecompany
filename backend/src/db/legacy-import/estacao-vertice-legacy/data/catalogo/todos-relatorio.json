@@ -1,0 +1,9 @@
+{
+  "grupo": "Em todos os planos",
+  "nome": "Relatórios de desempenho semanais",
+  "planos": [
+    "essencial",
+    "performance",
+    "plano-360"
+  ]
+}

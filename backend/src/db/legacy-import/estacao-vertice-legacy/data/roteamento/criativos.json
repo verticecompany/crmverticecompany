@@ -1,0 +1,11 @@
+{
+  "apoio": [
+    "pesquisador-anuncios",
+    "gestor-trafego"
+  ],
+  "aprova": "Gestor de tráfego valida a métrica de decisão",
+  "entrega": "Roteiro de testes e brief em formato fixo",
+  "ordem": 27,
+  "pedido": "Roteiro de testes e brief de criativos",
+  "responsavel": "estrategista-criativos"
+}

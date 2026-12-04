@@ -1,0 +1,10 @@
+{
+  "apoio": [
+    "analista-dados"
+  ],
+  "aprova": "Sócio aprova antes",
+  "entrega": "Pedido de aprovação com dado e hipótese",
+  "ordem": 21,
+  "pedido": "Mudança de verba ou de campanha no ar",
+  "responsavel": "gestor-trafego"
+}

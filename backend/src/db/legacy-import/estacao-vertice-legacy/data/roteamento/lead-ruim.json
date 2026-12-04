@@ -1,0 +1,11 @@
+{
+  "apoio": [
+    "gestor-trafego",
+    "sucesso-cliente"
+  ],
+  "aprova": "Gerente acompanha",
+  "entrega": "Diagnóstico com dado: resposta, qualificação e campanha",
+  "ordem": 19,
+  "pedido": "Cliente reclama de lead ruim",
+  "responsavel": "analista-dados"
+}

@@ -1,0 +1,9 @@
+{
+  "grupo": "Em todos os planos",
+  "nome": "Publicação e testes dos anúncios",
+  "planos": [
+    "essencial",
+    "performance",
+    "plano-360"
+  ]
+}

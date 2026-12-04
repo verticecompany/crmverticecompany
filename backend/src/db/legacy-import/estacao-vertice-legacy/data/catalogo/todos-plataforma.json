@@ -1,0 +1,9 @@
+{
+  "grupo": "Em todos os planos",
+  "nome": "Plataforma própria para a gestão dos leads",
+  "planos": [
+    "essencial",
+    "performance",
+    "plano-360"
+  ]
+}

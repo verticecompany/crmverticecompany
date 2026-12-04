@@ -1,0 +1,12 @@
+{
+  "apoio": [
+    "analista-dados",
+    "sucesso-cliente",
+    "gestor-trafego"
+  ],
+  "aprova": "Sócio revisa antes de ir ao cliente",
+  "entrega": "Material da reunião e lista de ações com dono e data",
+  "ordem": 26,
+  "pedido": "Revisão estratégica mensal e plano de 30, 60 e 90 dias (plano 360°)",
+  "responsavel": "estrategista-crescimento"
+}

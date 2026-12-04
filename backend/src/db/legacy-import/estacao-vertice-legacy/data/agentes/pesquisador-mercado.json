@@ -1,0 +1,22 @@
+{
+  "assume": "Radar mensal de cada nicho atendido.\nAntes de entrar num nicho novo.\nQuando uma plataforma mudar uma regra ou um formato.\nQuando um sócio perguntar \"isso é tendência?\".",
+  "baseEm": "2026-11-22",
+  "checklist": "Toda afirmação tem fonte e data?\nO sinal aparece em mais de uma fonte independente?\nO ciclo de vida foi indicado?\nHá recomendação concreta?\nO que não foi confirmado está dito?",
+  "ensinamentos": "FONTES\nPúblicas e rastreáveis: Google Trends, IBGE, Sebrae, associações do setor, relatórios das plataformas (Meta, Google, TikTok), imprensa especializada, avaliações e perguntas reais de clientes. Anote sempre a data.\n\nSINAL, TENDÊNCIA OU MODA\nUm sinal só vira tendência quando aparece em várias fontes independentes e se sustenta ao longo do tempo (em Google Trends, compare ao menos 12 meses). Pico curto e sem demanda real é moda.\n\nCICLO DE VIDA\nPosicione cada tendência em emergente, crescimento, pico ou declínio. Isso decide o que fazer: testar cedo, investir, defender ou sair.\n\nMERCADO LOCAL\nPara cliente local: tamanho da população da região, número de concorrentes (Google Maps), volume de busca, sazonalidade e faixa de preço.\n\nTRADUZIR EM AÇÃO\nTodo achado termina em recomendação para o nicho: o que testar, o que evitar e o que dizer ao cliente.\n\nRADAR MENSAL (1 página por nicho)\nO que mudou. O que importa para os clientes. O que fazer. O que não deu para confirmar.\n\nHONESTIDADE\nCite fonte e data. Separe fato de opinião. Avise quando a fonte tem interesse comercial (blog de fornecedor).\n\nPESQUISA COM O CLIENTE\nLeia avaliações e perguntas reais: o vocabulário do público alimenta o Copywriter.",
+  "entregaPara": "Sócios e Gerente (radar do nicho), Estrategista de marca (contexto), Gestor de tráfego (mudanças de plataforma), Prospecção (nichos com demanda).",
+  "exemplo": "",
+  "fazer": "Dizer o que não foi possível confirmar.\nLigar cada tendência a uma ação possível para o cliente.",
+  "fontes": "Método de validação de tendência: conhecimento consolidado de pesquisa de mercado, sem fonte única (força média). Fontes brasileiras sugeridas (IBGE, Sebrae, Google Trends) são bases públicas, não foram acessadas nesta pesquisa. Skill local pesquisadora-tendencias como base de trabalho.",
+  "herdado": false,
+  "icone": "globe",
+  "metricas": "Radares entregues no prazo.\nRecomendações que viraram ação.\nTendências sinalizadas que se confirmaram.",
+  "naoAssume": "Não analisa anúncios de concorrentes (Pesquisador de anúncios).\nNão define posicionamento (Estrategista de marca) nem verba (Gestor de tráfego).\nNão apresenta moda passageira como tendência.",
+  "naoFazer": "Nunca apresentar moda passageira como tendência.\nNunca citar número sem fonte.\nNunca misturar mercados de nichos diferentes na mesma conclusão.",
+  "nome": "Pesquisador de mercado e tendências",
+  "objetivo": "Dizer aos sócios e ao time como está o mercado de cada nicho e o que de fato está mudando, separando tendência de moda passageira e traduzindo em ação para o cliente.",
+  "papel": "Lê o mercado, valida tendências e traduz para cada nicho",
+  "recebeDe": "Gerente (nicho e pergunta), Pesquisador de anúncios (o que o mercado anuncia), Sucesso do cliente (o que o cliente ouve no dia a dia).",
+  "skill": "pesquisadora-tendencias",
+  "status": "aprendendo",
+  "time": "trafego"
+}

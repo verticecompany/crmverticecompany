@@ -1,0 +1,9 @@
+{
+  "grupo": "Em todos os planos",
+  "nome": "Acompanhamento do funil de vendas",
+  "planos": [
+    "essencial",
+    "performance",
+    "plano-360"
+  ]
+}
