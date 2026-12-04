@@ -16,6 +16,10 @@ import AppError from "../errors/AppError";
  * e não como atalhos para telas nativas do CRM. Só "Calendário" e
  * "Site institucional" de fato duplicam algo que já existe no CRM —
  * esses dois continuam como atalho no HubPanel.js.
+ *
+ * "agenda_interna" é diferente: guarda compromissos criados direto na
+ * Central da Estação Vértice (sem vínculo com um contato do CRM), para
+ * aparecerem mesclados com os agendamentos do CRM no calendário central.
  */
 export const ALLOWED_COLLECTIONS = [
   "agentes",
@@ -27,7 +31,8 @@ export const ALLOWED_COLLECTIONS = [
   "planejamentos",
   "catalogo",
   "clientes",
-  "financeiro_clientes"
+  "financeiro_clientes",
+  "agenda_interna"
 ];
 
 function ensureCollection(collection: string): void {

@@ -5,6 +5,8 @@ import {
   Paper,
   List,
   ListItem,
+  ListItemAvatar,
+  Avatar,
   ListItemText,
   IconButton,
   TextField,
@@ -13,11 +15,14 @@ import {
   Divider,
   MenuItem,
 } from "@material-ui/core";
-import { Plus, Trash2, Save, Play } from "lucide-react";
+import { Plus, Trash2, Save, Play, Bot } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 import toastError from "../../errors/toastError";
 import { toast } from "react-toastify";
 import { listDocs, upsertDoc, deleteDoc, testAgent } from "../../services/verticeStationApi";
+import { collectionColor, withAlpha } from "./stationUtils";
+
+const AGENTE_COLOR = collectionColor("agentes");
 
 const EMPTY_AGENT = {
   nome: "",
@@ -137,44 +142,85 @@ export default function AgentesPanel() {
     <Box p={2}>
       <Grid container spacing={2}>
         <Grid item xs={12} md={3}>
-          <Paper variant="outlined" style={{ padding: 8 }}>
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
-              <Typography variant="subtitle2">Agentes</Typography>
-              <IconButton size="small" onClick={handleNew} title="Novo agente">
+          <Paper variant="outlined" style={{ borderTop: `3px solid ${AGENTE_COLOR}`, padding: 8 }}>
+            <Box display="flex" justifyContent="space-between" alignItems="center" mb={1} px={0.5} pt={0.5}>
+              <Box display="flex" alignItems="center" style={{ gap: 8 }}>
+                <Bot size={18} color={AGENTE_COLOR} />
+                <Typography variant="subtitle2" style={{ fontWeight: 600 }}>
+                  Agentes
+                </Typography>
+              </Box>
+              <IconButton
+                size="small"
+                onClick={handleNew}
+                title="Novo agente"
+                style={{ background: withAlpha(AGENTE_COLOR, 0.12), color: AGENTE_COLOR }}
+              >
                 <Plus size={18} />
               </IconButton>
             </Box>
             <Divider />
             <List dense style={{ maxHeight: 520, overflowY: "auto" }}>
-              {docs.map((d) => (
-                <ListItem
-                  key={d.docId}
-                  button
-                  selected={d.docId === selectedId}
-                  onClick={() => handleSelect(d.docId)}
-                >
-                  <ListItemText
-                    primary={d.data?.nome || "(sem nome)"}
-                    secondary={d.data?.model}
-                  />
-                  <IconButton size="small" onClick={(e) => handleDelete(d.docId, e)}>
-                    <Trash2 size={16} />
-                  </IconButton>
-                </ListItem>
-              ))}
+              {docs.length === 0 && (
+                <Box p={2}>
+                  <Typography variant="caption" color="textSecondary">
+                    Nenhum agente ainda. Clique em + para criar o primeiro.
+                  </Typography>
+                </Box>
+              )}
+              {docs.map((d) => {
+                const isSelected = d.docId === selectedId;
+                return (
+                  <ListItem
+                    key={d.docId}
+                    button
+                    selected={isSelected}
+                    onClick={() => handleSelect(d.docId)}
+                    style={{
+                      borderRadius: 8,
+                      marginBottom: 2,
+                      background: isSelected ? withAlpha(AGENTE_COLOR, 0.1) : "transparent",
+                    }}
+                  >
+                    <ListItemAvatar style={{ minWidth: 44 }}>
+                      <Avatar
+                        style={{
+                          width: 32,
+                          height: 32,
+                          background: withAlpha(AGENTE_COLOR, 0.18),
+                          color: AGENTE_COLOR,
+                          fontSize: 14,
+                          fontWeight: 700,
+                        }}
+                      >
+                        {(d.data?.nome || "?").trim().charAt(0).toUpperCase()}
+                      </Avatar>
+                    </ListItemAvatar>
+                    <ListItemText
+                      primary={d.data?.nome || "(sem nome)"}
+                      secondary={d.data?.model}
+                    />
+                    <IconButton size="small" onClick={(e) => handleDelete(d.docId, e)}>
+                      <Trash2 size={16} />
+                    </IconButton>
+                  </ListItem>
+                );
+              })}
             </List>
           </Paper>
         </Grid>
 
         <Grid item xs={12} md={5}>
           {selectedId ? (
-            <Paper variant="outlined" style={{ padding: 12 }}>
+            <Paper variant="outlined" style={{ borderTop: `3px solid ${AGENTE_COLOR}`, padding: 12 }}>
               <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
-                <Typography variant="subtitle2">Configuração do agente</Typography>
+                <Typography variant="subtitle2" style={{ fontWeight: 600 }}>
+                  Configuração do agente
+                </Typography>
                 <Button
                   size="small"
                   variant="contained"
-                  color="primary"
+                  style={{ background: AGENTE_COLOR, color: "#fff" }}
                   startIcon={<Save size={16} />}
                   onClick={handleSave}
                 >
@@ -235,10 +281,13 @@ export default function AgentesPanel() {
         </Grid>
 
         <Grid item xs={12} md={4}>
-          <Paper variant="outlined" style={{ padding: 12 }}>
-            <Typography variant="subtitle2" gutterBottom>
-              Testar agora
-            </Typography>
+          <Paper variant="outlined" style={{ borderTop: `3px solid ${AGENTE_COLOR}`, padding: 12 }}>
+            <Box display="flex" alignItems="center" style={{ gap: 8 }} mb={1}>
+              <Play size={16} color={AGENTE_COLOR} />
+              <Typography variant="subtitle2" style={{ fontWeight: 600 }}>
+                Testar agora
+              </Typography>
+            </Box>
             <TextField
               fullWidth
               margin="dense"

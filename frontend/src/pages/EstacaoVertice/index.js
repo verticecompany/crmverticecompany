@@ -7,8 +7,13 @@ import { AuthContext } from "../../context/Auth/AuthContext";
 import { isVerticeStationAllowed } from "../../constants/verticeStationAccess.js";
 import ForbiddenPage from "../../components/ForbiddenPage/index.js";
 import AgentesPanel from "./AgentesPanel";
-import DocCollectionPanel from "./DocCollectionPanel";
-import HubPanel from "./HubPanel";
+import CentralPanel from "./CentralPanel";
+import ClientesPanel from "./ClientesPanel";
+import FinanceiroPanel from "./FinanceiroPanel";
+import PedidosPanel from "./PedidosPanel";
+import PlanejamentosKanban from "./PlanejamentosKanban";
+import SmartCollectionPanel from "./SmartCollectionPanel";
+import { CatalogoCard, RoteamentoCard, TarefaCard, TimelineItem } from "./CollectionCards";
 
 const useStyles = makeStyles((theme) => ({
   root: {
@@ -29,27 +34,26 @@ const useStyles = makeStyles((theme) => ({
 /**
  * Estação Vértice — central da Vértice Company dentro do próprio CRM.
  *
- * "Central" é só um mural com os 2 atalhos que de fato já existem em
- * outro lugar do CRM (Calendário e Site institucional) — o resto do
- * conteúdo legado (clientes, financeiro, catálogo, pedidos,
- * planejamentos, tarefas, atividade, roteamento) é texto livre e
- * específico da agência, sem equivalente nos modelos genéricos do CRM,
- * então vive aqui dentro como banco próprio, em abas. "Agentes" é o
- * banco próprio dos sócios para treinar/testar agentes de IA antes de
- * clonar para um cliente. "Memória" é o bloco de notas interno.
+ * "Central" traz um dashboard (pedidos/tarefas/atividade/planejamentos em
+ * aberto) e um calendário que mescla os compromissos do Calendário do CRM
+ * com compromissos internos da Estação Vértice. Clientes, Financeiro e
+ * Pedidos têm telas próprias com cartões formatados (nome do cliente,
+ * valores, imagens) em vez de JSON cru. Planejamentos virou um quadro
+ * Kanban (como Projetos no CRM). As demais coleções legadas (catálogo,
+ * roteamento, tarefas, atividade, memória) são texto livre e específico
+ * da agência, sem equivalente nos modelos genéricos do CRM, e usam o
+ * cartão genérico/especializado da Estação Vértice. "Agentes" é o banco
+ * próprio dos sócios para treinar/testar agentes de IA antes de clonar
+ * para um cliente.
  * Só comercialvertice@gmail.com, luiz.fiaux.neves@gmail.com e
  * admin@local.dev acessam esta página — ver constants/verticeStationAccess.js.
  */
-const DOC_TABS = [
-  { value: "clientes", label: "Clientes", collection: "clientes" },
-  { value: "financeiro_clientes", label: "Financeiro", collection: "financeiro_clientes" },
-  { value: "pedidos", label: "Pedidos", collection: "pedidos" },
-  { value: "planejamentos", label: "Planejamentos", collection: "planejamentos" },
-  { value: "catalogo", label: "Catálogo", collection: "catalogo" },
-  { value: "roteamento", label: "Roteamento", collection: "roteamento" },
-  { value: "tarefas", label: "Tarefas", collection: "tarefas" },
-  { value: "atividade", label: "Atividade", collection: "atividade" },
-  { value: "memoria", label: "Memória", collection: "memoria" },
+const SIMPLE_DOC_TABS = [
+  { value: "catalogo", label: "Catálogo", collection: "catalogo", renderCard: (doc) => <CatalogoCard data={doc.data} /> },
+  { value: "roteamento", label: "Roteamento", collection: "roteamento", renderCard: (doc) => <RoteamentoCard data={doc.data} /> },
+  { value: "tarefas", label: "Tarefas", collection: "tarefas", renderCard: (doc) => <TarefaCard data={doc.data} /> },
+  { value: "atividade", label: "Atividade", collection: "atividade", renderCard: (doc) => <TimelineItem data={doc.data} /> },
+  { value: "memoria", label: "Memória", collection: "memoria", renderCard: (doc) => <TimelineItem data={doc.data} /> },
 ];
 
 export default function EstacaoVertice() {
@@ -79,20 +83,36 @@ export default function EstacaoVertice() {
       >
         <Tab label="Central" value="central" />
         <Tab label="Agentes" value="agentes" />
-        {DOC_TABS.map((t) => (
+        <Tab label="Clientes" value="clientes" />
+        <Tab label="Financeiro" value="financeiro_clientes" />
+        <Tab label="Pedidos" value="pedidos" />
+        <Tab label="Planejamentos" value="planejamentos" />
+        {SIMPLE_DOC_TABS.map((t) => (
           <Tab key={t.value} label={t.label} value={t.value} />
         ))}
       </Tabs>
 
       <TabPanel value={tab} name="central">
-        <HubPanel />
+        <CentralPanel />
       </TabPanel>
       <TabPanel value={tab} name="agentes">
         <AgentesPanel />
       </TabPanel>
-      {DOC_TABS.map((t) => (
+      <TabPanel value={tab} name="clientes">
+        <ClientesPanel />
+      </TabPanel>
+      <TabPanel value={tab} name="financeiro_clientes">
+        <FinanceiroPanel />
+      </TabPanel>
+      <TabPanel value={tab} name="pedidos">
+        <PedidosPanel />
+      </TabPanel>
+      <TabPanel value={tab} name="planejamentos">
+        <PlanejamentosKanban />
+      </TabPanel>
+      {SIMPLE_DOC_TABS.map((t) => (
         <TabPanel key={t.value} value={tab} name={t.value}>
-          <DocCollectionPanel collection={t.collection} title={t.label} />
+          <SmartCollectionPanel collection={t.collection} title={t.label} renderCard={t.renderCard} />
         </TabPanel>
       ))}
     </Paper>
