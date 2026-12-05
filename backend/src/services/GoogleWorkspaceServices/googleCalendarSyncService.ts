@@ -293,3 +293,125 @@ export async function findActivityByGoogleEventId(
     }
   });
 }
+
+const lastGoogleToCrmSyncAt = new Map<number, number>();
+const GOOGLE_TO_CRM_COOLDOWN_MS = 60 * 1000;
+
+export async function syncGoogleCalendarToCrm(params: {
+  companyId: number;
+  userId?: number;
+  connectionId?: number;
+  force?: boolean;
+}): Promise<{ synced: boolean; created: number; updated: number }> {
+  const { companyId, userId, connectionId, force } = params;
+  if (!companyId) return { synced: false, created: 0, updated: 0 };
+
+  const nowMs = Date.now();
+  const lastMs = lastGoogleToCrmSyncAt.get(companyId) || 0;
+  if (!force && nowMs - lastMs < GOOGLE_TO_CRM_COOLDOWN_MS) {
+    return { synced: false, created: 0, updated: 0 };
+  }
+
+  const connection = await resolveGoogleCalendarConnection(companyId, connectionId);
+  if (!connection) {
+    return { synced: false, created: 0, updated: 0 };
+  }
+
+  lastGoogleToCrmSyncAt.set(companyId, nowMs);
+
+  let created = 0;
+  let updated = 0;
+
+  try {
+    const auth = await getAuthorizedGoogleClient(connection);
+    const calendar = google.calendar({ version: "v3", auth });
+
+    const timeMin = new Date(nowMs - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const timeMax = new Date(nowMs + 90 * 24 * 60 * 60 * 1000).toISOString();
+
+    const { data } = await calendar.events.list({
+      calendarId: "primary",
+      timeMin,
+      timeMax,
+      maxResults: 150,
+      singleEvents: true,
+      orderBy: "startTime"
+    });
+
+    const items = Array.isArray(data?.items) ? data.items : [];
+    for (const ev of items) {
+      if (!ev?.id || ev.status === "cancelled") continue;
+      const eventId = String(ev.id);
+      const marker = googleCalendarMarker(eventId);
+
+      const startRaw = ev.start?.dateTime || ev.start?.date;
+      if (!startRaw) continue;
+      const startDate = new Date(startRaw);
+      if (Number.isNaN(startDate.getTime())) continue;
+
+      const endRaw = ev.end?.dateTime || ev.end?.date;
+      const endDate = endRaw ? new Date(endRaw) : undefined;
+      const summary = String(ev.summary || "(Sem título)").trim();
+      const location = String(ev.location || "").trim();
+      const htmlLink = String(ev.htmlLink || "").trim();
+      const cleanGoogleDesc = stripSyncMarkers(ev.description);
+
+      const existingActivity = await findActivityByGoogleEventId(companyId, eventId);
+      if (existingActivity) {
+        const nextTitle = summary.replace(/^(Atividade|Reunião|Projeto|Agendamento WhatsApp):\s*/i, "").trim() || summary;
+        const oldDateMs = existingActivity.date ? new Date(existingActivity.date).getTime() : 0;
+        const oldEndMs = existingActivity.dateEnd ? new Date(existingActivity.dateEnd).getTime() : 0;
+        const nextEndMs = endDate && !Number.isNaN(endDate.getTime()) ? endDate.getTime() : oldEndMs;
+
+        const changed =
+          existingActivity.title !== nextTitle ||
+          Math.abs(oldDateMs - startDate.getTime()) > 1000 ||
+          Math.abs(oldEndMs - nextEndMs) > 1000 ||
+          String(existingActivity.location || "") !== location;
+
+        if (changed) {
+          await existingActivity.update({
+            title: nextTitle,
+            date: startDate,
+            ...(endDate && !Number.isNaN(endDate.getTime()) ? { dateEnd: endDate } : {}),
+            location,
+            link: htmlLink || existingActivity.link
+          });
+          updated += 1;
+        }
+        continue;
+      }
+
+      const existingSchedule = await Schedule.findOne({
+        where: {
+          companyId,
+          body: { [Op.like]: `%${marker}%` }
+        },
+        attributes: ["id"]
+      });
+      if (existingSchedule) continue;
+
+      const description = [cleanGoogleDesc, marker].filter(Boolean).join("\n\n");
+      await Activity.create({
+        title: summary,
+        description,
+        type: "event",
+        status: "pending",
+        date: startDate,
+        ...(endDate && !Number.isNaN(endDate.getTime()) ? { dateEnd: endDate } : {}),
+        location,
+        link: htmlLink,
+        eventColor: "#4285F4",
+        companyId,
+        userId: userId || (connection as any).userId || undefined,
+        owner: connection.accountEmail
+      } as any);
+      created += 1;
+    }
+
+    return { synced: true, created, updated };
+  } catch (err: any) {
+    logger.warn(`[GOOGLE-CAL-SYNC] Google->CRM company=${companyId}: ${err?.message}`);
+    return { synced: false, created, updated };
+  }
+}

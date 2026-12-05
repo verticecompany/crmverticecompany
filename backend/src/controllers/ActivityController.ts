@@ -15,9 +15,18 @@ interface IndexQuery {
 }
 
 export const index = async (req: Request, res: Response): Promise<Response> => {
-  const { companyId } = req.user;
+  const { companyId, id } = req.user;
   const { searchParam, pageNumber, status, dateStart, dateEnd } =
     req.query as IndexQuery;
+
+  try {
+    const { syncGoogleCalendarToCrm } = await import(
+      "../services/GoogleWorkspaceServices/googleCalendarSyncService"
+    );
+    await syncGoogleCalendarToCrm({ companyId, userId: Number(id) });
+  } catch {
+    // non-blocking
+  }
 
   const { activities, count, hasMore } = await ListService({
     searchParam,

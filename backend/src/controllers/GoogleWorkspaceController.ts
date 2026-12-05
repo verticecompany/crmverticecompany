@@ -167,3 +167,21 @@ export const calendarEvents = async (
 
   return res.json(data);
 };
+
+export const syncCalendar = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { companyId, id } = req.user;
+  const connectionId = req.body?.connectionId ? Number(req.body.connectionId) : undefined;
+  const { syncGoogleCalendarToCrm } = await import(
+    "../services/GoogleWorkspaceServices/googleCalendarSyncService"
+  );
+  const result = await syncGoogleCalendarToCrm({
+    companyId,
+    userId: Number(id),
+    connectionId,
+    force: true
+  });
+  return res.json(result);
+};

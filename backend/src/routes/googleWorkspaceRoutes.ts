@@ -41,6 +41,12 @@ googleWorkspaceRoutes.get(
   blockFreeTrialForbiddenIntegrations,
   GoogleWorkspaceController.calendarEvents
 );
+googleWorkspaceRoutes.post(
+  "/google/calendar/sync",
+  isAuth,
+  blockFreeTrialForbiddenIntegrations,
+  GoogleWorkspaceController.syncCalendar
+);
 
 export const googleOAuthCallbackRoutes = express.Router();
 googleOAuthCallbackRoutes.get(
