@@ -415,20 +415,36 @@ export default function MobileMoreSheet({
               <ul className={classes.grid}>
                 {section.items.map((item) => {
                   const Icon = item.icon;
-                  const active = isTileActive(pathname, item);
+                  const active = !item.href && isTileActive(pathname, item);
+                  const key = `${section.key}-${item.href || item.to}`;
                   return (
-                    <li key={`${section.key}-${item.to}`} style={{ minWidth: 0 }}>
-                      <RouterLink
-                        to={item.to}
-                        onClick={onClose}
-                        className={`${classes.tile} ${active ? classes.tileActive : ""}`}
-                        aria-current={active ? "page" : undefined}
-                      >
-                        <span className={classes.tileIcon}>
-                          <Icon size={22} strokeWidth={1.6} aria-hidden />
-                        </span>
-                        <span className={classes.tileLabel}>{item.label}</span>
-                      </RouterLink>
+                    <li key={key} style={{ minWidth: 0 }}>
+                      {item.href ? (
+                        <a
+                          href={item.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={onClose}
+                          className={classes.tile}
+                        >
+                          <span className={classes.tileIcon}>
+                            <Icon size={22} strokeWidth={1.6} aria-hidden />
+                          </span>
+                          <span className={classes.tileLabel}>{item.label}</span>
+                        </a>
+                      ) : (
+                        <RouterLink
+                          to={item.to}
+                          onClick={onClose}
+                          className={`${classes.tile} ${active ? classes.tileActive : ""}`}
+                          aria-current={active ? "page" : undefined}
+                        >
+                          <span className={classes.tileIcon}>
+                            <Icon size={22} strokeWidth={1.6} aria-hidden />
+                          </span>
+                          <span className={classes.tileLabel}>{item.label}</span>
+                        </RouterLink>
+                      )}
                     </li>
                   );
                 })}

@@ -39,7 +39,10 @@ import { WhatsAppsContext } from "../context/WhatsApp/WhatsAppsContext";
 import { AuthContext } from "../context/Auth/AuthContext";
 import { isFreeTrialUser } from "../helpers/trialIntegrationFilter";
 import { isInternalAutomationUser } from "../hooks/useNavPermissions";
-import { isVerticeStationAllowed } from "../constants/verticeStationAccess";
+import {
+  isVerticeStationAllowed,
+  VERTICE_STATION_EXTERNAL_URL,
+} from "../constants/verticeStationAccess";
 import { useActiveMenu } from "../context/ActiveMenuContext";
 
 import { isArray } from "lodash";
@@ -259,18 +262,23 @@ function withIconSize(icon) {
   });
 }
 
-function ListItemLink({ icon, primary, to, showBadge, submenu, collapsed, count }) {
+function ListItemLink({ icon, primary, to, href, showBadge, submenu, collapsed, count }) {
   const classes = useStyles({ collapsed });
   const { activeMenu } = useActiveMenu();
   const location = useLocation();
-  const isActive = activeMenu === to || location.pathname === to;
+  const isExternal = Boolean(href);
+  const isActive = !isExternal && (activeMenu === to || location.pathname === to);
 
   const renderLink = React.useMemo(
     () =>
-      React.forwardRef((itemProps, ref) => (
-        <RouterLink to={to} ref={ref} {...itemProps} />
-      )),
-    [to]
+      React.forwardRef((itemProps, ref) =>
+        isExternal ? (
+          <a href={href} target="_blank" rel="noopener noreferrer" ref={ref} {...itemProps} />
+        ) : (
+          <RouterLink to={to} ref={ref} {...itemProps} />
+        )
+      ),
+    [to, href, isExternal]
   );
 
   return (
@@ -712,7 +720,12 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0 }) =>
           )}
 
           {isVerticeStationAllowed(user) && (
-            <ListItemLink to="/estacao-vertice" primary={translateUi("Estação Vértice")} icon={<AppIcon icon={Rocket} />} collapsed={collapsed} />
+            <ListItemLink
+              href={VERTICE_STATION_EXTERNAL_URL}
+              primary={translateUi("Estação Vértice")}
+              icon={<AppIcon icon={Rocket} />}
+              collapsed={collapsed}
+            />
           )}
 
           <div className={classes.groupGap} aria-hidden />

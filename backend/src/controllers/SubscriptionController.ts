@@ -38,23 +38,23 @@ export const createSubscription = async (
   let key_ASAAS_TOKEN = null;
 
   try {
-
     const buscacompanyId = 1;
 
     const getasaastoken = await Setting.findOne({
       where: { companyId: buscacompanyId, key: "asaastoken" },
     });
-    key_ASAAS_TOKEN = getasaastoken?.value;
+    key_ASAAS_TOKEN = getasaastoken?.value || process.env.ASAAS_API_KEY || null;
 
     const getmptoken = await Setting.findOne({
       where: { companyId: buscacompanyId, key: "mpaccesstoken" },
     });
-    key_MP_ACCESS_TOKEN = getmptoken?.value;
+    key_MP_ACCESS_TOKEN = getmptoken?.value || process.env.MP_ACCESS_TOKEN || null;
 
     const getpixchave = await Setting.findOne({
       where: { companyId: buscacompanyId, key: "efichavepix" },
     });
-    key_GERENCIANET_PIX_KEY = getpixchave?.value;
+    key_GERENCIANET_PIX_KEY =
+      getpixchave?.value || process.env.GERENCIANET_PIX_KEY || process.env.EFI_PIX_KEY || null;
 
   } catch (error) {
     console.error("Error retrieving settings:", error);
@@ -125,47 +125,33 @@ export const createSubscription = async (
   const mercadopagoURL = await createMercadoPagoPreference();
 
   if (key_ASAAS_TOKEN && valor > 10) {
-
-    var optionsGetAsaas = {
-      method: 'POST',
-      url: `https://api.asaas.com/v3/paymentLinks`,
+    const optionsGetAsaas = {
+      method: "POST",
+      url: "https://api.asaas.com/v3/paymentLinks",
+      timeout: 15000,
       headers: {
-        'Content-Type': 'application/json',
-        'access_token': key_ASAAS_TOKEN
+        "Content-Type": "application/json",
+        access_token: key_ASAAS_TOKEN
       },
       data: {
-        "name": `#Fatura:${invoiceId}`,
-        "description": `#Fatura:${invoiceId}`,
-        //"endDate": "2021-02-05",
-        "value": price.toLocaleString("pt-br", { minimumFractionDigits: 2 }).replace(",", "."),
-        //"value": "50",
-        "billingType": "UNDEFINED",
-        "chargeType": "DETACHED",
-        "dueDateLimitDays": 1,
-        "subscriptionCycle": null,
-        "maxInstallmentCount": 1,
-        "notificationEnabled": true
+        name: `#Fatura:${invoiceId}`,
+        description: `#Fatura:${invoiceId}`,
+        value: price.toLocaleString("pt-br", { minimumFractionDigits: 2 }).replace(",", "."),
+        billingType: "UNDEFINED",
+        chargeType: "DETACHED",
+        dueDateLimitDays: 1,
+        subscriptionCycle: null,
+        maxInstallmentCount: 1,
+        notificationEnabled: true
       }
     };
 
-
-    while (asaasURL === undefined) {
-      try {
-        const response = await axios.request(optionsGetAsaas);
-        asaasURL = response.data.url;
-
-        console.log('asaasURL:', asaasURL);
-
-        // Handle the response here
-        // You can proceed with the rest of your code that depends on asaasURL
-      } catch (error) {
-        console.error('Error:', error);
-      }
+    try {
+      const response = await axios.request(optionsGetAsaas);
+      asaasURL = response?.data?.url;
+    } catch (error) {
+      console.error("Asaas paymentLink error:", error);
     }
-
-
-
-
   }
 
   if (key_GERENCIANET_PIX_KEY) {
@@ -198,7 +184,7 @@ export const createSubscription = async (
 
   }
 
-  const updateCompany = await Company.findOne();
+  const updateCompany = await Company.findByPk(companyId);
 
   if (!updateCompany) {
     throw new AppError("Company not found", 404);
@@ -253,106 +239,108 @@ export const createWebhook = async (
     return res.json(create);
   } catch (error) {
     console.log(error);
+    return res.status(500).json({ error: "Erro ao configurar webhook PIX" });
   }
 };
+
+async function finalizePaidInvoiceAndExtendCompany(params: {
+  invoice: Invoices;
+  txid?: string;
+  paymentAction: string;
+}) {
+  const { invoice, txid, paymentAction } = params;
+  if (!invoice || invoice.status === "paid") return;
+
+  const companyId = invoice.companyId;
+  const company = await Company.findByPk(companyId);
+  if (!company) return;
+
+  const now = new Date();
+  const currentDue = company.dueDate ? new Date(company.dueDate) : now;
+  const baseDate =
+    !Number.isNaN(currentDue.getTime()) && currentDue > now ? currentDue : now;
+  const expiresAt = new Date(baseDate.getTime());
+  expiresAt.setDate(expiresAt.getDate() + 30);
+  const nextDueDate = expiresAt.toISOString().split("T")[0];
+
+  await company.update({ dueDate: nextDueDate });
+  await invoice.update({
+    ...(txid ? { txid } : {}),
+    status: "paid"
+  });
+  await company.reload();
+
+  const io = getIO();
+  const companyUpdate = await Company.findByPk(companyId);
+
+  try {
+    const whatsapps = await ListWhatsAppsService({ companyId });
+    if (whatsapps.length > 0) {
+      whatsapps.forEach(whatsapp => {
+        StartWhatsAppSession(whatsapp, companyId);
+      });
+    }
+  } catch (e) {
+    Sentry.captureException(e);
+  }
+
+  io.emit(`company-${companyId}-payment`, {
+    action: paymentAction,
+    company: companyUpdate || company
+  });
+}
 
 export const webhook = async (
   req: Request,
   res: Response
 ): Promise<Response> => {
-  const { type } = req.params;
   const { evento } = req.body;
-
-  //console.log(req.body);
-  //console.log(req.params);
 
   if (evento === "teste_webhook") {
     return res.json({ ok: true });
   }
-  if (req.body.pix) {
+  if (Array.isArray(req.body.pix)) {
     const gerencianet = new Gerencianet(options);
-    req.body.pix.forEach(async (pix: any) => {
-      const detahe = await gerencianet.pixDetailCharge({
-        txid: pix.txid
-      });
-
-      if (detahe.status === "CONCLUIDA") {
-        const { solicitacaoPagador } = detahe;
-        const invoiceID = solicitacaoPagador.replace("#Fatura:", "");
-        const invoices = await Invoices.findByPk(invoiceID);
-        const companyId = invoices.companyId;
-        const company = await Company.findByPk(companyId);
-
-        const expiresAt = new Date(company.dueDate);
-        expiresAt.setDate(expiresAt.getDate() + 30);
-        const date = expiresAt.toISOString().split("T")[0];
-
-        if (company) {
-          await company.update({
-            dueDate: date
-          });
-          const invoi = await invoices.update({
-            id: invoiceID,
-            txid: pix.txid,
-            status: 'paid'
-          });
-          await company.reload();
-          const io = getIO();
-          const companyUpdate = await Company.findOne({
-            where: {
-              id: companyId
-            }
-          });
-
-          try {
-
-            const companyId = company.id
-            const whatsapps = await ListWhatsAppsService({ companyId: companyId });
-            if (whatsapps.length > 0) {
-              whatsapps.forEach(whatsapp => {
-                StartWhatsAppSession(whatsapp, companyId);
-              });
-            }
-          } catch (e) {
-            Sentry.captureException(e);
+    for (const pix of req.body.pix) {
+      try {
+        const detahe = await gerencianet.pixDetailCharge({ txid: pix.txid });
+        if (detahe?.status === "CONCLUIDA") {
+          const invoiceID = String(detahe.solicitacaoPagador || "").replace("#Fatura:", "").trim();
+          const invoice = await Invoices.findByPk(invoiceID);
+          if (invoice) {
+            await finalizePaidInvoiceAndExtendCompany({
+              invoice,
+              txid: pix.txid,
+              paymentAction: detahe.status
+            });
           }
-
-          io.emit(`company-${companyId}-payment`, {
-            action: detahe.status,
-            company: companyUpdate
-          });
         }
-
+      } catch (err) {
+        console.error("[PIX webhook] erro:", err);
       }
-    });
-
+    }
   }
 
   return res.json({ ok: true });
-
 };
 
 export const mercadopagowebhook = async (
   req: Request,
   res: Response
 ): Promise<Response> => {
-
-  console.log(req.body);
-  console.log(req.params);
-
-  let key_MP_ACCESS_TOKEN = null;
+  let key_MP_ACCESS_TOKEN: string | null = null;
 
   try {
-
-    const buscacompanyId = 1;
-
     const getmptoken = await Setting.findOne({
-      where: { companyId: buscacompanyId, key: "mpaccesstoken" },
+      where: { companyId: 1, key: "mpaccesstoken" },
     });
-    key_MP_ACCESS_TOKEN = getmptoken?.value;
-
+    key_MP_ACCESS_TOKEN = getmptoken?.value || process.env.MP_ACCESS_TOKEN || null;
   } catch (error) {
     console.error("Error retrieving settings:", error);
+  }
+
+  if (!key_MP_ACCESS_TOKEN) {
+    return res.status(200).json({ ok: false, reason: "missing_mp_token" });
   }
 
   const mercadopago = require("mercadopago");
@@ -360,148 +348,62 @@ export const mercadopagowebhook = async (
     access_token: key_MP_ACCESS_TOKEN,
   });
 
-  //console.log("*********************************");
-  //console.log(req.body.id);
-  //console.log("*********************************");
-
-  if (req.body.action === "payment.updated") {
-
+  if (req.body?.action === "payment.updated" && req.body?.data?.id) {
     try {
       const payment = await mercadopago.payment.get(req.body.data.id);
+      const txId = payment?.body?.transaction_details?.transaction_id;
+      const externalRef = payment?.body?.external_reference;
 
-      console.log('DETALHES DO PAGAMENTO:', payment.body);
-      console.log('ID DA FATURA:', payment.body.external_reference);
-
-      if (!payment.body.transaction_details.transaction_id) {
-        console.log('SEM PAGAMENTO:', payment.body.external_reference);
-        return;
+      if (!txId || !externalRef) {
+        return res.status(200).json({ ok: false, reason: "pending_payment" });
       }
 
-      const invoices = await Invoices.findOne({ where: { id: payment.body.external_reference } });
-      const invoiceID = invoices.id;
-
-      if (invoices && invoices.status === "paid") {
-        console.log('FATURA JÁ PAGA');
-        return;
+      const invoice = await Invoices.findOne({ where: { id: externalRef } });
+      if (!invoice || invoice.status === "paid") {
+        return res.status(200).json({ ok: true, alreadyPaid: Boolean(invoice) });
       }
 
-      const companyId = invoices.companyId;
-      const company = await Company.findByPk(companyId);
-
-      const expiresAt = new Date(company.dueDate);
-      expiresAt.setDate(expiresAt.getDate() + 30);
-      const date = expiresAt.toISOString().split("T")[0];
-
-      if (company) {
-        await company.update({
-          dueDate: date
-        });
-        const invoi = await invoices.update({
-          id: invoiceID,
-          txid: payment.body.transaction_details.transaction_id,
-          status: 'paid'
-        });
-        await company.reload();
-        const io = getIO();
-        const companyUpdate = await Company.findOne({
-          where: {
-            id: companyId
-          }
-        });
-
-        try {
-
-          const companyId = company.id
-          const whatsapps = await ListWhatsAppsService({ companyId: companyId });
-          if (whatsapps.length > 0) {
-            whatsapps.forEach(whatsapp => {
-              StartWhatsAppSession(whatsapp, companyId);
-            });
-          }
-        } catch (e) {
-          Sentry.captureException(e);
-        }
-
-        io.emit(`company-${companyId}-payment`, {
-          action: 'CONCLUIDA',
-          company: company
-        });
-      }
+      await finalizePaidInvoiceAndExtendCompany({
+        invoice,
+        txid: String(txId),
+        paymentAction: "CONCLUIDA"
+      });
 
       return res.status(200).json({ ok: true });
     } catch (error) {
-      console.error('Erro ao tentar ler o pagamento:', error);
-      return res.status(500).json({ error: 'Erro ao identificar o pagamento' });
+      console.error("Erro ao tentar ler o pagamento:", error);
+      return res.status(500).json({ error: "Erro ao identificar o pagamento" });
     }
-
   }
+
+  return res.status(200).json({ ok: true });
 };
 
 export const asaaswebhook = async (
   req: Request,
   res: Response
 ): Promise<Response> => {
+  const { event } = req.body || {};
 
-  const { event } = req.body;
-  console.log('asaaswebhook', req.body);
-
-  if (event === "PAYMENT_RECEIVED") {
-
-    const paymentId = req.body.payment.description.replace("#Fatura:", "");
-
-    console.log('paymentId', paymentId);
-
-    const invoices = await Invoices.findOne({ where: { id: paymentId } });
-
-    console.log('invoices', invoices);
-
-    const invoiceID = invoices.id;
-
-    console.log('invoiceID', invoiceID);
-
-    const companyId = invoices.companyId;
-    const company = await Company.findByPk(companyId);
-
-    const expiresAt = new Date(company.dueDate);
-    expiresAt.setDate(expiresAt.getDate() + 30);
-    const date = expiresAt.toISOString().split("T")[0];
-
-    if (company) {
-      await company.update({
-        dueDate: date
-      });
-      const invoi = await invoices.update({
-        id: invoiceID,
-        status: 'paid'
-      });
-
-      await company.reload();
-      const io = getIO();
-
-      try {
-
-        const companyId = company.id
-        const whatsapps = await ListWhatsAppsService({ companyId: companyId });
-        if (whatsapps.length > 0) {
-          whatsapps.forEach(whatsapp => {
-            StartWhatsAppSession(whatsapp, companyId);
-          });
-        }
-      } catch (e) {
-        Sentry.captureException(e);
-      }
-
-      io.emit(`company-${companyId}-payment`, {
-        action: 'CONCLUIDA',
-        company: company
-      });
+  if (event === "PAYMENT_RECEIVED" || event === "PAYMENT_CONFIRMED") {
+    const rawDesc = String(req.body?.payment?.description || "");
+    const paymentId = rawDesc.replace("#Fatura:", "").trim();
+    if (!paymentId) {
+      return res.status(200).json({ ok: false, reason: "missing_invoice_id" });
     }
 
-    return res.status(200).json({ ok: true });
+    const invoice = await Invoices.findOne({ where: { id: paymentId } });
+    if (!invoice) {
+      return res.status(200).json({ ok: false, reason: "invoice_not_found" });
+    }
 
-  } else {
-    return res.status(200).json({ ok: false });
+    await finalizePaidInvoiceAndExtendCompany({
+      invoice,
+      paymentAction: "CONCLUIDA"
+    });
+
+    return res.status(200).json({ ok: true });
   }
 
-
+  return res.status(200).json({ ok: false });
 };

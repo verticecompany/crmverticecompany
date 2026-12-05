@@ -25,6 +25,7 @@ import {
   ShieldCheck,
   Wallet,
 } from "lucide-react";
+import { VERTICE_STATION_EXTERNAL_URL } from "../../constants/verticeStationAccess";
 
 export const MOBILE_NAV_ROUTES = {
   tickets: "/tickets",
@@ -169,7 +170,7 @@ export function buildMoreSections(perms, t) {
           icon: Wallet,
         },
         perms.isVerticeStationAccess && {
-          to: "/estacao-vertice",
+          href: VERTICE_STATION_EXTERNAL_URL,
           label: t("Estação Vértice"),
           icon: Rocket,
         },

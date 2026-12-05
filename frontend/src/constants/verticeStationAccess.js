@@ -4,6 +4,10 @@
  * vendido no CRM, nem outro usuário interno, enxerga essa área.
  * Manter igual ao backend (helpers/verticeStationAccess.ts).
  */
+export const VERTICE_STATION_EXTERNAL_URL =
+  process.env.REACT_APP_VERTICE_STATION_URL ||
+  "https://gestao.grupoverticecompany.com.br";
+
 export const VERTICE_STATION_ALLOWED_EMAILS = [
   "admin@local.dev",
   "comercialvertice@gmail.com",
