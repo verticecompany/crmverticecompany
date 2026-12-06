@@ -1,6 +1,6 @@
 /**
  * FREE_TRIAL helpers — regras de conta de teste grátis (validação no backend).
- * Duração padrão: 12 horas (configurável via FREE_TRIAL_HOURS).
+ * Duração padrão: 7 dias / 168 horas (configurável via FREE_TRIAL_HOURS).
  */
 
 export const FREE_TRIAL_ACCOUNT_TYPE = "FREE_TRIAL";
@@ -8,11 +8,13 @@ export const FREE_TRIAL_RECURRENCE = "free_trial";
 export const FREE_TRIAL_PROVIDER_SUB_ID = "free_trial_signup";
 export const FREE_TRIAL_SIGNUP_SOURCE = "free_trial";
 
-/** Horas de duração do teste. Default 12. */
+export const FREE_TRIAL_DEFAULT_HOURS = 7 * 24;
+
+/** Horas de duração do teste. Default 168 (7 dias). */
 export function getFreeTrialHours(): number {
   const raw = process.env.FREE_TRIAL_HOURS;
-  const n = raw ? Number(raw) : 12;
-  return Number.isFinite(n) && n > 0 ? n : 12;
+  const n = raw ? Number(raw) : FREE_TRIAL_DEFAULT_HOURS;
+  return Number.isFinite(n) && n > 0 ? n : FREE_TRIAL_DEFAULT_HOURS;
 }
 
 export function computeTrialWindow(now: Date = new Date()): {
@@ -83,9 +85,11 @@ export function getTrialRemainingMs(
 
 export function formatTrialRemaining(ms: number): string {
   const totalMin = Math.floor(ms / 60000);
-  const hours = Math.floor(totalMin / 60);
+  const days = Math.floor(totalMin / (60 * 24));
+  const hours = Math.floor((totalMin % (60 * 24)) / 60);
   const minutes = totalMin % 60;
-  return `${String(hours).padStart(2, "0")}h ${String(minutes).padStart(2, "0")}min`;
+  const hm = `${String(hours).padStart(2, "0")}h ${String(minutes).padStart(2, "0")}min`;
+  return days > 0 ? `${days}d ${hm}` : hm;
 }
 
 export type OnboardingProgress = {

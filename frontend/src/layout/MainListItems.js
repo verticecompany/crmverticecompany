@@ -419,6 +419,27 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0 }) =>
 
   const [showSchedules, setShowSchedules] = useState(false);
   const [showExternalApi, setShowExternalApi] = useState(false);
+  const [draggedKey, setDraggedKey] = useState(null);
+  const orderStorageKey = `vb_sidebar_order_${user?.id || "default"}`;
+  const [mainOrder, setMainOrder] = useState(() => {
+    try {
+      const raw = localStorage.getItem(`vb_sidebar_order_${user?.id || "default"}`);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(orderStorageKey);
+      const parsed = raw ? JSON.parse(raw) : null;
+      setMainOrder(Array.isArray(parsed) ? parsed : null);
+    } catch {
+      setMainOrder(null);
+    }
+  }, [orderStorageKey]);
 
   const [, setInvisible] = useState(true);
   const [pageNumber, setPageNumber] = useState(1);
@@ -604,32 +625,125 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0 }) =>
       }}
       className={classes.sidebarList}
     >
-      {section === "main" && (
+      {section === "main" && (() => {
+        const mainItems = [
+          {
+            key: "start",
+            visible: true,
+            node: (
+              <ListItemLink
+                to="/"
+                primary={i18n.t("mainDrawer.listItems.start")}
+                icon={<AppIcon icon={Home} />}
+                collapsed={collapsed}
+              />
+            ),
+          },
+          {
+            key: "leads-sales",
+            visible: true,
+            node: <ListItemLink to="/leads-sales" primary={translateUi("Leads e Vendas")} icon={<AppIcon icon={CircleDollarSign} />} collapsed={collapsed} />,
+          },
+          {
+            key: "activities",
+            visible: true,
+            node: <ListItemLink to="/activities" primary={translateUi("Atividades")} icon={<AppIcon icon={CheckSquare} />} collapsed={collapsed} />,
+          },
+          {
+            key: "projects",
+            visible: true,
+            node: <ListItemLink to="/projects" primary={translateUi("Projetos")} icon={<AppIcon icon={FolderKanban} />} collapsed={collapsed} />,
+          },
+          {
+            key: "schedules",
+            visible: Boolean(showSchedules),
+            node: (
+              <ListItemLink
+                to="/schedules"
+                primary={i18n.t("mainDrawer.listItems.schedules")}
+                icon={<AppIcon icon={Calendar} />}
+                collapsed={collapsed}
+              />
+            ),
+          },
+          {
+            key: "contacts",
+            visible: user.showContacts === "enabled",
+            node: (
+              <ListItemLink
+                to="/contacts"
+                primary={i18n.t("mainDrawer.listItems.contacts")}
+                icon={<AppIcon icon={Contact} />}
+                collapsed={collapsed}
+              />
+            ),
+          },
+        ].filter((it) => it.visible);
+
+        const orderMap = new Map((mainOrder || []).map((k, idx) => [k, idx]));
+        const orderedMainItems = [...mainItems].sort((a, b) => {
+          const ia = orderMap.has(a.key) ? orderMap.get(a.key) : 999;
+          const ib = orderMap.has(b.key) ? orderMap.get(b.key) : 999;
+          return ia - ib;
+        });
+
+        const handleDropItem = (targetKey) => {
+          if (!draggedKey || draggedKey === targetKey) return;
+          const keys = orderedMainItems.map((it) => it.key);
+          const fromIdx = keys.indexOf(draggedKey);
+          const toIdx = keys.indexOf(targetKey);
+          if (fromIdx === -1 || toIdx === -1) return;
+          keys.splice(fromIdx, 1);
+          keys.splice(toIdx, 0, draggedKey);
+          setMainOrder(keys);
+          setDraggedKey(null);
+          try {
+            localStorage.setItem(orderStorageKey, JSON.stringify(keys));
+          } catch {
+            /* ignore */
+          }
+        };
+
+        return (
         <>
-          <ListItemLink
-            to="/"
-            primary={i18n.t("mainDrawer.listItems.start")}
-            icon={<AppIcon icon={Home} />}
-            collapsed={collapsed}
-          />
-          <ListItemLink to="/leads-sales" primary={translateUi("Leads e Vendas")} icon={<AppIcon icon={CircleDollarSign} />} collapsed={collapsed} />
-          <ListItemLink to="/activities" primary={translateUi("Atividades")} icon={<AppIcon icon={CheckSquare} />} collapsed={collapsed} />
-          <ListItemLink to="/projects" primary={translateUi("Projetos")} icon={<AppIcon icon={FolderKanban} />} collapsed={collapsed} />
-          {showSchedules && (
-            <ListItemLink
-              to="/schedules"
-              primary={i18n.t("mainDrawer.listItems.schedules")}
-              icon={<AppIcon icon={Calendar} />}
-              collapsed={collapsed}
-            />
-          )}
-          {user.showContacts === "enabled" && (
-            <ListItemLink
-              to="/contacts"
-              primary={i18n.t("mainDrawer.listItems.contacts")}
-              icon={<AppIcon icon={Contact} />}
-              collapsed={collapsed}
-            />
+          {orderedMainItems.map((it) => (
+            <div
+              key={it.key}
+              draggable
+              onDragStart={() => setDraggedKey(it.key)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => handleDropItem(it.key)}
+              onDragEnd={() => setDraggedKey(null)}
+              title={!collapsed ? "Arraste para reordenar" : undefined}
+              style={draggedKey === it.key ? { opacity: 0.5 } : undefined}
+            >
+              {it.node}
+            </div>
+          ))}
+          {mainOrder && !collapsed && (
+            <button
+              type="button"
+              onClick={() => {
+                setMainOrder(null);
+                try {
+                  localStorage.removeItem(orderStorageKey);
+                } catch {
+                  /* ignore */
+                }
+              }}
+              style={{
+                background: "none",
+                border: "none",
+                color: "inherit",
+                opacity: 0.55,
+                fontSize: 10.5,
+                cursor: "pointer",
+                textAlign: "left",
+                padding: "2px 16px 4px",
+              }}
+            >
+              Restaurar ordem do menu
+            </button>
           )}
 
           <ListItemGroup
@@ -732,7 +846,8 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0 }) =>
 
           <ListItemLink to="/settings" primary={translateUi("Configurações")} icon={<AppIcon icon={Settings} />} collapsed={collapsed} />
         </>
-      )}
+        );
+      })()}
     </div>
   );
 };

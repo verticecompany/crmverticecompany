@@ -234,6 +234,7 @@ function slugFromFileName(name) {
   );
 }
 
+const TAB_QUICK = "rapido";
 const TAB_INTEGRATION = "integracao";
 const TAB_RULES = "regras";
 const TAB_SCRIPT = "roteiro";
@@ -1902,6 +1903,7 @@ export default function AgentEditorPage() {
   }
 
   const viewModes = [
+    { value: TAB_QUICK, label: "Modo Rápido", icon: <FlashOnOutlined /> },
     { value: TAB_INTEGRATION, label: "Integração", icon: <Plug size={16} strokeWidth={1.75} /> },
     { value: TAB_RULES, label: "Regras Gerais", icon: <DescriptionOutlined /> },
     { value: TAB_SCRIPT, label: "Roteiro", icon: <AccountTreeOutlined /> },
@@ -1991,6 +1993,84 @@ export default function AgentEditorPage() {
             )}
           >
           <Box minWidth={0}>
+            {tab === TAB_QUICK && (
+              <Box display="flex" flexDirection="column" style={{ gap: 16 }}>
+                <Paper elevation={0} style={{ padding: 16, borderRadius: 12, border: "1px solid rgba(148,163,184,0.22)" }}>
+                  <Typography variant="subtitle1" style={{ fontWeight: 700, marginBottom: 12 }}>
+                    Criação Rápida de Agente (Essencial)
+                  </Typography>
+                  <Box display="flex" flexWrap="wrap" style={{ gap: 12, marginBottom: 12 }}>
+                    <TextField
+                      label="Nome do agente"
+                      variant="outlined"
+                      size="small"
+                      style={{ flex: "1 1 240px" }}
+                      value={v2.agent.name || ""}
+                      onChange={(e) => updateAgent({ name: e.target.value })}
+                    />
+                    <TextField
+                      select
+                      label="Especialidade do agente"
+                      variant="outlined"
+                      size="small"
+                      style={{ minWidth: 200 }}
+                      value={v2.brain?.agentMode || "chat"}
+                      onChange={(e) => updateBrain({ agentMode: e.target.value })}
+                    >
+                      <MenuItem value="chat">Atendimento / Chat</MenuItem>
+                      <MenuItem value="image">Geração / Visão de Imagem</MenuItem>
+                      <MenuItem value="multimodal">Multimodal (Texto + Imagem)</MenuItem>
+                    </TextField>
+                  </Box>
+                  <TextField
+                    label="Instruções / Prompt principal do agente"
+                    variant="outlined"
+                    multiline
+                    minRows={4}
+                    fullWidth
+                    placeholder="Ex.: Você é o assistente da empresa X. Seja cordial, responda dúvidas e transfira para vendas quando pedir orçamento."
+                    value={v2.generalRules || ""}
+                    onChange={(e) => updateV2({ generalRules: e.target.value })}
+                  />
+                </Paper>
+                <AgentIntegrationSection
+                  model={v2.integration.model}
+                  responderGrupo={Boolean(v2.integration.responderGrupo)}
+                  onModelChange={updateModelWithProviderGuard}
+                  onResponderGrupoChange={(checked) => updateIntegration({ responderGrupo: checked })}
+                  provider="auto"
+                  queueId={v2.integration.queueId}
+                  queues={queues}
+                  onQueueChange={(id) => updateIntegration({ queueId: id })}
+                />
+                <Paper elevation={0} style={{ padding: 16, borderRadius: 12, border: "1px solid rgba(148,163,184,0.22)" }}>
+                  <Typography variant="subtitle2" style={{ fontWeight: 700, marginBottom: 10 }}>
+                    Conexões Avançadas (LLM Local / OpenRouter e MCP Externo)
+                  </Typography>
+                  <Box display="flex" flexWrap="wrap" style={{ gap: 12 }}>
+                    <TextField
+                      label="Base URL OpenAI-compatível (opcional: Ollama, LM Studio, OpenRouter)"
+                      variant="outlined"
+                      size="small"
+                      style={{ flex: "1 1 280px" }}
+                      placeholder="http://localhost:11434/v1"
+                      value={v2.brain?.customLlmBaseUrl || ""}
+                      onChange={(e) => updateBrain({ customLlmBaseUrl: e.target.value })}
+                    />
+                    <TextField
+                      label="URL Servidor MCP / Webhook externo (opcional)"
+                      variant="outlined"
+                      size="small"
+                      style={{ flex: "1 1 280px" }}
+                      placeholder="https://seu-servidor-mcp.com/mcp"
+                      value={v2.brain?.externalMcpWebhookUrl || ""}
+                      onChange={(e) => updateBrain({ externalMcpWebhookUrl: e.target.value })}
+                    />
+                  </Box>
+                </Paper>
+              </Box>
+            )}
+
             {tab === TAB_INTEGRATION && (
               <AgentIntegrationSection
                 model={v2.integration.model}

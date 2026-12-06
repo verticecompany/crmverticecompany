@@ -866,9 +866,23 @@ const LoggedInLayout = ({ children, themeToggle, hideMenu = false }) => {
   const [anchorEl, setAnchorEl] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const { handleLogout, loading, user, socket } = useContext(AuthContext);
-  const [drawerOpen, setDrawerOpen] = useState(
-    () => user?.defaultMenu !== "closed" && window.innerWidth >= 960
-  );
+  const [sidebarPinned, setSidebarPinned] = useState(() => {
+    try {
+      return localStorage.getItem("vb_sidebar_pinned") === "true";
+    } catch {
+      return false;
+    }
+  });
+  const [drawerOpen, setDrawerOpen] = useState(() => {
+    try {
+      if (localStorage.getItem("vb_sidebar_pinned") === "true") {
+        return localStorage.getItem("vb_sidebar_open") === "true";
+      }
+    } catch {
+      /* ignore */
+    }
+    return user?.defaultMenu !== "closed" && window.innerWidth >= 960;
+  });
   const [showOptions, setShowOptions] = useState(false);
   const [showAnnouncementsModal, setShowAnnouncementsModal] = useState(false);
   const [announcements, setAnnouncements] = useState([]);
@@ -1103,12 +1117,13 @@ const LoggedInLayout = ({ children, themeToggle, hideMenu = false }) => {
       setDrawerOpen(false);
       return;
     }
+    if (sidebarPinned) return;
     if (user?.defaultMenu === "closed") {
       setDrawerOpen(false);
     } else {
       setDrawerOpen(true);
     }
-  }, [user?.defaultMenu, isMobile]);
+  }, [user?.defaultMenu, isMobile, sidebarPinned]);
 
   useEffect(() => {
     if (!isMobile) return undefined;
@@ -1278,8 +1293,29 @@ const LoggedInLayout = ({ children, themeToggle, hideMenu = false }) => {
   }, [isMobile]);
 
   const toggleDrawer = useCallback(() => {
-    setDrawerOpen((prev) => !prev);
+    setDrawerOpen((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("vb_sidebar_open", String(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
   }, []);
+
+  const toggleSidebarPin = useCallback(() => {
+    setSidebarPinned((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("vb_sidebar_pinned", String(next));
+        localStorage.setItem("vb_sidebar_open", String(drawerOpen));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, [drawerOpen]);
 
   /**
    * Controles do menu montados nos cabeçalhos, em ordem de montagem. Só o primeiro aparece
@@ -1383,6 +1419,8 @@ const LoggedInLayout = ({ children, themeToggle, hideMenu = false }) => {
             drawerOpen,
             setDrawerOpen,
             toggleSidebar: toggleDrawer,
+            sidebarPinned,
+            toggleSidebarPin,
             sidebarToggleAvailable: showDesktopSidebar,
             registerHeaderToggle,
             activeHeaderToggleId,
@@ -1392,6 +1430,8 @@ const LoggedInLayout = ({ children, themeToggle, hideMenu = false }) => {
       isMobile,
       mobileSetDrawerOpen,
       toggleDrawer,
+      sidebarPinned,
+      toggleSidebarPin,
       showDesktopSidebar,
       registerHeaderToggle,
       activeHeaderToggleId,

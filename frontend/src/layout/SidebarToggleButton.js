@@ -2,7 +2,7 @@ import React, { useContext, useLayoutEffect, useRef } from "react";
 import clsx from "clsx";
 import { makeStyles } from "@material-ui/core/styles";
 import { ButtonBase } from "@material-ui/core";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Lock, Unlock } from "lucide-react";
 import { DrawerContext } from "../context/DrawerContext";
 import SidebarTooltip from "./SidebarTooltip";
 import { getUiTokens } from "../styles/uiTokens";
@@ -67,6 +67,8 @@ const SidebarToggleButton = ({ className, floating = false }) => {
   const {
     drawerOpen,
     toggleSidebar,
+    sidebarPinned,
+    toggleSidebarPin,
     sidebarToggleAvailable,
     registerHeaderToggle,
     activeHeaderToggleId,
@@ -87,20 +89,40 @@ const SidebarToggleButton = ({ className, floating = false }) => {
 
   const label = drawerOpen ? "Recolher menu" : "Expandir menu";
   const Icon = drawerOpen ? PanelLeftClose : PanelLeftOpen;
+  const pinLabel = sidebarPinned
+    ? "Destravar barra lateral"
+    : "Fixar/travar barra lateral no estado atual";
+  const PinIcon = sidebarPinned ? Lock : Unlock;
 
   return (
-    <SidebarTooltip title={label} placement={floating ? "right" : "bottom"}>
-      <ButtonBase
-        className={clsx(classes.button, floating && classes.floating, className)}
-        onClick={toggleSidebar}
-        aria-label={label}
-        aria-expanded={Boolean(drawerOpen)}
-        aria-controls="app-sidebar"
-        disableRipple
-      >
-        <Icon size={17} strokeWidth={1.75} aria-hidden />
-      </ButtonBase>
-    </SidebarTooltip>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+      <SidebarTooltip title={label} placement={floating ? "right" : "bottom"}>
+        <ButtonBase
+          className={clsx(classes.button, floating && classes.floating, className)}
+          onClick={toggleSidebar}
+          aria-label={label}
+          aria-expanded={Boolean(drawerOpen)}
+          aria-controls="app-sidebar"
+          disableRipple
+        >
+          <Icon size={17} strokeWidth={1.75} aria-hidden />
+        </ButtonBase>
+      </SidebarTooltip>
+      {toggleSidebarPin && (
+        <SidebarTooltip title={pinLabel} placement={floating ? "right" : "bottom"}>
+          <ButtonBase
+            className={clsx(classes.button, floating && classes.floating)}
+            onClick={toggleSidebarPin}
+            aria-label={pinLabel}
+            aria-pressed={Boolean(sidebarPinned)}
+            style={sidebarPinned ? { color: "#3b82f6" } : undefined}
+            disableRipple
+          >
+            <PinIcon size={15} strokeWidth={1.75} aria-hidden />
+          </ButtonBase>
+        </SidebarTooltip>
+      )}
+    </span>
   );
 };
 

@@ -255,7 +255,7 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
       throw new AppError("ERR_SIGNUP_REQUIRES_TRIAL_PLAN", 400);
     }
 
-    const trialDays = Number(plan.trialDays) > 0 ? Number(plan.trialDays) : 30;
+    const trialDays = Number(plan.trialDays) > 0 ? Number(plan.trialDays) : 7;
     const end = new Date();
     end.setDate(end.getDate() + trialDays);
     const date = end.toISOString().split("T")[0];

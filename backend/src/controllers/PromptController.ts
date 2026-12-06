@@ -656,3 +656,72 @@ export const uploadAttendanceFlowAttachment = async (
     kind
   });
 };
+
+export const listLlmProviders = async (
+  _req: Request,
+  res: Response
+): Promise<Response> => {
+  const { LLM_PROVIDER_REGISTRY } = await import(
+    "../providers/customLlm/openAiCompatibleRegistry"
+  );
+  return res.status(200).json({ providers: LLM_PROVIDER_REGISTRY });
+};
+
+export const generateAgentImage = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { prompt, apiKey, model, size, baseURL } = (req.body || {}) as {
+    prompt?: string;
+    apiKey?: string;
+    model?: string;
+    size?: "1024x1024" | "1024x1792" | "1792x1024";
+    baseURL?: string;
+  };
+  if (!String(prompt || "").trim()) {
+    return res.status(400).json({ error: "Informe o prompt da imagem." });
+  }
+  const resolvedKey =
+    String(apiKey || "").trim() || String(process.env.OPENAI_API_KEY || "").trim();
+  if (!resolvedKey && !baseURL) {
+    return res.status(400).json({ error: "API Key necessária para gerar imagem." });
+  }
+  const { generateImageViaOpenAiCompatible } = await import(
+    "../providers/customLlm/openAiCompatibleRegistry"
+  );
+  const result = await generateImageViaOpenAiCompatible({
+    apiKey: resolvedKey,
+    prompt: String(prompt).trim(),
+    model,
+    size,
+    baseURL
+  });
+  return res.status(200).json(result);
+};
+
+export const testExternalMcp = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { url, mode, toolName, argumentsPayload, headers } = (req.body || {}) as {
+    url?: string;
+    mode?: "mcp_jsonrpc" | "webhook";
+    toolName?: string;
+    argumentsPayload?: Record<string, any>;
+    headers?: Record<string, string>;
+  };
+  if (!String(url || "").trim()) {
+    return res.status(400).json({ error: "Informe a URL do servidor MCP/Webhook." });
+  }
+  const { callExternalMcpOrWebhook } = await import(
+    "../services/McpHttpServices/externalMcpClient"
+  );
+  const out = await callExternalMcpOrWebhook({
+    url: String(url).trim(),
+    mode,
+    toolName,
+    argumentsPayload,
+    headers
+  });
+  return res.status(200).json(out);
+};

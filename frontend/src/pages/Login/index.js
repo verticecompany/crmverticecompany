@@ -545,6 +545,16 @@ const Login = () => {
                                     </Button>
                                 </>
                             )}
+                            <div style={{ marginTop: 14, textAlign: "center" }}>
+                                <Link
+                                    component={RouterLink}
+                                    to="/teste-gratis"
+                                    className={classes.authNoticeLink}
+                                    style={{ fontSize: 13 }}
+                                >
+                                    Criar conta grátis (Trial 7 dias)
+                                </Link>
+                            </div>
                             </div>
                         </form>
                     </div>

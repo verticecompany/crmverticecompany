@@ -32,7 +32,9 @@ import {
   Search as SearchIcon,
   GetApp as ExportIcon,
   Add as AddIcon,
+  FileCopy as CopyIcon,
 } from "@material-ui/icons";
+import { copyTrialSignupLink } from "../../config/commercialContact";
 
 const UFS = [
   "", "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO",
@@ -630,6 +632,18 @@ export default function CompaniesManager() {
         </div>
 
         <div className={classes.actionsGroup}>
+          <Button
+            variant="outlined"
+            size="small"
+            className={classes.addBtn}
+            onClick={async () => {
+              const url = await copyTrialSignupLink();
+              toast.success(`Link Trial 7 dias copiado: ${url}`);
+            }}
+            startIcon={!isMobile ? <CopyIcon style={{ fontSize: 13 }} /> : undefined}
+          >
+            {isMobile ? <CopyIcon style={{ fontSize: 15 }} /> : "Copiar link Trial 7 dias"}
+          </Button>
           <IconButton className={classes.iconBtn} onClick={exportExcel}
             disabled={!records.length} title="Exportar Excel">
             <ExportIcon style={{ fontSize: 14 }} />

@@ -82,7 +82,7 @@ const TesteGratis = () => {
             Vértice Company CRM
           </Typography>
           <Typography className={classes.title} component="h1" variant="h3">
-            Experimente grátis por 12 horas
+            Experimente grátis por 7 dias
           </Typography>
           <Typography className={classes.subtitle} component="p">
             Conheça o atendimento, integrações, agentes de IA, leads, vendas e
@@ -98,8 +98,8 @@ const TesteGratis = () => {
             Começar teste grátis
           </Button>
           <Typography className={classes.note} component="p">
-            Ao finalizar o período, você poderá conhecer o código-fonte completo
-            do Vértice Company CRM.
+            Ao finalizar o período, escolha um dos planos ou fale com um
+            executivo comercial para continuar usando o Vértice Company CRM.
           </Typography>
         </Box>
       </Container>

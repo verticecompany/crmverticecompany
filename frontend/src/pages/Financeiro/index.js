@@ -14,6 +14,7 @@ import api from "../../services/api";
 import TableRowSkeleton from "../../components/TableRowSkeleton";
 import toastError from "../../errors/toastError";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import { buildCommercialContactUrl } from "../../config/commercialContact";
 
 import moment from "moment";
 
@@ -173,6 +174,19 @@ const Invoices = ({ renderAsTab }) => {
     <MainContainer>
       <MainHeader>
         <Title>Faturas ({invoices.length})</Title>
+        <Button
+          variant="contained"
+          color="primary"
+          size="small"
+          href={buildCommercialContactUrl(
+            "Olá! Gostaria de falar com um executivo comercial sobre planos e faturas do CRM."
+          )}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ textTransform: "none", fontWeight: 600 }}
+        >
+          Falar com um Executivo Comercial
+        </Button>
         {isCompanyExpired && (
           <div style={{ 
             backgroundColor: '#ffebee', 

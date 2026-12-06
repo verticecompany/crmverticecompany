@@ -21,6 +21,17 @@ import {
 import { geminiModelInfo } from "./geminiIntegrationConstants";
 
 /** Principais modelos OpenAI no editor de agentes (sem repetir famílias/versões). */
+export const AGENT_OPENROUTER_PRIMARY_MODELS = [
+  "openrouter/auto",
+  "openrouter/meta-llama/llama-3.3-70b-instruct:free",
+  "openrouter/deepseek/deepseek-r1:free"
+];
+
+export const AGENT_LOCAL_PRIMARY_MODELS = [
+  "ollama/llama3.2",
+  "ollama/qwen2.5"
+];
+
 export const AGENT_OPENAI_PRIMARY_MODELS = [
   "gpt-6.2-sol",
   "gpt-6.1-terra",
@@ -117,6 +128,12 @@ export function buildAgentModelSelectGroups({
   }
   if (showGrok) {
     pushGroup("Grok", AGENT_GROK_PRIMARY_MODELS, "grok", !grokReady);
+  }
+  if (provider === "openrouter" || provider === "auto") {
+    pushGroup("OpenRouter (Multi-LLM)", AGENT_OPENROUTER_PRIMARY_MODELS, "openrouter", false);
+  }
+  if (provider === "local_openai" || provider === "auto") {
+    pushGroup("Local / Ollama", AGENT_LOCAL_PRIMARY_MODELS, "local_openai", false);
   }
 
   if (cur && !seen.has(cur)) {

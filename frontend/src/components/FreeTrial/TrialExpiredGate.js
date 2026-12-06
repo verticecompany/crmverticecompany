@@ -10,8 +10,7 @@ import {
 import api from "../../services/api";
 import { AuthContext } from "../../context/Auth/AuthContext";
 import { isFreeTrialUser } from "../../helpers/trialIntegrationFilter";
-
-const CODIGO_FONTE_URL = process.env.REACT_APP_INSTALL_URL || "/";
+import { buildCommercialContactUrl } from "../../config/commercialContact";
 
 const useStyles = makeStyles(theme => ({
   content: {
@@ -75,19 +74,21 @@ const TrialExpiredGate = () => {
           Seu teste grátis encerrou
         </Typography>
         <Typography className={classes.body} component="p">
-          O período de 12 horas terminou. Os dados de demonstração permanecem
-          conforme a estratégia do sistema. Para continuar com o Vértice Company CRM
-          completo, conheça o código fonte.
+          O período de 7 dias terminou. Seus dados continuam salvos. Para seguir
+          usando o Vértice Company CRM, escolha um plano ou fale com um executivo
+          comercial.
         </Typography>
         <Button
           className={classes.cta}
-          href={CODIGO_FONTE_URL}
+          href={buildCommercialContactUrl(
+            "Olá! Meu teste grátis de 7 dias terminou e quero contratar um plano do CRM."
+          )}
           target="_blank"
           rel="noopener noreferrer"
           fullWidth
-          aria-label="Conhecer o Código-Fonte"
+          aria-label="Falar com um Executivo Comercial"
         >
-          Conhecer o Código-Fonte
+          Falar com um Executivo Comercial
         </Button>
       </DialogContent>
     </Dialog>

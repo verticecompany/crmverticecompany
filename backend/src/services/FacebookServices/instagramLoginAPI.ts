@@ -9,7 +9,7 @@ import {
 
 const IG_GRAPH = "https://graph.instagram.com";
 const FB_GRAPH = "https://graph.facebook.com";
-const IG_GRAPH_VERSION = "v21.0";
+const IG_GRAPH_VERSION = process.env.META_GRAPH_API_VERSION || "v22.0";
 
 export const INSTAGRAM_LOGIN_PROVIDER = "instagram_login";
 

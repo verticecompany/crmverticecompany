@@ -62,13 +62,13 @@ describe("FREE_TRIAL — conta e expiração", () => {
     expect(w.trialExpiresAt.getTime()).toBeGreaterThan(w.trialStartedAt.getTime());
   });
 
-  it("7. duração padrão é 12 horas", () => {
+  it("7. duração padrão é 7 dias (168 horas)", () => {
     delete process.env.FREE_TRIAL_HOURS;
-    expect(getFreeTrialHours()).toBe(12);
+    expect(getFreeTrialHours()).toBe(168);
     const now = new Date("2026-09-13T00:00:00.000Z");
     const w = computeTrialWindow(now);
     expect(w.trialExpiresAt.getTime() - w.trialStartedAt.getTime()).toBe(
-      12 * 60 * 60 * 1000
+      168 * 60 * 60 * 1000
     );
   });
 

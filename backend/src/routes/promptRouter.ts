@@ -64,6 +64,10 @@ promptRoutes.patch(
   PromptController.updatePromptSmartAction
 );
 
+promptRoutes.get("/prompt-llm-providers", isAuth, PromptController.listLlmProviders);
+promptRoutes.post("/prompt/generate-image", isAuth, PromptController.generateAgentImage);
+promptRoutes.post("/prompt/:promptId/external-mcp-test", isAuth, PromptController.testExternalMcp);
+
 promptRoutes.put("/prompt/:promptId", isAuth, PromptController.update);
 
 promptRoutes.delete("/prompt/:promptId", isAuth, PromptController.remove);

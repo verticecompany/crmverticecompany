@@ -152,7 +152,7 @@ const messages = {
       },
       freeTrialRegister: {
         title: "Crear cuenta",
-        subtitle: "12 horas de acceso completo al CRM. Sin tarjeta.",
+        subtitle: "7 días de acceso completo al CRM. Sin tarjeta.",
         phone: "Teléfono (WhatsApp)",
         email: "Correo electrónico",
         password: "Contraseña",

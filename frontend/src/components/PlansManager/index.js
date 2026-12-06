@@ -23,6 +23,7 @@ import {
 import { toast } from "react-toastify";
 import usePlans from "../../hooks/usePlans";
 import { i18n } from "../../translate/i18n";
+import { buildCommercialContactUrl } from "../../config/commercialContact";
 
 const useStyles = makeStyles((theme) => {
   const isDark = theme.palette.type === "dark";
@@ -444,6 +445,16 @@ export default function PlansManager() {
           </div>
         </div>
         <div className={classes.actionsGroup}>
+          <Button
+            variant="outlined"
+            color="primary"
+            className={classes.addBtn}
+            href={buildCommercialContactUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Falar com um Executivo Comercial
+          </Button>
           <Button
             variant="contained"
             color="primary"

@@ -1745,7 +1745,21 @@ export const handleOpenAiFlow = async (
     let gemini: GoogleGenerativeAI | null = null;
 
     if (isOpenAIModel) {
-      openai = new OpenAI({ apiKey: aiSettings.apiKey });
+      const { resolveOpenAiCompatibleEndpoint } = await import(
+        "../../providers/customLlm/openAiCompatibleRegistry"
+      );
+      const endpoint = resolveOpenAiCompatibleEndpoint({
+        model: aiSettings.model,
+        cerebro: (aiSettings as any).cerebro
+      });
+      if (endpoint.baseURL) {
+        aiSettings.model = endpoint.modelForApi;
+      }
+      openai = new OpenAI({
+        apiKey: aiSettings.apiKey || "local-key",
+        ...(endpoint.baseURL ? { baseURL: endpoint.baseURL } : {}),
+        ...(endpoint.defaultHeaders ? { defaultHeaders: endpoint.defaultHeaders } : {})
+      });
     } else if (isGeminiModel) {
       gemini = new GoogleGenerativeAI(aiSettings.apiKey);
     }

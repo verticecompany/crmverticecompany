@@ -100,8 +100,11 @@ export default function InstagramOAuthCallback() {
       }
 
       if (error) {
-        const msg =
+        const rawMsg =
           errorDesc || errorReason || "Login Instagram cancelado ou negado.";
+        const msg = /app not active|aplicativo inativo|not accessible right now/i.test(rawMsg)
+          ? `${rawMsg} — O App Meta está em modo Desenvolvimento: adicione sua conta do Facebook/Instagram em Funções do App (Administrador ou Testador) ou publique o App (Ao vivo) após o App Review.`
+          : rawMsg;
         notifyOpener({ ok: false, error: msg });
         setDone(true);
         setDoneError(msg);
