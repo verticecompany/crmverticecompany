@@ -9,6 +9,14 @@ const geminiIntegrationService = {
     const { data } = await api.put("/gemini/integration", payload);
     return data;
   },
+  validateKey: async (payload) => {
+    const { data } = await api.post("/gemini/validate", payload);
+    return data;
+  },
+  chat: async (payload) => {
+    const { data } = await api.post("/gemini/chat", payload);
+    return data;
+  },
   testIntegration: async (payload) => {
     const { data } = await api.post("/gemini/test", payload);
     return data;

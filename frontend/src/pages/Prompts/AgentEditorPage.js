@@ -96,6 +96,7 @@ import AgentScriptPickerModal from "./AgentScriptPickerModal";
 import AgentScriptHelpModal from "./AgentScriptHelpModal";
 import AgentActionsTab from "./AgentActionsTab";
 import AgentInventoryTab from "./components/AgentInventoryTab";
+import AgentSdrBuilderTab from "./components/AgentSdrBuilderTab";
 import { STANDARD_SCRIPT_VARIABLES, STANDARD_VARIABLE_KEYS } from "./agentScriptConstants";
 import {
   AGENT_SCRIPT_PERFECT_TEMPLATE_BODY,
@@ -235,6 +236,7 @@ function slugFromFileName(name) {
 }
 
 const TAB_QUICK = "rapido";
+const TAB_SDR = "sdr";
 const TAB_INTEGRATION = "integracao";
 const TAB_RULES = "regras";
 const TAB_SCRIPT = "roteiro";
@@ -1904,6 +1906,7 @@ export default function AgentEditorPage() {
 
   const viewModes = [
     { value: TAB_QUICK, label: "Modo Rápido", icon: <FlashOnOutlined /> },
+    { value: TAB_SDR, label: "Construtor SDR", icon: <Sparkles size={16} strokeWidth={1.75} /> },
     { value: TAB_INTEGRATION, label: "Integração", icon: <Plug size={16} strokeWidth={1.75} /> },
     { value: TAB_RULES, label: "Regras Gerais", icon: <DescriptionOutlined /> },
     { value: TAB_SCRIPT, label: "Roteiro", icon: <AccountTreeOutlined /> },
@@ -1993,6 +1996,16 @@ export default function AgentEditorPage() {
             )}
           >
           <Box minWidth={0}>
+            {tab === TAB_SDR && (
+              <AgentSdrBuilderTab
+                v2={v2}
+                promptId={promptId}
+                updateV2={updateV2}
+                updateAgent={updateAgent}
+                onSaveAgent={handleSave}
+                saving={saving}
+              />
+            )}
             {tab === TAB_QUICK && (
               <Box display="flex" flexDirection="column" style={{ gap: 16 }}>
                 <Paper elevation={0} style={{ padding: 16, borderRadius: 12, border: "1px solid rgba(148,163,184,0.22)" }}>

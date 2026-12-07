@@ -4,7 +4,9 @@ import AppError from "../../../errors/AppError";
 import {
   getGeminiIntegrationPublic,
   saveGeminiIntegration,
-  testGeminiIntegration
+  testGeminiIntegration,
+  validateGeminiIntegration,
+  chatWithGeminiIntegration
 } from "../services/GeminiIntegrationService";
 
 async function assertAdmin(req: Request) {
@@ -57,6 +59,37 @@ export const postTest = async (req: Request, res: Response): Promise<Response> =
     temperature: Number(b.temperature ?? 1),
     apiKeyOverride: b.apiKey != null ? String(b.apiKey) : undefined,
     parts: Array.isArray(b.parts) ? b.parts : undefined
+  });
+  return res.status(200).json(result);
+};
+
+export const postValidate = async (req: Request, res: Response): Promise<Response> => {
+  await assertAdmin(req);
+  const { companyId } = req.user;
+  const b = req.body || {};
+  const result = await validateGeminiIntegration({
+    companyId,
+    apiKey: b.apiKey !== undefined ? String(b.apiKey) : undefined,
+    model: b.model !== undefined ? String(b.model) : undefined
+  });
+  return res.status(200).json(result);
+};
+
+export const postChat = async (req: Request, res: Response): Promise<Response> => {
+  const { companyId } = req.user;
+  const b = req.body || {};
+  const messages = Array.isArray(b.messages) ? b.messages : [];
+  if (!messages.length) {
+    throw new AppError("Envie ao menos uma mensagem para o chat Gemini.", 400);
+  }
+  const result = await chatWithGeminiIntegration({
+    companyId,
+    model: b.model ? String(b.model) : undefined,
+    systemInstruction: b.systemInstruction ? String(b.systemInstruction) : undefined,
+    messages,
+    maxOutputTokens: b.maxOutputTokens != null ? Number(b.maxOutputTokens) : undefined,
+    temperature: b.temperature != null ? Number(b.temperature) : undefined,
+    apiKeyOverride: b.apiKey != null ? String(b.apiKey) : undefined
   });
   return res.status(200).json(result);
 };

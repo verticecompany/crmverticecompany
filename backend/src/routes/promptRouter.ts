@@ -25,6 +25,8 @@ promptRoutes.post(
 );
 
 promptRoutes.post("/prompt/composer-assist", isAuth, PromptController.composerAssist);
+promptRoutes.post("/agent/respond", isAuth, PromptController.sdrAgentRespond);
+promptRoutes.post("/api/agent/respond", isAuth, PromptController.sdrAgentRespond);
 
 promptRoutes.get("/prompt/:promptId", isAuth, PromptController.show);
 

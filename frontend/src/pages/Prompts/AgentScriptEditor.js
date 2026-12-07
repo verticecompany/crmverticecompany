@@ -71,7 +71,7 @@ const useStyles = makeStyles((theme) => {
   };
 });
 
-const TOKEN_RE = /(#[a-zA-Z][a-zA-Z0-9_-]*|\{[a-zA-Z0-9_.]+\})/g;
+const TOKEN_RE = /(#[a-zA-Z][a-zA-Z0-9_-]*|\*[a-zA-Z][a-zA-Z0-9_]*|\{[a-zA-Z0-9_.]+\})/g;
 
 const VAR_COLOR = "#0d9488";
 const MEDIA_COLOR = "#ec4899";

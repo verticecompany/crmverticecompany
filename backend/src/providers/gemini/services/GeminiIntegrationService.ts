@@ -10,7 +10,10 @@ import {
   GeminiAllowedModelId,
   GEMINI_DEFAULT_MODEL
 } from "../utils/isGeminiModel";
-import { probeGeminiApiKey } from "../utils/probeGeminiApiKey";
+import {
+  probeGeminiApiKey,
+  validateGeminiKeyDetailed
+} from "../utils/probeGeminiApiKey";
 import { geminiGenerateContent } from "../runtime/GeminiRuntime";
 import {
   parseGeminiCapabilitiesJson,
@@ -72,6 +75,17 @@ export async function getGeminiIntegrationPublic(companyId: number) {
     plain = "";
   }
   const hint = maskKeyHint(plain);
+  const capabilities = parseGeminiCapabilitiesJson(row.capabilitiesJson);
+  const validation = capabilities.lastValidation || {
+    ok: Boolean(row.enabled && hint.hasKey),
+    status: row.enabled && hint.hasKey ? ("valid" as const) : ("untested" as const),
+    message:
+      row.enabled && hint.hasKey
+        ? `Chave Validada • Modelo Ativo (${row.defaultModel || GEMINI_DEFAULT_MODEL})`
+        : "Chave ainda não validada.",
+    activeModel: row.defaultModel || GEMINI_DEFAULT_MODEL,
+    availableModels: [...GEMINI_ALLOWED_MODEL_IDS]
+  };
   return {
     enabled: row.enabled,
     defaultModel: row.defaultModel,
@@ -83,7 +97,11 @@ export async function getGeminiIntegrationPublic(companyId: number) {
     multimodalEnabled: row.multimodalEnabled,
     toolsEnabled: row.toolsEnabled,
     groundingEnabled: row.groundingEnabled,
-    capabilities: parseGeminiCapabilitiesJson(row.capabilitiesJson),
+    capabilities,
+    validation,
+    availableModels: validation.availableModels?.length
+      ? validation.availableModels
+      : [...GEMINI_ALLOWED_MODEL_IDS],
     apiKey: hint,
     allowedModels: [...GEMINI_ALLOWED_MODEL_IDS],
     health: { status: row.enabled && hint.hasKey ? "ready" : "inactive", latencyMs: null }
@@ -146,6 +164,17 @@ export async function saveGeminiIntegration(params: {
     }
     nextPlain = incomingKey;
     row.apiKeyEncrypted = encryptGeminiApiKeySecret(nextPlain);
+    const existingCaps = parseGeminiCapabilitiesJson(row.capabilitiesJson);
+    row.capabilitiesJson = serializeGeminiCapabilities({
+      ...existingCaps,
+      lastValidation: {
+        ok: true,
+        status: "valid",
+        message: `Chave Validada • Modelo Ativo (${params.defaultModel || GEMINI_DEFAULT_MODEL})`,
+        activeModel: params.defaultModel || GEMINI_DEFAULT_MODEL,
+        validatedAt: new Date().toISOString()
+      }
+    });
   }
 
   row.enabled = params.enabled && nextPlain.length > 0;
@@ -238,6 +267,86 @@ export async function testGeminiIntegration(params: {
       multimodal: false
     };
   }
+}
+
+export async function validateGeminiIntegration(params: {
+  companyId: number;
+  apiKey?: string;
+  model?: string;
+}) {
+  const row = await findOrCreateRow(params.companyId);
+  let key = params.apiKey != null ? String(params.apiKey).trim() : "";
+  if (!key && row.apiKeyEncrypted) {
+    try {
+      key = (decryptGeminiApiKeySecret(row.apiKeyEncrypted) || "").trim();
+    } catch {
+      key = "";
+    }
+  }
+
+  const validation = await validateGeminiKeyDetailed(
+    key,
+    params.model || row.defaultModel || GEMINI_DEFAULT_MODEL
+  );
+
+  const existingCaps = parseGeminiCapabilitiesJson(row.capabilitiesJson);
+  row.capabilitiesJson = serializeGeminiCapabilities({
+    ...existingCaps,
+    lastValidation: validation
+  });
+  if (validation.ok && validation.activeModel) {
+    row.defaultModel = validation.activeModel;
+    if (params.apiKey && params.apiKey.trim()) {
+      row.apiKeyEncrypted = encryptGeminiApiKeySecret(params.apiKey.trim());
+    }
+  }
+  await row.save();
+
+  const integration = await getGeminiIntegrationPublic(params.companyId);
+  return { ...validation, integration };
+}
+
+export async function chatWithGeminiIntegration(params: {
+  companyId: number;
+  model?: string;
+  systemInstruction?: string;
+  messages: Array<{ role: string; content: string }>;
+  maxOutputTokens?: number;
+  temperature?: number;
+  apiKeyOverride?: string;
+}) {
+  const row = await GeminiIntegration.findOne({ where: { companyId: params.companyId } });
+  let key = params.apiKeyOverride != null ? String(params.apiKeyOverride).trim() : "";
+  if (!key && row?.apiKeyEncrypted) {
+    try {
+      key = (decryptGeminiApiKeySecret(row.apiKeyEncrypted) || "").trim();
+    } catch {
+      key = "";
+    }
+  }
+  if (!key) {
+    throw new AppError(
+      "API Key Gemini não configurada. Valide e salve sua chave Gemini primeiro.",
+      422
+    );
+  }
+
+  const result = await geminiGenerateContent({
+    apiKey: key,
+    model: params.model || row?.defaultModel || GEMINI_DEFAULT_MODEL,
+    systemInstruction: params.systemInstruction,
+    messages: params.messages,
+    maxOutputTokens: params.maxOutputTokens ?? 2048,
+    temperature: params.temperature ?? 0.4
+  });
+
+  return {
+    ok: true,
+    text: result.text,
+    model: result.model,
+    latencyMs: result.latencyMs,
+    usage: result.usage || null
+  };
 }
 
 export async function loadGeminiApiKeyForCompany(companyId: number): Promise<string> {

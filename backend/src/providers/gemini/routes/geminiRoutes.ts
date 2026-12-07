@@ -6,6 +6,8 @@ const r = express.Router();
 
 r.get("/gemini/integration", isAuth, C.showIntegration);
 r.put("/gemini/integration", isAuth, C.updateIntegration);
+r.post("/gemini/validate", isAuth, C.postValidate);
+r.post("/gemini/chat", isAuth, C.postChat);
 r.post("/gemini/test", isAuth, C.postTest);
 r.post("/gemini/multimodal-test", isAuth, C.postMultimodalTest);
 

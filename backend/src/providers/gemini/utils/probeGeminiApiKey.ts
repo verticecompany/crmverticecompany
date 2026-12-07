@@ -1,5 +1,6 @@
 import { geminiGenerateContent } from "../runtime/GeminiRuntime";
 import { GEMINI_DEFAULT_MODEL } from "./isGeminiModel";
+import type { GeminiValidationState } from "./geminiCapabilities";
 
 export type GeminiProbeResult =
   | null
@@ -8,6 +9,194 @@ export type GeminiProbeResult =
       userMessage: string;
       raw: string;
     };
+
+export type GeminiDetailedValidation = GeminiValidationState & {
+  availableModels: string[];
+};
+
+const PREFERRED_MODEL_ORDER = [
+  "gemini-flash-latest",
+  "gemini-2.5-flash",
+  "gemini-2.5-pro",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash",
+  "gemini-1.5-flash"
+];
+
+export async function listAvailableGeminiModels(apiKey: string): Promise<string[]> {
+  const key = String(apiKey || "").trim();
+  if (!key) return [];
+  try {
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        "X-goog-api-key": key
+      }
+    });
+    if (!res.ok) return [];
+    const data: any = await res.json().catch(() => null);
+    const rawModels: any[] = Array.isArray(data?.models) ? data.models : [];
+    const filtered = rawModels
+      .filter((m) => {
+        const methods: string[] = Array.isArray(m?.supportedGenerationMethods)
+          ? m.supportedGenerationMethods
+          : [];
+        return methods.includes("generateContent");
+      })
+      .map((m) => String(m?.name || "").replace(/^models\//, "").trim())
+      .filter((name) => name.toLowerCase().startsWith("gemini"));
+
+    const unique = Array.from(new Set(filtered));
+    unique.sort((a, b) => {
+      const ia = PREFERRED_MODEL_ORDER.indexOf(a);
+      const ib = PREFERRED_MODEL_ORDER.indexOf(b);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return a.localeCompare(b);
+    });
+    return unique;
+  } catch {
+    return [];
+  }
+}
+
+export function classifyGeminiError(rawMessage: string, statusCode?: number): {
+  code: string;
+  message: string;
+} {
+  const raw = String(rawMessage || "");
+  const lower = raw.toLowerCase();
+
+  if (
+    statusCode === 400 ||
+    lower.includes("api_key_invalid") ||
+    lower.includes("api key not valid") ||
+    lower.includes("invalid api key")
+  ) {
+    return {
+      code: "API_KEY_INVALID",
+      message: "Chave de API inválida ou mal formatada. Verifique no Google AI Studio."
+    };
+  }
+  if (
+    statusCode === 403 ||
+    lower.includes("permission_denied") ||
+    lower.includes("permission denied") ||
+    lower.includes("access_denied")
+  ) {
+    return {
+      code: "PERMISSION_DENIED",
+      message:
+        "A chave não tem permissão para a Generative Language API ou há restrição de domínio/IP."
+    };
+  }
+  if (statusCode === 404 || lower.includes("not_found") || lower.includes("not found")) {
+    return {
+      code: "NOT_FOUND",
+      message:
+        "Modelo não encontrado — selecione um dos modelos disponíveis listados para esta chave."
+    };
+  }
+  if (
+    statusCode === 429 ||
+    lower.includes("resource_exhausted") ||
+    lower.includes("quota") ||
+    lower.includes("rate limit")
+  ) {
+    return {
+      code: "RESOURCE_EXHAUSTED",
+      message: "Cota/limite atingido na chave do Gemini."
+    };
+  }
+  if (statusCode === 503 || lower.includes("503") || lower.includes("unavailable")) {
+    return {
+      code: "SERVICE_UNAVAILABLE",
+      message: "Serviço do Gemini temporariamente indisponível (503). Tente novamente."
+    };
+  }
+  return {
+    code: "UNKNOWN_ERROR",
+    message: raw || "Falha ao validar chave do Google Gemini."
+  };
+}
+
+export async function validateGeminiKeyDetailed(
+  apiKey: string,
+  preferredModel?: string
+): Promise<GeminiDetailedValidation> {
+  const trimmedKey = String(apiKey || "").trim();
+  const validatedAt = new Date().toISOString();
+  if (!trimmedKey) {
+    return {
+      ok: false,
+      status: "invalid",
+      code: "API_KEY_INVALID",
+      message: "Informe uma API Key do Google Gemini antes de validar.",
+      availableModels: [],
+      validatedAt
+    };
+  }
+
+  const availableModels = await listAvailableGeminiModels(trimmedKey);
+  const candidates = Array.from(
+    new Set(
+      [
+        preferredModel,
+        ...availableModels.slice(0, 4),
+        "gemini-flash-latest",
+        "gemini-2.5-flash",
+        "gemini-2.0-flash",
+        "gemini-1.5-flash"
+      ].filter(Boolean) as string[]
+    )
+  );
+
+  let lastError: any = null;
+  for (const candidate of candidates) {
+    try {
+      await geminiGenerateContent({
+        apiKey: trimmedKey,
+        model: candidate,
+        messages: [{ role: "user", content: "ok" }],
+        maxOutputTokens: 10,
+        temperature: 0
+      });
+      return {
+        ok: true,
+        status: "valid",
+        message: `Chave Validada • Modelo Ativo (${candidate})`,
+        activeModel: candidate,
+        availableModels: availableModels.length ? availableModels : [candidate],
+        validatedAt
+      };
+    } catch (e: any) {
+      lastError = e;
+      const lower = String(e?.message || e || "").toLowerCase();
+      const shouldRetry =
+        lower.includes("not found") ||
+        lower.includes("404") ||
+        lower.includes("503") ||
+        lower.includes("unavailable") ||
+        lower.includes("overloaded");
+      if (shouldRetry) continue;
+      break;
+    }
+  }
+
+  const raw = String(lastError?.message || lastError || "");
+  const classified = classifyGeminiError(raw, lastError?.status);
+  return {
+    ok: false,
+    status: "invalid",
+    code: classified.code,
+    message: classified.message,
+    googleMessage: raw,
+    availableModels,
+    validatedAt
+  };
+}
 
 export async function probeGeminiApiKey(
   apiKey: string,

@@ -1,3 +1,14 @@
+export type GeminiValidationState = {
+  ok: boolean;
+  status: "valid" | "invalid" | "untested";
+  code?: string;
+  message: string;
+  googleMessage?: string;
+  activeModel?: string;
+  availableModels?: string[];
+  validatedAt?: string;
+};
+
 export type GeminiCapabilities = {
   functionCalling: boolean;
   grounding: boolean;
@@ -8,6 +19,7 @@ export type GeminiCapabilities = {
   fileProcessing: boolean;
   structuredOutput: boolean;
   jsonMode: boolean;
+  lastValidation?: GeminiValidationState;
 };
 
 export const DEFAULT_GEMINI_CAPABILITIES: GeminiCapabilities = {

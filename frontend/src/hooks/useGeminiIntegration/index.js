@@ -10,6 +10,14 @@ export default function useGeminiIntegration() {
     (payload) => geminiIntegrationService.saveIntegration(payload),
     []
   );
+  const validateKey = useCallback(
+    (payload) => geminiIntegrationService.validateKey(payload),
+    []
+  );
+  const chat = useCallback(
+    (payload) => geminiIntegrationService.chat(payload),
+    []
+  );
   const testIntegration = useCallback(
     (payload) => geminiIntegrationService.testIntegration(payload),
     []
@@ -23,9 +31,11 @@ export default function useGeminiIntegration() {
     () => ({
       getIntegration,
       saveIntegration,
+      validateKey,
+      chat,
       testIntegration,
       multimodalTest
     }),
-    [getIntegration, saveIntegration, testIntegration, multimodalTest]
+    [getIntegration, saveIntegration, validateKey, chat, testIntegration, multimodalTest]
   );
 }

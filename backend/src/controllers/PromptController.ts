@@ -26,6 +26,7 @@ import pdfParse from "pdf-parse";
 import mammoth from "mammoth";
 import AppError from "../errors/AppError";
 import { composerAssistTransform } from "../services/PromptServices/ComposerAssistOpenAiService";
+import { runSdrAgentRespond } from "../services/PromptServices/SdrAgentOrchestratorService";
 
 interface TokenPayload {
   id: string;
@@ -581,6 +582,32 @@ export const remove = async (
 };
 
 const FLOW_KINDS = new Set(["image", "audio", "video", "document", "file"]);
+
+export const sdrAgentRespond = async (req: Request, res: Response): Promise<Response> => {
+  const { companyId } = req.user;
+  const b = req.body || {};
+  const messages = Array.isArray(b.messages) ? b.messages : [];
+  if (!messages.length) {
+    throw new AppError("Envie ao menos uma mensagem para o agente SDR.", 400);
+  }
+  const result = await runSdrAgentRespond({
+    companyId,
+    promptId: b.promptId != null ? Number(b.promptId) : undefined,
+    simulateOnly: Boolean(b.simulateOnly),
+    model: b.model ? String(b.model) : undefined,
+    agentName: b.agentName ? String(b.agentName) : undefined,
+    representativeName: b.representativeName ? String(b.representativeName) : undefined,
+    tone: b.tone ? String(b.tone) : undefined,
+    context: b.context ? String(b.context) : undefined,
+    script: b.script ? String(b.script) : undefined,
+    schedule: b.schedule && typeof b.schedule === "object" ? b.schedule : undefined,
+    medias: Array.isArray(b.medias) ? b.medias : undefined,
+    webhookUrl: b.webhookUrl ? String(b.webhookUrl) : undefined,
+    autoMovePipeline: b.autoMovePipeline !== false,
+    messages
+  });
+  return res.status(200).json(result);
+};
 
 export const composerAssist = async (req: Request, res: Response): Promise<Response> => {
   const { companyId } = req.user;
