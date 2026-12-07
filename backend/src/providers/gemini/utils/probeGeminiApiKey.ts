@@ -19,11 +19,13 @@ export async function probeGeminiApiKey(
         model,
         GEMINI_DEFAULT_MODEL,
         "gemini-3.8-flash",
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.0-flash",
         "gemini-3.5-flash-lite",
         "gemini-3.6-flash",
         "gemini-4-hydrogen",
         "gemini-3-flash-preview",
-        "gemini-2.5-flash",
         "gemini-flash-latest"
       ].filter(Boolean)
     )
@@ -43,7 +45,18 @@ export async function probeGeminiApiKey(
     } catch (e: any) {
       lastError = e;
       const lower = String(e?.message || e || "").toLowerCase();
-      if (lower.includes("not found") || lower.includes("404")) {
+      const isRetryableModelError =
+        lower.includes("not found") ||
+        lower.includes("404") ||
+        lower.includes("is not supported") ||
+        lower.includes("503") ||
+        lower.includes("502") ||
+        lower.includes("500") ||
+        lower.includes("service unavailable") ||
+        lower.includes("unavailable") ||
+        lower.includes("overloaded") ||
+        lower.includes("high demand");
+      if (isRetryableModelError) {
         continue;
       }
       break;
@@ -52,6 +65,19 @@ export async function probeGeminiApiKey(
 
   const raw = String(lastError?.message || lastError || "");
   const lower = raw.toLowerCase();
+  if (
+    lower.includes("403") ||
+    lower.includes("permission_denied") ||
+    lower.includes("permission denied") ||
+    lower.includes("access_denied")
+  ) {
+    return {
+      kind: "invalid_key",
+      userMessage:
+        "Permissão negada na API Gemini (403). Habilite a 'Generative Language API' (generativelanguage.googleapis.com) no Google Cloud ou gere uma nova chave sem restrições no Google AI Studio.",
+      raw
+    };
+  }
   if (lower.includes("api key") || lower.includes("api_key") || lower.includes("401")) {
     return {
       kind: "invalid_key",
@@ -70,6 +96,18 @@ export async function probeGeminiApiKey(
     return {
       kind: "model",
       userMessage: "Modelo Gemini não disponível para esta chave.",
+      raw
+    };
+  }
+  if (
+    lower.includes("503") ||
+    lower.includes("service unavailable") ||
+    lower.includes("unavailable") ||
+    lower.includes("overloaded")
+  ) {
+    return {
+      kind: "network",
+      userMessage: "API Gemini temporariamente indisponível (503). Tente novamente em instantes.",
       raw
     };
   }
