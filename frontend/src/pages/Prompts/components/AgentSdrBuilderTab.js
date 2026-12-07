@@ -21,7 +21,7 @@ import {
   PlayArrow,
   Refresh,
   Send,
-  AutoAwesome,
+  Stars,
   ChevronRight,
   ChevronLeft,
   Add
@@ -478,7 +478,7 @@ REGRAS DE FORMATAÇÃO QUANDO GERAR ROTEIRO:
             size="small"
             variant="outlined"
             onClick={handleLoadBeeCrediTemplate}
-            startIcon={<AutoAwesome fontSize="small" />}
+            startIcon={<Stars fontSize="small" />}
             style={{
               color: "#38bdf8",
               borderColor: "rgba(56,189,248,0.45)",
