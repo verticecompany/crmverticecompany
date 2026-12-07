@@ -24,8 +24,6 @@ import {
     subscribeGoogleLoginCallback,
 } from "../../utils/googleLoginOAuth";
 
-const LOGIN_BG_URL = `${process.env.PUBLIC_URL || ""}/login-bg-space.png`;
-
 const useStyles = makeStyles(() => ({
     root: {
         position: "relative",
@@ -35,47 +33,14 @@ const useStyles = makeStyles(() => ({
         alignItems: "center",
         justifyContent: "center",
         overflow: "hidden",
-        backgroundColor: "#010a1f",
-    },
-    bgLayer: {
-        position: "absolute",
-        inset: 0,
-        overflow: "hidden",
-        pointerEvents: "none",
-        backgroundColor: "#010a1f",
-    },
-    bgFallback: {
-        position: "absolute",
-        inset: 0,
-        background: "linear-gradient(180deg, #010a1f 0%, #061a3d 42%, #0a2a5c 100%)",
-    },
-    bgImage: {
-        position: "absolute",
-        inset: 0,
-        width: "100%",
-        height: "100%",
-        objectFit: "cover",
-        objectPosition: "center bottom",
-        opacity: 0.58,
-        imageRendering: "auto",
-        transform: "translateZ(0)",
-        backfaceVisibility: "hidden",
-        filter: "brightness(0.78) saturate(1.15) hue-rotate(8deg)",
-    },
-    bgOverlay: {
-        position: "absolute",
-        inset: 0,
-        background: [
-            "radial-gradient(ellipse 85% 65% at 50% 35%, rgba(11, 42, 126, 0.28) 0%, rgba(1, 10, 31, 0.72) 100%)",
-            "linear-gradient(180deg, rgba(1, 10, 31, 0.35) 0%, rgba(6, 26, 61, 0.22) 48%, rgba(1, 10, 31, 0.55) 100%)",
-        ].join(", "),
-        pointerEvents: "none",
+        backgroundColor: "#F3F4F5",
+        fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
     },
     centerWrap: {
         position: "relative",
         zIndex: 2,
         width: "100%",
-        maxWidth: 440,
+        maxWidth: 420,
         padding: "24px 20px",
         display: "flex",
         flexDirection: "column",
@@ -84,40 +49,34 @@ const useStyles = makeStyles(() => ({
     paper: {
         width: "100%",
         padding: "34px 32px 30px",
-        borderRadius: 24,
-        background: "rgba(22, 22, 24, 0.68)",
-        backdropFilter: "blur(40px) saturate(1.2)",
-        WebkitBackdropFilter: "blur(40px) saturate(1.2)",
-        border: "1px solid rgba(255, 255, 255, 0.06)",
-        boxShadow: [
-            "0 0 0 0.5px rgba(255, 255, 255, 0.05) inset",
-            "0 32px 64px rgba(0, 0, 0, 0.38)",
-        ].join(", "),
-        animation: "$fadeUp 0.6s ease-out",
+        borderRadius: 14,
+        background: "#ffffff",
+        border: "1px solid #E6E8EA",
+        boxShadow: "none",
+        animation: "$fadeUp 0.5s ease-out",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif',
+        fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
     },
     heroLogo: {
-        width: 160,
+        width: 150,
         height: "auto",
         marginBottom: 4,
-        opacity: 0.96,
     },
     welcome: {
-        fontFamily: '"Plus Jakarta Sans", "Inter", sans-serif',
+        fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
         fontSize: 22,
         fontWeight: 600,
-        letterSpacing: "-0.02em",
+        letterSpacing: "-0.01em",
         marginTop: 0,
         marginBottom: 20,
         textAlign: "center",
         lineHeight: 1.2,
-        color: "#ffffff",
+        color: "#0B0B0A",
     },
     "@keyframes fadeUp": {
-        from: { opacity: 0, transform: "translateY(18px)" },
+        from: { opacity: 0, transform: "translateY(12px)" },
         to: { opacity: 1, transform: "translateY(0)" },
     },
     form: {
@@ -130,27 +89,27 @@ const useStyles = makeStyles(() => ({
     authNotice: {
         marginBottom: 14,
         padding: "12px 14px",
-        borderRadius: 14,
-        background: "rgba(239, 68, 68, 0.1)",
-        border: "1px solid rgba(248, 113, 113, 0.2)",
+        borderRadius: 10,
+        background: "#FCE3E6",
+        border: "1px solid rgba(196, 40, 60, 0.25)",
         textAlign: "left",
         width: "100%",
     },
     authNoticeTitle: {
-        color: "#fecaca",
+        color: "#C4283C",
         fontSize: 13,
         fontWeight: 600,
         lineHeight: 1.45,
         marginBottom: 4,
     },
     authNoticeEmail: {
-        color: "#fca5a5",
+        color: "#C4283C",
         fontSize: 12,
         marginBottom: 8,
         wordBreak: "break-word",
     },
     authNoticeLink: {
-        color: "#ffffff",
+        color: "#0B0B0A",
         fontSize: 12,
         fontWeight: 600,
         textDecoration: "none",
@@ -162,59 +121,59 @@ const useStyles = makeStyles(() => ({
         marginTop: 10,
         marginBottom: 2,
         "& .MuiOutlinedInput-root": {
-            borderRadius: 12,
-            backgroundColor: "rgba(255, 255, 255, 0.07)",
+            borderRadius: 10,
+            backgroundColor: "#F3F4F5",
             minHeight: 50,
-            transition: "background-color 0.25s ease",
+            transition: "background-color 0.2s ease",
             "& fieldset": {
-                border: "none",
+                border: "1px solid #E6E8EA",
             },
             "&:hover": {
-                backgroundColor: "rgba(255, 255, 255, 0.09)",
+                backgroundColor: "#F1F2F3",
             },
             "&.Mui-focused": {
-                backgroundColor: "rgba(255, 255, 255, 0.11)",
+                backgroundColor: "#ffffff",
                 boxShadow: "none",
             },
             "&.Mui-focused fieldset": {
-                border: "none",
+                border: "1px solid #0B0B0A",
             },
         },
         "& .MuiOutlinedInput-notchedOutline": {
-            border: "none",
+            border: "1px solid #E6E8EA",
         },
         "& .MuiOutlinedInput-input": {
-            color: "#ffffff",
+            color: "#0B0B0A",
             fontSize: 16,
             fontWeight: 400,
             letterSpacing: "-0.01em",
-            caretColor: "#ffffff",
+            caretColor: "#0B0B0A",
             padding: "14px 16px",
         },
         "& input:-webkit-autofill": {
-            WebkitBoxShadow: "0 0 0 1000px rgba(44, 44, 46, 0.95) inset",
-            WebkitTextFillColor: "#ffffff",
-            caretColor: "#ffffff",
+            WebkitBoxShadow: "0 0 0 1000px #F3F4F5 inset",
+            WebkitTextFillColor: "#0B0B0A",
+            caretColor: "#0B0B0A",
             transition: "background-color 9999s ease-out 0s",
         },
         "& .MuiInputLabel-root": {
-            color: "#ffffff",
+            color: "#585755",
             fontSize: 16,
             fontWeight: 400,
             letterSpacing: "-0.01em",
             "&.Mui-focused": {
-                color: "#ffffff",
+                color: "#0B0B0A",
             },
             "&.MuiInputLabel-shrink": {
-                color: "#ffffff",
+                color: "#585755",
             },
         },
         "& .MuiFormHelperText-root": {
-            color: "rgba(255, 255, 255, 0.45)",
+            color: "#8A8D91",
         },
     },
     registerLink: {
-        color: "rgba(255, 255, 255, 0.55)",
+        color: "#585755",
         textDecoration: "none",
         fontSize: 12,
         fontWeight: 400,
@@ -223,26 +182,26 @@ const useStyles = makeStyles(() => ({
         marginTop: 6,
         transition: "color 0.2s ease",
         "&:hover": {
-            color: "rgba(255, 255, 255, 0.88)",
+            color: "#0B0B0A",
             textDecoration: "none",
         },
     },
     submit: {
         marginTop: 20,
         marginBottom: 4,
-        background: "rgba(255, 255, 255, 0.92)",
-        color: "#09090b !important",
-        borderRadius: 12,
+        background: "#0B0B0A",
+        color: "#ffffff !important",
+        borderRadius: 10,
         padding: "11px 0",
         fontSize: 15,
         fontWeight: 500,
         letterSpacing: "-0.01em",
         textTransform: "none",
-        boxShadow: "0 1px 2px rgba(0, 0, 0, 0.12)",
-        transition: "background 0.2s ease, transform 0.15s ease",
+        boxShadow: "none",
+        transition: "filter 0.2s ease, transform 0.15s ease",
         "&:hover": {
-            background: "#ffffff",
-            color: "#09090b !important",
+            filter: "brightness(1.15)",
+            boxShadow: "none",
         },
         "&:active": {
             transform: "scale(0.985)",
@@ -260,10 +219,10 @@ const useStyles = makeStyles(() => ({
     dividerLine: {
         flex: 1,
         height: 1,
-        background: "rgba(255, 255, 255, 0.08)",
+        background: "#E6E8EA",
     },
     dividerText: {
-        color: "rgba(255, 255, 255, 0.38)",
+        color: "#8A8D91",
         fontSize: 11,
         fontWeight: 500,
         letterSpacing: "0.08em",
@@ -271,18 +230,19 @@ const useStyles = makeStyles(() => ({
     },
     googleButton: {
         padding: "11px 16px",
-        borderRadius: 12,
+        borderRadius: 10,
         fontSize: 15,
         fontWeight: 500,
         letterSpacing: "-0.01em",
         textTransform: "none",
-        background: "rgba(255, 255, 255, 0.07)",
-        color: "rgba(255, 255, 255, 0.92)",
-        border: "none",
+        background: "#ffffff",
+        color: "#0B0B0A",
+        border: "1px solid #E6E8EA",
         boxShadow: "none",
-        transition: "background 0.25s ease",
+        transition: "background 0.2s ease",
         "&:hover": {
-            background: "rgba(255, 255, 255, 0.11)",
+            background: "#F1F2F3",
+            boxShadow: "none",
         },
         "&:focus": {
             outline: "none",
@@ -311,7 +271,7 @@ const Login = () => {
     const classes = useStyles();
     const theme = useTheme();
     const logoVB =
-        (typeof theme.calculatedLogoDark === "function" && theme.calculatedLogoDark()) || OFFICIAL_LOGO;
+        (typeof theme.calculatedLogoLight === "function" && theme.calculatedLogoLight()) || OFFICIAL_LOGO;
     const [user, setUser] = useState({ email: "", password: "" });
     const [showPassword, setShowPassword] = useState(false);
     const { getPublicSetting } = useSettings();
@@ -421,20 +381,7 @@ const Login = () => {
             </Helmet>
 
             <div className={classes.root}>
-                <div className={classes.bgLayer} aria-hidden="true">
-                    <div className={classes.bgFallback} />
-                    <img
-                        src={LOGIN_BG_URL}
-                        alt=""
-                        className={classes.bgImage}
-                        draggable={false}
-                        decoding="async"
-                        loading="eager"
-                    />
-                    <div className={classes.bgOverlay} />
-                </div>
-
-                <MinimalLanguageSelector enabledLanguages={enabledLanguages} variant="dark" />
+                <MinimalLanguageSelector enabledLanguages={enabledLanguages} variant="light" />
 
                 <div className={classes.centerWrap}>
                     <CssBaseline />
@@ -506,7 +453,7 @@ const Login = () => {
                                                 onClick={() => setShowPassword((value) => !value)}
                                                 edge="end"
                                                 size="small"
-                                                style={{ color: "rgba(255, 255, 255, 0.72)" }}
+                                                style={{ color: "#585755" }}
                                             >
                                                 {showPassword ? <VisibilityOff /> : <Visibility />}
                                             </IconButton>

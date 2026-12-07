@@ -1482,6 +1482,7 @@ const LoggedInLayout = ({ children, themeToggle, hideMenu = false }) => {
               drawerClose={drawerClose}
               section="main"
               ticketsCount={unreadTicketsCount}
+              onOpenBrainAi={handleOpenBrainAi}
             />
           </List>
           <DesktopSidebarFooter

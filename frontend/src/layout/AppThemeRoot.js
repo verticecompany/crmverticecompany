@@ -72,28 +72,45 @@ const isValidHex = (color) => {
   return /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3}|[A-Fa-f0-9]{8})$/.test(color);
 };
 
-/** Fundos neutros (sem tom marrom); primária continua vinda do whitelabel */
-const LIGHT_BG_DEFAULT = "#f5f5f5";
+/** Fundos neutros — identidade "Cemdash": cartões brancos, borda fina, botão tinta sólida. */
+const LIGHT_BG_DEFAULT = "#F3F4F5";
 const LIGHT_BG_PAPER = "#ffffff";
-/** Modo escuro: cinzas (shell do CRM). */
-const DARK_BG_DEFAULT = "#2d2d2d";
-const DARK_BG_PAPER = "#3a3a3a";
-const DARK_BG_ELEVATED = "#454545";
+/** Seção alternada / fill (claro) */
+const LIGHT_BG_ALT = "#F3F4F5";
+/** Modo escuro: quase-preto, cartões levemente mais claros. */
+const DARK_BG_DEFAULT = "#0B0B0A";
+const DARK_BG_PAPER = "#141413";
+const DARK_BG_ELEVATED = "#1E1E1D";
 /** Cards de KPI / quadros no escuro */
-const DARK_DASHBOARD_CARD = "#48484b";
-/** Topbar padrão modo escuro: azul escuro forte e nítido */
-const DARK_TOPBAR_DEFAULT = "#1e3a8a";
+const DARK_DASHBOARD_CARD = "#141413";
+/** Topbar padrão modo escuro: quase-branco (accent escuro) */
+const DARK_TOPBAR_DEFAULT = "#F3F4F5";
 /** Painel do menu lateral desktop quando a empresa não definiu cor própria. */
-const SIDEBAR_PANEL_LIGHT = "#1f3d7a";
-const SIDEBAR_PANEL_DARK = "#1a3366";
+const SIDEBAR_PANEL_LIGHT = "#ffffff";
+const SIDEBAR_PANEL_DARK = "#141413";
+/** Tokens de tinta/linhas/estado — mesmos nomes do modelo (dash.css) */
+const INK_LIGHT = "#0B0B0A";
+const INK_DARK = "#F3F4F5";
+const LINE_LIGHT = "#E6E8EA";
+const LINE_DARK = "#2A2A29";
+const MUTED_LIGHT = "#585755";
+const MUTED_DARK = "#A9ABAE";
+const SEL_LIGHT = "#F1F2F3";
+const SEL_DARK = "#242423";
+const OK_LIGHT = "#1E8A47", OK_SOFT_LIGHT = "#DDF5E5";
+const OK_DARK = "#6FD393", OK_SOFT_DARK = "#173424";
+const BAD_LIGHT = "#C4283C", BAD_SOFT_LIGHT = "#FCE3E6";
+const BAD_DARK = "#FF8A98", BAD_SOFT_DARK = "#3A1A1F";
+const WAIT_LIGHT = "#9A5B00", WAIT_SOFT_LIGHT = "#FFF0D6";
+const WAIT_DARK = "#F2B35A", WAIT_SOFT_DARK = "#38280F";
 
 const AppThemeRoot = ({ children }) => {
   const { user, isAuth } = useContext(AuthContext);
   const [locale, setLocale] = useState();
-  
+
   const getSafeColor = (color) => {
     if (color && isValidHex(color)) return color;
-    return "#3B82F6";
+    return INK_LIGHT;
   };
 
   const appColorLocalStorage = getSafeColor(
@@ -359,7 +376,15 @@ const AppThemeRoot = ({ children }) => {
               contrastText: "#ffffff",
             },
             error: {
-              main: mode === "light" ? "#c45c5c" : "#e08a8a",
+              main: mode === "light" ? BAD_LIGHT : BAD_DARK,
+              contrastText: "#ffffff",
+            },
+            success: {
+              main: mode === "light" ? OK_LIGHT : OK_DARK,
+              contrastText: "#ffffff",
+            },
+            warning: {
+              main: mode === "light" ? WAIT_LIGHT : WAIT_DARK,
               contrastText: "#ffffff",
             },
             textPrimary:
@@ -423,6 +448,19 @@ const AppThemeRoot = ({ children }) => {
             /** Listagens em tela cheia: no escuro = cinza shell (#1e1e1e), não paper preto */
             listScrollArea:
               mode === "light" ? LIGHT_BG_PAPER : DARK_BG_DEFAULT,
+            /** Pílulas de status (Kanban, listas, selos) — tons pastel do modelo Cemdash. */
+            statusOk: mode === "light" ? OK_LIGHT : OK_DARK,
+            statusOkSoft: mode === "light" ? OK_SOFT_LIGHT : OK_SOFT_DARK,
+            statusBad: mode === "light" ? BAD_LIGHT : BAD_DARK,
+            statusBadSoft: mode === "light" ? BAD_SOFT_LIGHT : BAD_SOFT_DARK,
+            statusWait: mode === "light" ? WAIT_LIGHT : WAIT_DARK,
+            statusWaitSoft: mode === "light" ? WAIT_SOFT_LIGHT : WAIT_SOFT_DARK,
+            /** Fundo neutro para item selecionado no menu/listas (--sel do modelo). */
+            selectedNeutralBg: mode === "light" ? SEL_LIGHT : SEL_DARK,
+            /** Linha fina padrão de cartões/tabelas (--line do modelo). */
+            hairline: mode === "light" ? LINE_LIGHT : LINE_DARK,
+            /** Texto apagado (--muted do modelo). */
+            mutedText: mode === "light" ? MUTED_LIGHT : MUTED_DARK,
           },
 
           typography: {
@@ -496,7 +534,7 @@ const AppThemeRoot = ({ children }) => {
           },
 
           shape: {
-            borderRadius: 8,
+            borderRadius: 10,
           },
           overrides: {
             MuiCssBaseline: {
@@ -584,7 +622,7 @@ const AppThemeRoot = ({ children }) => {
             // Botões usando cor do tema
             MuiButton: {
               root: {
-                borderRadius: 6,
+                borderRadius: 10,
                 textTransform: "none",
                 fontWeight: 500,
                 fontSize: "0.8125rem",
@@ -647,22 +685,22 @@ const AppThemeRoot = ({ children }) => {
                 width: "100%",
               },
               rounded: {
-                borderRadius: 10,
+                borderRadius: 14,
               },
               elevation1: {
-                boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04)",
+                boxShadow: "none",
               },
               elevation2: {
-                boxShadow: "0 1px 3px rgba(15, 23, 42, 0.06)",
+                boxShadow: "none",
               },
               elevation3: {
-                boxShadow: "0 2px 8px rgba(15, 23, 42, 0.08)",
+                boxShadow: "none",
               },
             },
             MuiCard: {
               root: {
-                borderRadius: 10,
-                boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04)",
+                borderRadius: 14,
+                boxShadow: "none",
                 border: `1px solid ${ui.border}`,
               },
             },
@@ -858,7 +896,7 @@ const AppThemeRoot = ({ children }) => {
             },
             MuiDialog: {
               paper: {
-                borderRadius: 10,
+                borderRadius: 14,
                 boxShadow:
                   mode === "light"
                     ? "0 8px 30px rgba(15, 23, 42, 0.1)"
@@ -1004,7 +1042,7 @@ const AppThemeRoot = ({ children }) => {
             },
             MuiTableContainer: {
               root: {
-                borderRadius: 12,
+                borderRadius: 14,
                 border: `1px solid ${ui.border}`,
               },
             },

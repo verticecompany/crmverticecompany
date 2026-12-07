@@ -12,20 +12,17 @@ import {
   Building2,
   Package,
   CheckSquare,
-  FolderKanban,
   Home,
   LayoutDashboard,
   Bot,
   Sparkles,
   Settings,
-  Rocket,
   Webhook,
   Code,
   HelpCircle,
   ShieldCheck,
   Wallet,
 } from "lucide-react";
-import { VERTICE_STATION_EXTERNAL_URL } from "../../constants/verticeStationAccess";
 
 export const MOBILE_NAV_ROUTES = {
   tickets: "/tickets",
@@ -121,10 +118,11 @@ export function buildMoreSections(perms, t) {
     },
     {
       key: "work",
-      title: t("Projetos e atividades"),
+      title: t("Atividades"),
       items: [
         { to: "/activities", label: t("Atividades"), icon: CheckSquare },
-        { to: "/projects", label: t("Projetos"), icon: FolderKanban },
+        // Projetos e Atividades são a mesma coisa (decisão de 06/12/2026):
+        // item escondido do menu mobile; /projects redireciona para Atividades.
         perms.showSchedules && { to: "/schedules", label: t("Agenda"), icon: CalendarDays },
       ],
     },
@@ -169,11 +167,8 @@ export function buildMoreSections(perms, t) {
           label: t("Financeiro"),
           icon: Wallet,
         },
-        perms.isVerticeStationAccess && {
-          href: VERTICE_STATION_EXTERNAL_URL,
-          label: t("Estação Vértice"),
-          icon: Rocket,
-        },
+        // Estação Vértice: removida do menu mobile em 06/12/2026 — segue em
+        // programa separado; nenhum dado foi apagado.
       ],
     },
   ];

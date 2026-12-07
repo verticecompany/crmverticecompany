@@ -77,7 +77,7 @@ import FlowDefault from "../pages/FlowDefault";
 import CampaignsPhrase from "../pages/CampaignsPhrase";
 import Activities from "../pages/Activities/";
 import AiBrain from "../pages/AiBrain";
-import Projects from "../pages/Projects/";
+// import Projects from "../pages/Projects/"; // Não apagado: /projects agora redireciona para Atividades (ver rota abaixo).
 import LeadsSales from "../pages/LeadsSales/";
 import Inventory from "../pages/Inventory/";
 import FilesPage from "../pages/FilesPage/";
@@ -377,7 +377,11 @@ const RoutesContent = () => {
                 <Route exact path="/activities" component={Activities} isPrivate title="Atividades" />
                 <Route exact path="/whatsapp-dashboard" component={WhatsappDashboard} isPrivate title="Dashboard WhatsApp" />
                 <Route exact path="/leads-convertidos" component={LeadsConvertidos} isPrivate title="Leads Convertidos" />
-                <Route exact path="/projects" component={Projects} isPrivate title="Projetos" />
+                {/* Projetos e Atividades são a mesma coisa (decisão de 06/12/2026):
+                    /projects passa a levar para Atividades. Nenhum dado de
+                    Projetos foi apagado — a página e a rota antigas continuam
+                    no código, só deixaram de ser o destino padrão. */}
+                <Route exact path="/projects" render={() => <Redirect to="/activities" />} />
                 <Route exact path="/leads-sales" component={LeadsSales} isPrivate title="Leads e Vendas" />
                 <Route exact path="/inventory" component={Inventory} isPrivate title="Inventários" />
                 <Route exact path="/arquivos" component={FilesPage} isPrivate title="Arquivos" />

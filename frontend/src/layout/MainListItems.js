@@ -6,6 +6,7 @@ import { makeStyles } from "@material-ui/core/styles";
 import useHelps from "../hooks/useHelps";
 import ListItem from "@material-ui/core/ListItem";
 import Collapse from "@material-ui/core/Collapse";
+import ButtonBase from "@material-ui/core/ButtonBase";
 
 import AppIcon from "../components/ui/AppIcon";
 import {
@@ -28,21 +29,18 @@ import {
   Mail,
   Workflow,
   Settings,
-  Rocket,
   Bot,
   Plug,
   Webhook,
   ChevronRight,
+  Plus,
+  Sparkles,
 } from "lucide-react";
 
 import { WhatsAppsContext } from "../context/WhatsApp/WhatsAppsContext";
 import { AuthContext } from "../context/Auth/AuthContext";
 import { isFreeTrialUser } from "../helpers/trialIntegrationFilter";
 import { isInternalAutomationUser } from "../hooks/useNavPermissions";
-import {
-  isVerticeStationAllowed,
-  VERTICE_STATION_EXTERNAL_URL,
-} from "../constants/verticeStationAccess";
 import { useActiveMenu } from "../context/ActiveMenuContext";
 
 import { isArray } from "lodash";
@@ -71,6 +69,7 @@ const useStyles = makeStyles((theme) => {
   return {
     sidebarList: {
       width: "100%",
+      minHeight: "100%",
       boxSizing: "border-box",
       padding: "0 0 6px",
       display: "flex",
@@ -85,7 +84,7 @@ const useStyles = makeStyles((theme) => {
       padding: `0 10px 0 ${SIDEBAR_ICON_INSET}px !important`,
       justifyContent: "flex-start",
       gap: 10,
-      borderRadius: 8,
+      borderRadius: 10,
       boxSizing: "border-box",
       overflow: "hidden",
       flexShrink: 0,
@@ -188,6 +187,42 @@ const useStyles = makeStyles((theme) => {
       boxSizing: "border-box",
       fontVariantNumeric: "tabular-nums",
       transition: `opacity ${SIDEBAR_DURATION_MS}ms ${SIDEBAR_EASING}`,
+    },
+    sideNew: {
+      height: SIDEBAR_ITEM_H,
+      width: `calc(100% - ${SIDEBAR_ITEM_INSET * 2}px)`,
+      margin: `2px ${SIDEBAR_ITEM_INSET}px 6px`,
+      padding: "0 12px",
+      justifyContent: "flex-start",
+      gap: 8,
+      borderRadius: 10,
+      overflow: "hidden",
+      backgroundColor: theme.palette.primary.main,
+      color: theme.palette.primary.contrastText,
+      fontFamily: "inherit",
+      fontWeight: 500,
+      fontSize: 13,
+      transition: "filter 0.14s ease",
+      "&:hover": { filter: "brightness(0.96)" },
+    },
+    sideBrain: {
+      height: SIDEBAR_ITEM_H,
+      width: `calc(100% - ${SIDEBAR_ITEM_INSET * 2}px)`,
+      margin: `6px ${SIDEBAR_ITEM_INSET}px 2px`,
+      marginTop: "auto",
+      padding: `0 10px 0 ${SIDEBAR_ICON_INSET}px`,
+      justifyContent: "flex-start",
+      gap: 10,
+      borderRadius: 10,
+      border: `1px solid ${t.border}`,
+      color: t.text,
+      fontFamily: "inherit",
+      fontSize: 13,
+      transition: "background-color 0.14s ease, color 0.14s ease",
+      "&:hover": {
+        backgroundColor: t.hoverBg,
+        color: t.textStrong,
+      },
     },
     countCollapsed: {
       position: "absolute",
@@ -400,7 +435,7 @@ const reducer = (state, action) => {
   }
 };
 
-const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0 }) => {
+const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOpenBrainAi }) => {
   const { ui: translateUi } = useAppTranslation();
   const classes = useStyles({ collapsed });
   const { whatsApps } = useContext(WhatsAppsContext);
@@ -650,8 +685,10 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0 }) =>
             node: <ListItemLink to="/activities" primary={translateUi("Atividades")} icon={<AppIcon icon={CheckSquare} />} collapsed={collapsed} />,
           },
           {
+            // Projetos e Atividades são a mesma coisa (decisão de 06/12/2026):
+            // item de menu escondido, /projects redireciona para Atividades.
             key: "projects",
-            visible: true,
+            visible: false,
             node: <ListItemLink to="/projects" primary={translateUi("Projetos")} icon={<AppIcon icon={FolderKanban} />} collapsed={collapsed} />,
           },
           {
@@ -706,6 +743,15 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0 }) =>
 
         return (
         <>
+          <SidebarTooltip title={collapsed ? translateUi("Nova atividade") : ""} placement="right">
+            <ButtonBase
+              className={classes.sideNew}
+              onClick={() => history.push("/activities")}
+            >
+              <span style={{ display: "inline-flex", flexShrink: 0 }}><Plus size={SIDEBAR_ICON_SIZE} strokeWidth={1.8} /></span>
+              {!collapsed && <span className={classes.label}>{translateUi("Nova atividade")}</span>}
+            </ButtonBase>
+          </SidebarTooltip>
           {orderedMainItems.map((it) => (
             <div
               key={it.key}
@@ -833,13 +879,17 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0 }) =>
             <ListItemLink to="/automacao-interna" primary={translateUi("Automação Interna")} icon={<AppIcon icon={Zap} />} collapsed={collapsed} />
           )}
 
-          {isVerticeStationAllowed(user) && (
-            <ListItemLink
-              href={VERTICE_STATION_EXTERNAL_URL}
-              primary={translateUi("Estação Vértice")}
-              icon={<AppIcon icon={Rocket} />}
-              collapsed={collapsed}
-            />
+          {/* Estação Vértice: removida do menu do CRM em 06/12/2026 — continua
+              em programa separado (gestao.grupoverticecompany.com.br); nenhum
+              dado foi apagado, apenas deixou de ser exibida aqui. */}
+
+          {onOpenBrainAi && (
+            <SidebarTooltip title={collapsed ? "Brain.AI" : ""} placement="right">
+              <ButtonBase className={classes.sideBrain} onClick={onOpenBrainAi}>
+                <span className={classes.iconSlot}><Sparkles size={SIDEBAR_ICON_SIZE} strokeWidth={1.8} /></span>
+                {!collapsed && <span className={classes.label}>Brain.AI</span>}
+              </ButtonBase>
+            </SidebarTooltip>
           )}
 
           <div className={classes.groupGap} aria-hidden />
