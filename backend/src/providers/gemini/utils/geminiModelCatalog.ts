@@ -31,4 +31,4 @@ export const GEMINI_ALLOWED_MODEL_IDS = [
 
 export type GeminiAllowedModelId = (typeof GEMINI_ALLOWED_MODEL_IDS)[number];
 
-export const GEMINI_DEFAULT_MODEL = "gemini-3.8-flash";
+export const GEMINI_DEFAULT_MODEL = "gemini-flash-latest";

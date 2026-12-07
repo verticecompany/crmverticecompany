@@ -5,17 +5,21 @@
 
 /** Modelos principais no editor de agentes */
 export const AGENT_GEMINI_PRIMARY_MODELS = [
+  "gemini-flash-latest",
+  "gemini-2.5-flash",
+  "gemini-2.5-pro",
   "gemini-3.8-flash",
   "gemini-3.5-flash-lite",
   "gemini-4-hydrogen",
   "gemini-4-argon",
-  "gemini-3.6-flash",
-  "gemini-2.5-flash",
-  "gemini-2.5-pro"
+  "gemini-3.6-flash"
 ];
 
 /** Todos os IDs suportados no CRM */
 export const GEMINI_MODEL_IDS = [
+  "gemini-flash-latest",
+  "gemini-2.5-flash",
+  "gemini-2.5-pro",
   "gemini-4-carbon",
   "gemini-4-neon",
   "gemini-4-argon",
@@ -25,8 +29,6 @@ export const GEMINI_MODEL_IDS = [
   "gemini-3.5-flash-lite",
   "gemini-3-flash-preview",
   "gemini-3.1-pro-preview",
-  "gemini-2.5-pro",
-  "gemini-2.5-flash",
   "gemini-2.5-flash-lite",
   "gemini-2.0-flash",
   "gemini-2.5-flash-image",
@@ -39,6 +41,7 @@ export const GEMINI_MODEL_IDS = [
 ];
 
 export const GEMINI_MODEL_LABELS = {
+  "gemini-flash-latest": "Gemini Flash Latest (Padrão)",
   "gemini-4-carbon": "Gemini 4 Carbon",
   "gemini-4-neon": "Gemini 4 Neon",
   "gemini-4-argon": "Gemini 4 Argon",
@@ -62,6 +65,7 @@ export const GEMINI_MODEL_LABELS = {
 };
 
 const GEMINI_MODEL_DESCRIPTIONS = {
+  "gemini-flash-latest": "Padrão oficial Google AI Studio — compatível com chaves AQ. e AIza",
   "gemini-4-carbon": "Frontier — raciocínio profundo, código avançado e auditorias",
   "gemini-4-neon": "Frontier rápido — codificação multiarquivo e workflows complexos",
   "gemini-4-argon": "Frontier eficiente — menor latência e menor consumo",

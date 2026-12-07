@@ -4,7 +4,7 @@ import { toast } from "react-toastify";
 import AiProviderSetupPanel from "../AiProviderSetupPanel";
 import useGeminiIntegration from "../../../hooks/useGeminiIntegration";
 
-const HIDDEN_DEFAULT_MODEL = "gemini-3.8-flash";
+const HIDDEN_DEFAULT_MODEL = "gemini-flash-latest";
 
 const DEFAULT_STATE = {
   enabled: false,
@@ -27,6 +27,7 @@ export default function GeminiConnectionSetupForm({
   const [state, setState] = useState(DEFAULT_STATE);
   const [showApiKey, setShowApiKey] = useState(false);
   const [hadKey, setHadKey] = useState(false);
+  const [keyHint, setKeyHint] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -41,6 +42,9 @@ export default function GeminiConnectionSetupForm({
           scope: data?.scope || "Pessoal"
         });
         setHadKey(Boolean(data?.apiKey?.hasKey));
+        setKeyHint(
+          data?.apiKey?.masked || (data?.apiKey?.last4 ? `••••${data.apiKey.last4}` : "")
+        );
       } catch {
         if (!cancelled) {
           toast.error("Não foi possível carregar a integração Gemini.");
@@ -72,10 +76,19 @@ export default function GeminiConnectionSetupForm({
         toast.success("Integração Gemini salva.");
       }
       setHadKey(Boolean(data?.apiKey?.hasKey) || Boolean(payload.apiKey));
+      setKeyHint(
+        data?.apiKey?.masked ||
+          (data?.apiKey?.last4 ? `••••${data.apiKey.last4}` : keyHint)
+      );
       setState((p) => ({ ...p, apiKey: "" }));
       onSaved?.(data);
     } catch (e) {
-      toast.error(e?.response?.data?.error || "Falha ao salvar integração Gemini.");
+      toast.error(
+        e?.response?.data?.error ||
+          e?.response?.data?.message ||
+          e?.message ||
+          "Falha ao salvar integração Gemini."
+      );
     } finally {
       setSaving(false);
     }
@@ -99,6 +112,7 @@ export default function GeminiConnectionSetupForm({
       showApiKey={showApiKey}
       setShowApiKey={setShowApiKey}
       hadKey={hadKey}
+      keyHint={keyHint}
       onSave={saveIntegration}
     />
   );

@@ -156,6 +156,7 @@ export default function AiProviderSetupPanel({
   showApiKey,
   setShowApiKey,
   hadKey,
+  keyHint = "",
   onSave,
   conflictMessage
 }) {
@@ -205,7 +206,19 @@ export default function AiProviderSetupPanel({
           <TextField
             className={fieldClass}
             placeholder={
-              isOpenAi ? "sk-..." : isGemini ? "AIza..." : isGroq ? "gsk_..." : isGrok ? "xai-..." : "sk-ant-..."
+              hadKey && !state.apiKey
+                ? keyHint
+                  ? `Chave configurada (${keyHint}) — digite só para alterar`
+                  : "Chave já salva — digite só para alterar"
+                : isOpenAi
+                  ? "sk-..."
+                  : isGemini
+                    ? "AQ.Ab... ou AIza..."
+                    : isGroq
+                      ? "gsk_..."
+                      : isGrok
+                        ? "xai-..."
+                        : "sk-ant-..."
             }
             type={showApiKey ? "text" : "password"}
             label="API Key"
@@ -214,7 +227,9 @@ export default function AiProviderSetupPanel({
             fullWidth
             variant="outlined"
             helperText={
-              hadKey && !state.apiKey ? "Chave já salva. Preencha só para alterar." : undefined
+              hadKey && !state.apiKey
+                ? `Chave já salva${keyHint ? ` (${keyHint})` : ""}. Deixe vazio para manter a atual.`
+                : undefined
             }
             InputProps={{
               endAdornment: (

@@ -1,6 +1,5 @@
 import { Content, Part } from "@google/generative-ai";
-import axios from "axios";
-import { createGeminiClient, withGeminiTimeout } from "./GeminiClient";
+import { withGeminiTimeout } from "./GeminiClient";
 import {
   isGeminiImageGenerationModel,
   resolveGeminiRuntimeModelId
@@ -64,11 +63,13 @@ async function geminiGenerateViaRest(
   params: GeminiGenerateParams,
   modelId: string,
   userParts: Part[],
-  prior: Content[]
+  prior: Content[],
+  imageModel: boolean
 ): Promise<any> {
   const apiKey = String(params.apiKey || "").trim();
+  const targetModel = modelId || "gemini-flash-latest";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    modelId
+    targetModel
   )}:generateContent`;
 
   const contents: Content[] = [
@@ -76,15 +77,19 @@ async function geminiGenerateViaRest(
     { role: "user", parts: userParts }
   ];
 
+  const generationConfig: Record<string, unknown> = {
+    maxOutputTokens: params.maxOutputTokens ?? 8192,
+    temperature: params.temperature ?? 1
+  };
+  if (params.topP !== undefined) generationConfig.topP = params.topP;
+  if (params.topK !== undefined) generationConfig.topK = params.topK;
+  if (imageModel) {
+    generationConfig.responseModalities = ["TEXT", "IMAGE"];
+  }
+
   const body: Record<string, unknown> = {
     contents,
-    generationConfig: {
-      maxOutputTokens: params.maxOutputTokens ?? 8192,
-      temperature: params.temperature ?? 1,
-      topP: params.topP,
-      topK: params.topK,
-      responseModalities: ["TEXT", "IMAGE"]
-    }
+    generationConfig
   };
 
   const systemInstruction = buildSystemInstruction(params);
@@ -92,90 +97,56 @@ async function geminiGenerateViaRest(
     body.systemInstruction = { parts: [{ text: systemInstruction }] };
   }
 
-  const { data } = await axios.post(url, body, {
-    params: { key: apiKey },
-    timeout: 90000,
-    headers: { "Content-Type": "application/json" }
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-goog-api-key": apiKey
+    },
+    body: JSON.stringify(body)
   });
-  return data;
+
+  if (!response.ok) {
+    const rawText = await response.text().catch(() => "");
+    let parsedErr: any = null;
+    try {
+      parsedErr = rawText ? JSON.parse(rawText) : null;
+    } catch {
+      parsedErr = null;
+    }
+    const googleMessage =
+      parsedErr?.error?.message || rawText || `HTTP ${response.status} ${response.statusText}`;
+    logger.warn({
+      msg: "[GEMINI-RUNTIME] HTTP error from Google API",
+      status: response.status,
+      model: targetModel,
+      googleError: googleMessage
+    });
+    const err = new Error(googleMessage) as Error & { status?: number };
+    err.status = response.status;
+    throw err;
+  }
+
+  return response.json();
 }
 
 export async function geminiGenerateContent(
   params: GeminiGenerateParams
 ): Promise<GeminiGenerateResult> {
   const started = Date.now();
-  const modelId = resolveGeminiRuntimeModelId(params.model);
+  const modelId = resolveGeminiRuntimeModelId(params.model) || "gemini-flash-latest";
   const imageModel = isGeminiImageGenerationModel(modelId);
-  const client = createGeminiClient(params.apiKey);
-  const systemInstruction = buildSystemInstruction(params);
   const { history: prior, lastUserText } = buildHistory(params.messages);
 
   const userParts: Part[] = params.parts?.length
     ? [...params.parts, { text: lastUserText }]
     : [{ text: lastUserText }];
 
-  const generationConfig: Record<string, unknown> = {
-    maxOutputTokens: params.maxOutputTokens ?? 8192,
-    temperature: params.temperature ?? 1,
-    topP: params.topP,
-    topK: params.topK
-  };
-  if (imageModel) {
-    generationConfig.responseModalities = ["TEXT", "IMAGE"];
-  }
-
-  const runSdk = async () => {
-    const model = client.getGenerativeModel({
-      model: modelId,
-      systemInstruction: systemInstruction || undefined,
-      generationConfig: generationConfig as any
-    });
-
-    if (prior.length) {
-      const chat = model.startChat({ history: prior });
-      const result = await chat.sendMessage(userParts);
-      return result;
-    }
-    const result = await model.generateContent(userParts);
-    return result;
-  };
-
   try {
-    let parsed: { text: string; images: GeminiParsedImage[] };
-
-    if (imageModel) {
-      try {
-        const data = await withGeminiTimeout(
-          geminiGenerateViaRest(params, modelId, userParts, prior)
-        );
-        parsed = parseGeminiResponsePayload(data);
-      } catch (restErr) {
-        logger.warn({
-          msg: "[GEMINI-RUNTIME] REST image gen failed, trying SDK",
-          model: modelId,
-          err: String((restErr as Error)?.message || restErr).slice(0, 200)
-        });
-        const result = await withGeminiTimeout(runSdk());
-        parsed = parseGeminiResponsePayload((result as any)?.response || result);
-        if (!parsed.text) {
-          try {
-            parsed.text = String((result as any)?.response?.text?.() || "").trim();
-          } catch {
-            /* ignore */
-          }
-        }
-      }
-    } else {
-      const result = await withGeminiTimeout(runSdk());
-      parsed = parseGeminiResponsePayload((result as any)?.response || result);
-      if (!parsed.text) {
-        try {
-          parsed.text = String((result as any)?.response?.text?.() || "").trim();
-        } catch {
-          /* ignore */
-        }
-      }
-    }
+    const data = await withGeminiTimeout(
+      geminiGenerateViaRest(params, modelId, userParts, prior, imageModel)
+    );
+    const parsed = parseGeminiResponsePayload(data);
 
     return {
       text: parsed.text,

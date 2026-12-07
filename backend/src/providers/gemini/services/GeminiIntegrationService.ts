@@ -18,10 +18,11 @@ import {
   GeminiCapabilities
 } from "../utils/geminiCapabilities";
 
-function maskKeyHint(plain: string): { hasKey: boolean; last4: string } {
+function maskKeyHint(plain: string): { hasKey: boolean; last4: string; masked: string } {
   const t = String(plain || "").trim();
-  if (!t) return { hasKey: false, last4: "" };
-  return { hasKey: true, last4: t.length <= 4 ? "****" : t.slice(-4) };
+  if (!t) return { hasKey: false, last4: "", masked: "" };
+  const last4 = t.length <= 4 ? "****" : t.slice(-4);
+  return { hasKey: true, last4, masked: `••••${last4}` };
 }
 
 async function findOrCreateRow(companyId: number): Promise<GeminiIntegration> {
@@ -59,7 +60,7 @@ export async function getGeminiIntegrationPublic(companyId: number) {
       toolsEnabled: true,
       groundingEnabled: false,
       capabilities: parseGeminiCapabilitiesJson(null),
-      apiKey: { hasKey: false, last4: "" },
+      apiKey: { hasKey: false, last4: "", masked: "" },
       allowedModels: [...GEMINI_ALLOWED_MODEL_IDS],
       health: { status: "unknown", latencyMs: null }
     };

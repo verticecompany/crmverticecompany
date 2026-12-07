@@ -29,23 +29,23 @@ export function isGeminiChatMultimodalModel(model?: string | null): boolean {
 
 /** IDs de catálogo sem API estável — redireciona para modelo GA equivalente. */
 const MODEL_RUNTIME_ALIASES: Record<string, string> = {
-  "gemini-live": "gemini-3.8-flash",
-  "gemini-video": "gemini-3.8-flash",
-  "gemini-vision": "gemini-3.8-flash",
+  "gemini-live": "gemini-flash-latest",
+  "gemini-video": "gemini-flash-latest",
+  "gemini-vision": "gemini-flash-latest",
   /** Gemini 1.5 desligado na API (404) — mantém ID legado no CRM, roda no sucessor. */
-  "gemini-1.5-flash": "gemini-3.8-flash",
-  "gemini-1.5-flash-latest": "gemini-3.8-flash",
-  "gemini-1.5-flash-001": "gemini-3.8-flash",
-  "gemini-1.5-flash-002": "gemini-3.8-flash",
-  "gemini-1.5-pro": "gemini-4-hydrogen",
-  "gemini-1.5-pro-latest": "gemini-4-hydrogen",
-  "gemini-1.5-pro-001": "gemini-4-hydrogen",
-  "gemini-1.5-pro-002": "gemini-4-hydrogen"
+  "gemini-1.5-flash": "gemini-flash-latest",
+  "gemini-1.5-flash-latest": "gemini-flash-latest",
+  "gemini-1.5-flash-001": "gemini-flash-latest",
+  "gemini-1.5-flash-002": "gemini-flash-latest",
+  "gemini-1.5-pro": "gemini-2.5-pro",
+  "gemini-1.5-pro-latest": "gemini-2.5-pro",
+  "gemini-1.5-pro-001": "gemini-2.5-pro",
+  "gemini-1.5-pro-002": "gemini-2.5-pro"
 };
 
 export function resolveGeminiRuntimeModelId(model?: string | null): string {
   const raw = String(model || "").trim();
-  if (!raw) return "gemini-3.8-flash";
+  if (!raw) return "gemini-flash-latest";
   const normalized = raw.startsWith("gemini:") ? raw.slice(7) : raw;
   if (MODEL_RUNTIME_ALIASES[normalized]) {
     return MODEL_RUNTIME_ALIASES[normalized];
@@ -56,7 +56,7 @@ export function resolveGeminiRuntimeModelId(model?: string | null): string {
   if (/^gemini/i.test(normalized)) {
     return normalized;
   }
-  return "gemini-3.8-flash";
+  return "gemini-flash-latest";
 }
 
 export type GeminiModelUiCapability = {

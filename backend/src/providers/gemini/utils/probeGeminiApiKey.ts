@@ -16,17 +16,13 @@ export async function probeGeminiApiKey(
   const candidates = Array.from(
     new Set(
       [
-        model,
-        GEMINI_DEFAULT_MODEL,
-        "gemini-3.8-flash",
+        model || "gemini-flash-latest",
+        "gemini-flash-latest",
         "gemini-2.5-flash",
+        "gemini-2.5-pro",
         "gemini-2.5-flash-lite",
         "gemini-2.0-flash",
-        "gemini-3.5-flash-lite",
-        "gemini-3.6-flash",
-        "gemini-4-hydrogen",
-        "gemini-3-flash-preview",
-        "gemini-flash-latest"
+        GEMINI_DEFAULT_MODEL
       ].filter(Boolean)
     )
   );
@@ -73,29 +69,28 @@ export async function probeGeminiApiKey(
   ) {
     return {
       kind: "invalid_key",
-      userMessage:
-        "Permissão negada na API Gemini (403). Habilite a 'Generative Language API' (generativelanguage.googleapis.com) no Google Cloud ou gere uma nova chave sem restrições no Google AI Studio.",
+      userMessage: `Google Gemini (403): ${raw}`,
       raw
     };
   }
   if (lower.includes("api key") || lower.includes("api_key") || lower.includes("401")) {
     return {
       kind: "invalid_key",
-      userMessage: "API Key Gemini inválida ou sem permissão.",
+      userMessage: `Google Gemini (Chave inválida): ${raw}`,
       raw
     };
   }
   if (lower.includes("quota") || lower.includes("429")) {
     return {
       kind: "quota",
-      userMessage: "Cota ou limite da API Gemini excedido. Verifique o Google AI Studio.",
+      userMessage: `Google Gemini (Cota/Limite): ${raw}`,
       raw
     };
   }
   if (lower.includes("not found") || lower.includes("404")) {
     return {
       kind: "model",
-      userMessage: "Modelo Gemini não disponível para esta chave.",
+      userMessage: `Google Gemini (Modelo indisponível): ${raw}`,
       raw
     };
   }
@@ -107,20 +102,20 @@ export async function probeGeminiApiKey(
   ) {
     return {
       kind: "network",
-      userMessage: "API Gemini temporariamente indisponível (503). Tente novamente em instantes.",
+      userMessage: `Google Gemini (503): ${raw}`,
       raw
     };
   }
   if (lower.includes("timeout") || lower.includes("network")) {
     return {
       kind: "network",
-      userMessage: "Não foi possível conectar à API Gemini. Tente novamente.",
+      userMessage: `Google Gemini (Rede): ${raw}`,
       raw
     };
   }
   return {
     kind: "unknown",
-    userMessage: `Falha ao validar API Key: ${raw.slice(0, 200)}`,
+    userMessage: `Falha ao validar API Key: ${raw}`,
     raw
   };
 }
