@@ -216,15 +216,35 @@
   text-align: right;
 }
 .schedules-page .rbc-off-range .rbc-date-cell { color: #CBD5E1; }
-.schedules-page .rbc-day-bg.rbc-today { background: var(--vb-today-bg); }
-.schedules-page .rbc-now .rbc-date-cell { color: var(--vb-text); }
+/* Hoje: badge circular preenchido no número do dia (igual ao modelo
+   .cal .td .n), em vez de tingir o fundo da célula inteira. */
+.schedules-page .rbc-day-bg.rbc-today { background: transparent; }
+.schedules-page .rbc-now .rbc-date-cell {
+  color: var(--vb-text);
+  display: flex;
+  justify-content: flex-end;
+}
+.schedules-page .rbc-now .rbc-date-cell .rbc-button-link {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--vb-primary);
+  color: #fff;
+  font-weight: 600;
+  line-height: 1;
+}
 
 /* ===== Events ===== */
 .schedules-page .rbc-event {
-  border-radius: 10px;
-  padding: 6px 8px;
+  border-radius: 5px;
+  padding: 1px 6px;
   font-size: var(--vb-event-font-size);
-  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  font-weight: 600;
+  background: var(--vb-surface-2);
+  color: var(--vb-primary);
+  box-shadow: none;
 }
 .schedules-page .rbc-event.rbc-selected {
   outline: 0;

@@ -98,8 +98,8 @@ export function buildMoreSections(perms, t) {
       items: [
         { to: "/tickets", label: t("Atendimentos"), icon: MessageSquare, refName: "atendimento" },
         perms.showContacts && { to: "/contacts", label: t("Contatos"), icon: Contact, refName: "contatos" },
-        { to: "/quick-messages", label: t("Respostas Rápidas"), icon: Zap },
-        { to: "/queues", label: t("Filas & Chatbot"), icon: GitBranch },
+        { to: "/quick-messages", label: t("Respostas Rápidas"), icon: Zap, refName: "atualizar" },
+        { to: "/queues", label: t("Filas & Chatbot"), icon: GitBranch, refName: "filtro" },
         { to: "/email", label: t("Email"), icon: Mail, refName: "email" },
       ],
     },
@@ -108,7 +108,7 @@ export function buildMoreSections(perms, t) {
       title: t("Automação"),
       items: [
         perms.showFlow && { to: "/flowbuilders", label: t("Automações"), icon: Workflow, refName: "automacoes" },
-        perms.showCampaigns && { to: "/campaigns", label: t("Campanhas"), icon: Megaphone },
+        perms.showCampaigns && { to: "/campaigns", label: t("Campanhas"), icon: Megaphone, refName: "alerta" },
       ],
     },
     {
@@ -135,7 +135,7 @@ export function buildMoreSections(perms, t) {
       title: t("Dashboards e análises"),
       items: [
         { to: "/", label: t("Início"), icon: Home, refName: "inicio", exact: true },
-        { to: "/whatsapp-dashboard", label: t("Dashboard WhatsApp"), icon: LayoutDashboard },
+        { to: "/whatsapp-dashboard", label: t("Dashboard WhatsApp"), icon: LayoutDashboard, refName: "percentual" },
       ],
     },
     {
@@ -143,7 +143,7 @@ export function buildMoreSections(perms, t) {
       title: t("Inteligência artificial"),
       items: [
         perms.showAgents && { to: "/prompts", label: t("Agentes de IA"), icon: Bot, refName: "agente" },
-        { to: "/brain-ai", label: "Brain.AI", icon: Sparkles },
+        { to: "/brain-ai", label: "Brain.AI", icon: Sparkles, refName: "agente" },
       ],
     },
     {

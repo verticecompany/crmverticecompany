@@ -850,10 +850,10 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
             count={ticketsCount}
           />
           <Collapse in={openVBZappySubmenu} timeout="auto" unmountOnExit className={classes.collapse}>
-            <ListItemLink to="/queues" primary={translateUi("Filas & Chatbot")} icon={<AppIcon icon={GitBranch} />} collapsed={collapsed} submenu />
-            {showCampaigns && <ListItemLink to="/campaigns" primary={translateUi("Campanhas")} icon={<AppIcon icon={Megaphone} />} collapsed={collapsed} submenu />}
-            <ListItemLink to="/quick-messages" primary={translateUi("Respostas Rápidas")} icon={<AppIcon icon={Zap} />} collapsed={collapsed} submenu />
-            <ListItemLink to="/whatsapp-dashboard" primary={translateUi("Dashboard")} icon={<AppIcon icon={LayoutDashboard} />} collapsed={collapsed} submenu />
+            <ListItemLink to="/queues" primary={translateUi("Filas & Chatbot")} icon={<AppIcon icon={GitBranch} name="filtro" />} collapsed={collapsed} submenu />
+            {showCampaigns && <ListItemLink to="/campaigns" primary={translateUi("Campanhas")} icon={<AppIcon icon={Megaphone} name="alerta" />} collapsed={collapsed} submenu />}
+            <ListItemLink to="/quick-messages" primary={translateUi("Respostas Rápidas")} icon={<AppIcon icon={Zap} name="atualizar" />} collapsed={collapsed} submenu />
+            <ListItemLink to="/whatsapp-dashboard" primary={translateUi("Dashboard")} icon={<AppIcon icon={LayoutDashboard} name="percentual" />} collapsed={collapsed} submenu />
           </Collapse>
 
           <ListItemLink to="/email" primary={translateUi("Email")} icon={<AppIcon icon={Mail} name="email" />} collapsed={collapsed} />
@@ -876,7 +876,7 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
           )}
 
           {isInternalAutomationUser(user) && (
-            <ListItemLink to="/automacao-interna" primary={translateUi("Automação Interna")} icon={<AppIcon icon={Zap} />} collapsed={collapsed} />
+            <ListItemLink to="/automacao-interna" primary={translateUi("Automação Interna")} icon={<AppIcon icon={Zap} name="automacoes" />} collapsed={collapsed} />
           )}
 
           {/* Estação Vértice: removida do menu do CRM em 06/12/2026 — continua
@@ -886,7 +886,7 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
           {onOpenBrainAi && (
             <SidebarTooltip title={collapsed ? "Brain.AI" : ""} placement="right">
               <ButtonBase className={classes.sideBrain} onClick={onOpenBrainAi}>
-                <span className={classes.iconSlot}><Sparkles size={SIDEBAR_ICON_SIZE} strokeWidth={1.8} /></span>
+                <span className={classes.iconSlot}><AppIcon icon={Sparkles} name="agente" size={SIDEBAR_ICON_SIZE} strokeWidth={1.8} /></span>
                 {!collapsed && <span className={classes.label}>Brain.AI</span>}
               </ButtonBase>
             </SidebarTooltip>
