@@ -94,7 +94,7 @@ const useStyles = makeStyles((theme) => ({
     fontSize: '0.85rem',
     fontWeight: 400,
     letterSpacing: '0.06em',
-    color: theme.palette.type === 'dark' ? '#94a3b8' : '#6B7280',
+    color: theme.palette.mutedText || theme.palette.text.secondary,
     textTransform: 'uppercase',
     opacity: 1
   },
@@ -102,8 +102,8 @@ const useStyles = makeStyles((theme) => ({
     fontSize: 11,
     padding: '2px 8px',
     borderRadius: 8,
-    backgroundColor: theme.palette.type === 'dark' ? 'rgba(255,255,255,0.08)' : '#F9FAFB',
-    color: theme.palette.type === 'dark' ? '#e5e7eb' : '#6B7280',
+    backgroundColor: theme.palette.selectedNeutralBg || (theme.palette.type === 'dark' ? 'rgba(255,255,255,0.08)' : '#F9FAFB'),
+    color: theme.palette.mutedText || theme.palette.text.secondary,
     fontWeight: 600
   },
   columnContent: {
@@ -127,9 +127,9 @@ const useStyles = makeStyles((theme) => ({
   card: {
     position: 'relative',
     margin: theme.spacing(0.75, 0.5),
-    borderRadius: 8,
-    border: theme.palette.type === 'dark' ? '1px solid rgba(255,255,255,0.1)' : '1px solid #E5E7EB',
-    boxShadow: theme.palette.type === 'dark' ? '0 2px 8px rgba(0,0,0,0.35)' : '0 1px 2px rgba(15,23,42,0.05)',
+    borderRadius: 14,
+    border: `1px solid ${theme.palette.hairline || theme.palette.divider}`,
+    boxShadow: 'none',
     cursor: 'pointer',
     minHeight: 96,
     display: 'flex',
@@ -137,10 +137,11 @@ const useStyles = makeStyles((theme) => ({
     overflow: 'hidden',
     backgroundColor:
       theme.palette.type === 'dark'
-        ? theme.palette.dashboardCard || '#353538'
-        : '#fff',
+        ? theme.palette.dashboardCard || theme.palette.background.paper
+        : theme.palette.background.paper,
+    transition: 'border-color 0.14s ease',
     '&:hover': {
-      boxShadow: theme.palette.type === 'dark' ? '0 4px 14px rgba(0,0,0,0.45)' : '0 3px 8px rgba(0,0,0,0.12)',
+      borderColor: theme.palette.type === 'dark' ? 'rgba(255,255,255,0.22)' : '#D5D8DB',
       '& $cardDeleteBtn': {
         opacity: 1,
         transform: 'scale(1)'
@@ -148,13 +149,11 @@ const useStyles = makeStyles((theme) => ({
     },
   },
   cardAccent: {
-    height: 3,
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 6,
+    height: 0,
   },
   cardTitle: {
     fontWeight: 400,
-    color: theme.palette.type === 'dark' ? '#f4f4f5' : '#111827',
+    color: theme.palette.text.primary,
     display: '-webkit-box',
     WebkitLineClamp: 2,
     WebkitBoxOrient: 'vertical',
@@ -162,7 +161,7 @@ const useStyles = makeStyles((theme) => ({
     marginBottom: theme.spacing(1),
   },
   cardMeta: {
-    color: theme.palette.type === 'dark' ? '#94a3b8' : '#6B7280'
+    color: theme.palette.mutedText || theme.palette.text.secondary
   },
   cardFooter: {
     display: 'flex',
@@ -184,9 +183,9 @@ const useStyles = makeStyles((theme) => ({
     minWidth: 22,
     padding: 0,
     backgroundColor: theme.palette.type === 'dark' ? 'rgba(22,22,22,0.95)' : '#ffffffEE',
-    border: theme.palette.type === 'dark' ? '1px solid rgba(255,255,255,0.12)' : '1px solid #E5E7EB',
+    border: `1px solid ${theme.palette.hairline || theme.palette.divider}`,
     borderRadius: 6,
-    color: theme.palette.type === 'dark' ? '#94a3b8' : '#9CA3AF',
+    color: theme.palette.mutedText || theme.palette.text.secondary,
     opacity: 0,
     transform: 'scale(0.92)',
     transition: 'all 120ms ease',
@@ -198,39 +197,39 @@ const useStyles = makeStyles((theme) => ({
     fontSize: 14,
     opacity: 0.9,
     cursor: 'default',
-    color: theme.palette.type === 'dark' ? '#93c5fd' : '#0D47A1',
+    color: theme.palette.mutedText || theme.palette.text.secondary,
   },
   cardDivider: {
     height: 1,
     opacity: 0.8,
     margin: '6px 0',
-    backgroundColor: theme.palette.type === 'dark' ? 'rgba(255,255,255,0.1)' : '#E5E7EB',
+    backgroundColor: theme.palette.hairline || theme.palette.divider,
   },
   cardAvatarSm: {
     width: 22,
     height: 22,
     fontSize: 11,
-    backgroundColor: theme.palette.type === 'dark' ? 'rgba(255,255,255,0.12)' : '#E5E7EB',
-    color: theme.palette.type === 'dark' ? '#f4f4f5' : '#111827',
+    backgroundColor: theme.palette.selectedNeutralBg || (theme.palette.type === 'dark' ? 'rgba(255,255,255,0.12)' : '#E5E7EB'),
+    color: theme.palette.text.primary,
   },
   calendarIconSm: {
     fontSize: 12,
-    color: theme.palette.type === 'dark' ? '#94a3b8' : '#6B7280',
+    color: theme.palette.mutedText || theme.palette.text.secondary,
   },
   addButton: {
     margin: theme.spacing(1, 1.5, 1.5),
     textTransform: 'none',
     justifyContent: 'center',
     backgroundColor: 'transparent',
-    border: theme.palette.type === 'dark' ? '1px dashed rgba(255,255,255,0.2)' : '1px dashed #CBD5E1',
-    color: theme.palette.type === 'dark' ? '#cbd5e1' : '#6B7280',
+    border: `1px dashed ${theme.palette.hairline || theme.palette.divider}`,
+    color: theme.palette.mutedText || theme.palette.text.secondary,
     fontSize: '0.85rem',
     fontWeight: 500,
-    borderRadius: 8,
+    borderRadius: 10,
     padding: theme.spacing(0.75, 0),
     minHeight: 36,
     '&:hover': {
-      backgroundColor: theme.palette.type === 'dark' ? 'rgba(255,255,255,0.06)' : '#F9FAFB'
+      backgroundColor: theme.palette.selectedNeutralBg || (theme.palette.type === 'dark' ? 'rgba(255,255,255,0.06)' : '#F9FAFB')
     }
   }
 }));
@@ -364,12 +363,12 @@ const KanbanBoard = ({ activities, onActivityClick, onAdd, onMove, onDelete, col
 
   const renderTypeIcon = (type) => {
     const t = String(type || '').toLowerCase();
-    const commonStyle = { fontSize: 16, color: '#6B7280' };
-    if (t === 'task') return <AssignmentIcon style={commonStyle} />;
-    if (t === 'call') return <PhoneIcon style={commonStyle} />;
-    if (t === 'email') return <MailIcon style={commonStyle} />;
-    if (t === 'meeting') return <MeetingIcon style={commonStyle} />;
-    return <AssignmentIcon style={commonStyle} />;
+    const commonStyle = { fontSize: 16 };
+    if (t === 'task') return <AssignmentIcon className={classes.cardMeta} style={commonStyle} />;
+    if (t === 'call') return <PhoneIcon className={classes.cardMeta} style={commonStyle} />;
+    if (t === 'email') return <MailIcon className={classes.cardMeta} style={commonStyle} />;
+    if (t === 'meeting') return <MeetingIcon className={classes.cardMeta} style={commonStyle} />;
+    return <AssignmentIcon className={classes.cardMeta} style={commonStyle} />;
   };
 
   const resolveUserById = (id) => {

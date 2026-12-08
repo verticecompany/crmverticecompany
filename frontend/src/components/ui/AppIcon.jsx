@@ -8,7 +8,7 @@ import { cn } from "../../lib/utils";
 export function AppIcon({
   icon: Icon,
   size = 15,
-  strokeWidth = 1.5,
+  strokeWidth = 1.6,
   className,
   color,
   ...props

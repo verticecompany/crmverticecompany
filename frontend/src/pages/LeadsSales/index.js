@@ -220,31 +220,18 @@ const useStyles = makeStyles((theme) => ({
     }
   },
   columnHeader: {
-    background:
-      theme.palette.type === "dark"
-        ? theme.palette.dashboardCard || "#353538"
-        : "#fff",
-    border:
-      theme.palette.type === "dark"
-        ? "1px solid rgba(255,255,255,0.1)"
-        : "1px solid #E5E7EB",
-    borderRadius: 12,
+    background: theme.palette.background.paper,
+    border: `1px solid ${theme.palette.hairline || theme.palette.divider}`,
+    borderRadius: 14,
     padding: 12,
     minHeight: 56,
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    boxShadow:
-      theme.palette.type === "dark"
-        ? "0 2px 10px rgba(0,0,0,0.35)"
-        : "0 1px 3px rgba(0,0,0,0.06)",
-    transition: "box-shadow 0.25s cubic-bezier(0.4,0,0.2,1), transform 0.25s cubic-bezier(0.4,0,0.2,1), border-color 0.25s ease",
+    boxShadow: "none",
+    transition: "border-color 0.2s ease",
     "&:hover": {
-      transform: "translateY(-3px)",
-      boxShadow:
-        theme.palette.type === "dark"
-          ? "0 8px 24px rgba(0, 0, 0, 0.45), 0 4px 10px rgba(0, 0, 0, 0.3)"
-          : "0 8px 24px rgba(15, 23, 42, 0.12), 0 4px 10px rgba(15, 23, 42, 0.06)",
+      borderColor: theme.palette.type === "dark" ? "rgba(255,255,255,0.22)" : "#D5D8DB",
     },
     [theme.breakpoints.down("sm")]: {
       padding: 10,
@@ -253,7 +240,7 @@ const useStyles = makeStyles((theme) => ({
   },
   columnLabel: {
     fontWeight: 600,
-    color: theme.palette.type === "dark" ? "#f4f4f5" : "#111827",
+    color: theme.palette.text.primary,
     fontSize: 14,
     lineHeight: 1.2,
     whiteSpace: "nowrap",
@@ -264,7 +251,7 @@ const useStyles = makeStyles((theme) => ({
     display: "flex",
     gap: 16,
     alignItems: "baseline",
-    color: theme.palette.type === "dark" ? "#d1d5db" : "#6B7280",
+    color: theme.palette.mutedText || theme.palette.text.secondary,
     fontSize: 12,
   },
   columnRight: {
@@ -276,7 +263,7 @@ const useStyles = makeStyles((theme) => ({
   },
   columnCount: {
     fontSize: 12,
-    color: theme.palette.type === "dark" ? "#d1d5db" : "#6B7280",
+    color: theme.palette.mutedText || theme.palette.text.secondary,
     lineHeight: 1.2,
     padding: 0,
   },
@@ -284,7 +271,7 @@ const useStyles = makeStyles((theme) => ({
     width: 28,
     height: 28,
     padding: 0,
-    color: theme.palette.type === "dark" ? "#e5e7eb" : "#9CA3AF",
+    color: theme.palette.mutedText || theme.palette.text.secondary,
   },
   columnColorBar: {
     width: 5,
@@ -298,38 +285,26 @@ const useStyles = makeStyles((theme) => ({
     width: "100%",
     flex: 1,
     alignSelf: "flex-start",
-    backgroundColor:
-      theme.palette.type === "dark"
-        ? theme.palette.inputBackground
-        : "#F3F4F6",
-    border:
-      theme.palette.type === "dark"
-        ? "1px solid rgba(255,255,255,0.08)"
-        : "1px solid #E5E7EB",
-    borderRadius: 10,
+    backgroundColor: theme.palette.type === "dark" ? "transparent" : theme.palette.selectedNeutralBg || "#F3F4F5",
+    border: `1px solid ${theme.palette.hairline || theme.palette.divider}`,
+    borderRadius: 14,
     ...theme.scrollbarStyles,
     [theme.breakpoints.down("sm")]: {
       marginTop: 8,
     },
   },
   card: {
-    background:
-      theme.palette.type === "dark"
-        ? theme.palette.dashboardCard || "#353538"
-        : "#FFFFFF",
-    border:
-      theme.palette.type === "dark"
-        ? "1px solid rgba(255,255,255,0.1)"
-        : "1px solid #E5E7EB",
-    borderRadius: 10,
+    background: theme.palette.background.paper,
+    border: `1px solid ${theme.palette.hairline || theme.palette.divider}`,
+    borderRadius: 14,
     padding: "8px 10px 8px 40px",
     marginBottom: 10,
     width: "100%",
     maxWidth: "100%",
     boxSizing: "border-box",
-    boxShadow: "0 2px 6px rgba(0,0,0,0.05)",
+    boxShadow: "none",
     cursor: "pointer",
-    transition: "box-shadow 0.25s cubic-bezier(0.4,0,0.2,1), transform 0.25s cubic-bezier(0.4,0,0.2,1), border-color 0.25s ease",
+    transition: "border-color 0.2s ease",
     position: "relative",
     overflow: "hidden",
     display: "flex",
@@ -338,15 +313,7 @@ const useStyles = makeStyles((theme) => ({
     minWidth: 0,
     aspectRatio: "auto",
     "&:hover": {
-      transform: "translateY(-3px)",
-      boxShadow:
-        theme.palette.type === "dark"
-          ? "0 8px 24px rgba(0, 0, 0, 0.45), 0 4px 10px rgba(0, 0, 0, 0.3)"
-          : "0 8px 24px rgba(15, 23, 42, 0.12), 0 4px 10px rgba(15, 23, 42, 0.06)",
-      borderColor:
-        theme.palette.type === "dark"
-          ? "rgba(255, 255, 255, 0.14)"
-          : "rgba(15, 23, 42, 0.1)",
+      borderColor: theme.palette.type === "dark" ? "rgba(255,255,255,0.22)" : "#D5D8DB",
     },
     [theme.breakpoints.down("sm")]: {
       marginBottom: 8,
@@ -359,7 +326,7 @@ const useStyles = makeStyles((theme) => ({
     top: 0,
     left: 0,
     right: 0,
-    height: 3,
+    height: 0,
   },
   cardDeleteBtn: {
     width: 22,
@@ -421,8 +388,8 @@ const useStyles = makeStyles((theme) => ({
     width: 26,
     height: 26,
     fontSize: 12,
-    background: "#F3F4F6",
-    color: "#374151",
+    background: theme.palette.selectedNeutralBg || "#F3F4F5",
+    color: theme.palette.text.primary,
   },
   cardAvatarTopRight: {
     position: "absolute",
@@ -431,9 +398,9 @@ const useStyles = makeStyles((theme) => ({
     width: 24,
     height: 24,
     fontSize: 11,
-    background: "#F3F4F6",
-    color: "#374151",
-    border: "1px solid #E5E7EB",
+    background: theme.palette.selectedNeutralBg || "#F3F4F5",
+    color: theme.palette.text.primary,
+    border: `1px solid ${theme.palette.hairline || theme.palette.divider}`,
   },
   cardAvatarTopLeft: {
     position: "absolute",
@@ -442,25 +409,25 @@ const useStyles = makeStyles((theme) => ({
     width: 26,
     height: 26,
     fontSize: 12,
-    background: "#F3F4F6",
-    color: "#374151",
-    border: "1px solid #E5E7EB",
+    background: theme.palette.selectedNeutralBg || "#F3F4F5",
+    color: theme.palette.text.primary,
+    border: `1px solid ${theme.palette.hairline || theme.palette.divider}`,
   },
   avatarStatusDot: {
     position: "absolute",
     width: 8,
     height: 8,
     borderRadius: 9999,
-    backgroundColor: "#10B981",
+    backgroundColor: theme.palette.statusOk,
     top: 28,
     left: 28,
     zIndex: 2,
-    border: "2px solid #FFFFFF"
+    border: `2px solid ${theme.palette.background.paper}`
   },
   cardTitle: {
     fontWeight: 600,
     fontSize: "clamp(9px, 1.1vw, 12px)",
-    color: theme.palette.type === "dark" ? "#f4f4f5" : "#111827",
+    color: theme.palette.text.primary,
     lineHeight: 1.25,
     whiteSpace: "normal",
     wordBreak: "break-word",
@@ -472,7 +439,7 @@ const useStyles = makeStyles((theme) => ({
   cardSub: {
     fontSize: "clamp(8px, 1vw, 11px)",
     fontWeight: 400,
-    color: theme.palette.type === "dark" ? "#e5e7eb" : "#9CA3AF",
+    color: theme.palette.mutedText || theme.palette.text.secondary,
     marginTop: 2,
     overflow: "hidden",
     textOverflow: "ellipsis",

@@ -43,6 +43,8 @@ import { ChatsUser } from "./ChartsUser";
 
 import useActivities from "../../hooks/useActivities";
 import useProjects from "../../hooks/useProjects";
+import useLeadsSales from "../../hooks/useLeadsSales";
+import KpiHome from "./KpiHome";
 import { isEmpty } from "lodash";
 import moment from "moment";
 import "moment/locale/pt-br";
@@ -647,6 +649,12 @@ const Dashboard = () => {
     pageNumber: 1,
     searchParam: "",
   });
+  // Faixa de KPIs da Início (visual Cemdash): busca todos os leads do funil
+  // só para somar valor/contagem, sem alterar nenhuma outra tela de Leads.
+  const { leadsSales: kpiLeadsSales, loading: loadingKpiLeads } = useLeadsSales({
+    searchParam: "",
+    pageNumber: 1,
+  });
   const exportarGridParaExcel = () => {
     const ws = XLSX.utils.table_to_sheet(
       document.getElementById("grid-attendants")
@@ -964,6 +972,13 @@ const Dashboard = () => {
       })
       .slice(0, 5);
   }, [projects]);
+
+  const atividadesEmAberto = useMemo(() => {
+    return activities.filter((a) => {
+      const t = String(a.type || "").toLowerCase();
+      return t !== "event" && !isActivityCompleted(a.status);
+    }).length;
+  }, [activities]);
 
   const agendaEvents = useMemo(() => {
     const today = moment();
@@ -1409,6 +1424,12 @@ const Dashboard = () => {
                   {greetingText}
                 </Typography>
               </div>
+              <KpiHome
+                leadsSales={kpiLeadsSales}
+                leadsLoading={loadingKpiLeads}
+                atividadesAbertas={atividadesEmAberto}
+                atendimentosAbertos={counters.supportHappening}
+              />
               <div className={classes.blocksWrapper}>
                 <DragDropContext onDragEnd={handleDragEnd}>
                   <Droppable droppableId="dashboard-blocks">
