@@ -304,7 +304,7 @@ const useStyles = makeStyles((theme) => ({
     boxSizing: "border-box",
     boxShadow: "none",
     cursor: "pointer",
-    transition: "border-color 0.2s ease",
+    transition: "transform 0.18s ease, box-shadow 0.18s ease, border-color 0.2s ease",
     position: "relative",
     overflow: "hidden",
     display: "flex",
@@ -313,6 +313,8 @@ const useStyles = makeStyles((theme) => ({
     minWidth: 0,
     aspectRatio: "auto",
     "&:hover": {
+      transform: "translateY(-1px)",
+      boxShadow: "0 6px 18px rgba(0,0,0,0.12)",
       borderColor: theme.palette.type === "dark" ? "rgba(255,255,255,0.22)" : "#D5D8DB",
     },
     [theme.breakpoints.down("sm")]: {

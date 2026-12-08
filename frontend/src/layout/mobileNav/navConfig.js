@@ -51,6 +51,7 @@ export function buildBottomItems(perms, t) {
       label: t("Atendimento"),
       to: MOBILE_NAV_ROUTES.tickets,
       icon: MessageSquare,
+      refName: "atendimento",
       active: ACTIVE_PREFIXES.tickets,
       badgeKey: "tickets",
     },
@@ -59,6 +60,7 @@ export function buildBottomItems(perms, t) {
       label: t("Vendas"),
       to: MOBILE_NAV_ROUTES.sales,
       icon: CircleDollarSign,
+      refName: "leads",
       active: ACTIVE_PREFIXES.sales,
     },
   ];
@@ -68,6 +70,7 @@ export function buildBottomItems(perms, t) {
       label: t("Contatos"),
       to: MOBILE_NAV_ROUTES.contacts,
       icon: Contact,
+      refName: "contatos",
       active: ACTIVE_PREFIXES.contacts,
     });
   }
@@ -76,6 +79,7 @@ export function buildBottomItems(perms, t) {
     label: t("Integrações"),
     to: MOBILE_NAV_ROUTES.integrations,
     icon: Plug,
+    refName: "integracoes",
     active: ACTIVE_PREFIXES.integrations,
   });
   return items;
@@ -92,18 +96,18 @@ export function buildMoreSections(perms, t) {
       key: "attendance",
       title: t("Atendimento"),
       items: [
-        { to: "/tickets", label: t("Atendimentos"), icon: MessageSquare },
-        perms.showContacts && { to: "/contacts", label: t("Contatos"), icon: Contact },
+        { to: "/tickets", label: t("Atendimentos"), icon: MessageSquare, refName: "atendimento" },
+        perms.showContacts && { to: "/contacts", label: t("Contatos"), icon: Contact, refName: "contatos" },
         { to: "/quick-messages", label: t("Respostas Rápidas"), icon: Zap },
         { to: "/queues", label: t("Filas & Chatbot"), icon: GitBranch },
-        { to: "/email", label: t("Email"), icon: Mail },
+        { to: "/email", label: t("Email"), icon: Mail, refName: "email" },
       ],
     },
     {
       key: "automation",
       title: t("Automação"),
       items: [
-        perms.showFlow && { to: "/flowbuilders", label: t("Automações"), icon: Workflow },
+        perms.showFlow && { to: "/flowbuilders", label: t("Automações"), icon: Workflow, refName: "automacoes" },
         perms.showCampaigns && { to: "/campaigns", label: t("Campanhas"), icon: Megaphone },
       ],
     },
@@ -111,26 +115,26 @@ export function buildMoreSections(perms, t) {
       key: "sales",
       title: t("Vendas"),
       items: [
-        { to: "/leads-sales", label: t("Leads e Vendas"), icon: CircleDollarSign },
-        { to: "/leads-convertidos", label: t("Empresas"), icon: Building2 },
-        { to: "/inventory", label: t("Inventário"), icon: Package },
+        { to: "/leads-sales", label: t("Leads e Vendas"), icon: CircleDollarSign, refName: "leads" },
+        { to: "/leads-convertidos", label: t("Empresas"), icon: Building2, refName: "empresas" },
+        { to: "/inventory", label: t("Inventário"), icon: Package, refName: "inventario" },
       ],
     },
     {
       key: "work",
       title: t("Atividades"),
       items: [
-        { to: "/activities", label: t("Atividades"), icon: CheckSquare },
+        { to: "/activities", label: t("Atividades"), icon: CheckSquare, refName: "atividades" },
         // Projetos e Atividades são a mesma coisa (decisão de 06/12/2026):
         // item escondido do menu mobile; /projects redireciona para Atividades.
-        perms.showSchedules && { to: "/schedules", label: t("Agenda"), icon: CalendarDays },
+        perms.showSchedules && { to: "/schedules", label: t("Agenda"), icon: CalendarDays, refName: "calendario" },
       ],
     },
     {
       key: "analytics",
       title: t("Dashboards e análises"),
       items: [
-        { to: "/", label: t("Início"), icon: Home, exact: true },
+        { to: "/", label: t("Início"), icon: Home, refName: "inicio", exact: true },
         { to: "/whatsapp-dashboard", label: t("Dashboard WhatsApp"), icon: LayoutDashboard },
       ],
     },
@@ -138,7 +142,7 @@ export function buildMoreSections(perms, t) {
       key: "ai",
       title: t("Inteligência artificial"),
       items: [
-        perms.showAgents && { to: "/prompts", label: t("Agentes de IA"), icon: Bot },
+        perms.showAgents && { to: "/prompts", label: t("Agentes de IA"), icon: Bot, refName: "agente" },
         { to: "/brain-ai", label: "Brain.AI", icon: Sparkles },
       ],
     },
@@ -146,10 +150,10 @@ export function buildMoreSections(perms, t) {
       key: "settings",
       title: t("Configurações"),
       items: [
-        { to: "/connections", label: t("Integrações"), icon: Plug },
-        { to: "/settings", label: t("Configurações"), icon: Settings },
-        perms.showPlatformApi && { to: "/platform-api", label: t("API & MCP"), icon: Webhook },
-        perms.showMessagesApi && { to: "/api", label: t("API de mensagens"), icon: Code },
+        { to: "/connections", label: t("Integrações"), icon: Plug, refName: "integracoes" },
+        { to: "/settings", label: t("Configurações"), icon: Settings, refName: "config" },
+        perms.showPlatformApi && { to: "/platform-api", label: t("API & MCP"), icon: Webhook, refName: "api" },
+        perms.showMessagesApi && { to: "/api", label: t("API de mensagens"), icon: Code, refName: "api" },
         perms.hasHelps && { to: "/helps", label: t("Ajuda"), icon: HelpCircle },
       ],
     },

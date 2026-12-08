@@ -5,6 +5,7 @@ import Drawer from "@material-ui/core/Drawer";
 import Avatar from "@material-ui/core/Avatar";
 import { Search, MessageSquare, Moon, Sun, LogOut, X } from "lucide-react";
 import { isPathActive } from "./navConfig";
+import { REFERENCE_ICON_PATHS, ReferenceIcon } from "../../components/ui/ReferenceIcons";
 
 const useStyles = makeStyles((theme) => {
   const isDark = theme.palette.type === "dark";
@@ -415,6 +416,7 @@ export default function MobileMoreSheet({
               <ul className={classes.grid}>
                 {section.items.map((item) => {
                   const Icon = item.icon;
+                  const hasRef = item.refName && REFERENCE_ICON_PATHS[item.refName];
                   const active = !item.href && isTileActive(pathname, item);
                   const key = `${section.key}-${item.href || item.to}`;
                   return (
@@ -428,7 +430,11 @@ export default function MobileMoreSheet({
                           className={classes.tile}
                         >
                           <span className={classes.tileIcon}>
-                            <Icon size={22} strokeWidth={1.6} aria-hidden />
+                            {hasRef ? (
+                              <ReferenceIcon name={item.refName} size={22} strokeWidth={1.6} aria-hidden />
+                            ) : (
+                              <Icon size={22} strokeWidth={1.6} aria-hidden />
+                            )}
                           </span>
                           <span className={classes.tileLabel}>{item.label}</span>
                         </a>
@@ -440,7 +446,11 @@ export default function MobileMoreSheet({
                           aria-current={active ? "page" : undefined}
                         >
                           <span className={classes.tileIcon}>
-                            <Icon size={22} strokeWidth={1.6} aria-hidden />
+                            {hasRef ? (
+                              <ReferenceIcon name={item.refName} size={22} strokeWidth={1.6} aria-hidden />
+                            ) : (
+                              <Icon size={22} strokeWidth={1.6} aria-hidden />
+                            )}
                           </span>
                           <span className={classes.tileLabel}>{item.label}</span>
                         </RouterLink>

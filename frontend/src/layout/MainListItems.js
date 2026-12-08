@@ -669,7 +669,7 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
               <ListItemLink
                 to="/"
                 primary={i18n.t("mainDrawer.listItems.start")}
-                icon={<AppIcon icon={Home} />}
+                icon={<AppIcon icon={Home} name="inicio" />}
                 collapsed={collapsed}
               />
             ),
@@ -677,19 +677,19 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
           {
             key: "leads-sales",
             visible: true,
-            node: <ListItemLink to="/leads-sales" primary={translateUi("Leads e Vendas")} icon={<AppIcon icon={CircleDollarSign} />} collapsed={collapsed} />,
+            node: <ListItemLink to="/leads-sales" primary={translateUi("Leads e Vendas")} icon={<AppIcon icon={CircleDollarSign} name="leads" />} collapsed={collapsed} />,
           },
           {
             key: "activities",
             visible: true,
-            node: <ListItemLink to="/activities" primary={translateUi("Atividades")} icon={<AppIcon icon={CheckSquare} />} collapsed={collapsed} />,
+            node: <ListItemLink to="/activities" primary={translateUi("Atividades")} icon={<AppIcon icon={CheckSquare} name="atividades" />} collapsed={collapsed} />,
           },
           {
             // Projetos e Atividades são a mesma coisa (decisão de 06/12/2026):
             // item de menu escondido, /projects redireciona para Atividades.
             key: "projects",
             visible: false,
-            node: <ListItemLink to="/projects" primary={translateUi("Projetos")} icon={<AppIcon icon={FolderKanban} />} collapsed={collapsed} />,
+            node: <ListItemLink to="/projects" primary={translateUi("Projetos")} icon={<AppIcon icon={FolderKanban} name="pasta" />} collapsed={collapsed} />,
           },
           {
             key: "schedules",
@@ -698,7 +698,7 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
               <ListItemLink
                 to="/schedules"
                 primary={i18n.t("mainDrawer.listItems.schedules")}
-                icon={<AppIcon icon={Calendar} />}
+                icon={<AppIcon icon={Calendar} name="calendario" />}
                 collapsed={collapsed}
               />
             ),
@@ -710,7 +710,7 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
               <ListItemLink
                 to="/contacts"
                 primary={i18n.t("mainDrawer.listItems.contacts")}
-                icon={<AppIcon icon={Contact} />}
+                icon={<AppIcon icon={Contact} name="contatos" />}
                 collapsed={collapsed}
               />
             ),
@@ -793,7 +793,7 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
           )}
 
           <ListItemGroup
-            icon={<AppIcon icon={MoreHorizontal} />}
+            icon={<AppIcon icon={MoreHorizontal} name="mais" />}
             primary={translateUi("Mais")}
             open={openMoreSubmenu}
             active={isMoreRouteActive && !openMoreSubmenu}
@@ -801,11 +801,11 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
             collapsed={collapsed}
           />
           <Collapse in={openMoreSubmenu} timeout="auto" unmountOnExit className={classes.collapse}>
-            <ListItemLink to="/leads-convertidos" primary={translateUi("Empresas")} icon={<AppIcon icon={Building2} />} collapsed={collapsed} submenu />
+            <ListItemLink to="/leads-convertidos" primary={translateUi("Empresas")} icon={<AppIcon icon={Building2} name="empresas" />} collapsed={collapsed} submenu />
             <ListItemLink
               to="/inventory"
               primary={translateUi("Inventário")}
-              icon={<AppIcon icon={Package} />}
+              icon={<AppIcon icon={Package} name="inventario" />}
               collapsed={collapsed}
               submenu
             />
@@ -813,7 +813,7 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
               <ListItemLink
                 to="/platform-api"
                 primary={translateUi("API & MCP")}
-                icon={<AppIcon icon={Webhook} />}
+                icon={<AppIcon icon={Webhook} name="api" />}
                 collapsed={collapsed}
                 submenu
               />
@@ -822,7 +822,7 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
               <ListItemLink
                 to="/api"
                 primary={translateUi("API de mensagens")}
-                icon={<AppIcon icon={Code} />}
+                icon={<AppIcon icon={Code} name="api" />}
                 collapsed={collapsed}
                 submenu
               />
@@ -841,7 +841,7 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
           <div className={classes.groupGap} aria-hidden />
 
           <ListItemGroup
-            icon={<AppIcon icon={MessageSquare} />}
+            icon={<AppIcon icon={MessageSquare} name="atendimento" />}
             primary={translateUi("Atendimento")}
             open={openVBZappySubmenu}
             active={isTicketsRouteActive}
@@ -856,23 +856,23 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
             <ListItemLink to="/whatsapp-dashboard" primary={translateUi("Dashboard")} icon={<AppIcon icon={LayoutDashboard} />} collapsed={collapsed} submenu />
           </Collapse>
 
-          <ListItemLink to="/email" primary={translateUi("Email")} icon={<AppIcon icon={Mail} />} collapsed={collapsed} />
+          <ListItemLink to="/email" primary={translateUi("Email")} icon={<AppIcon icon={Mail} name="email" />} collapsed={collapsed} />
 
           <div className={classes.groupGap} aria-hidden />
 
           {(showOpenAi || user.profile !== "user") && (
-            <ListItemLink to="/prompts" primary={translateUi("Agente IA")} icon={<AppIcon icon={Bot} />} collapsed={collapsed} />
+            <ListItemLink to="/prompts" primary={translateUi("Agente IA")} icon={<AppIcon icon={Bot} name="agente" />} collapsed={collapsed} />
           )}
 
           <ListItemLink
             to="/connections"
             primary={translateUi("Integrações")}
-            icon={<AppIcon icon={Plug} />}
+            icon={<AppIcon icon={Plug} name="integracoes" />}
             collapsed={collapsed}
           />
 
           {user.showFlow === "enabled" && (
-            <ListItemLink to="/flowbuilders" primary={translateUi("Automações")} icon={<AppIcon icon={Workflow} />} collapsed={collapsed} />
+            <ListItemLink to="/flowbuilders" primary={translateUi("Automações")} icon={<AppIcon icon={Workflow} name="automacoes" />} collapsed={collapsed} />
           )}
 
           {isInternalAutomationUser(user) && (
@@ -894,7 +894,7 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
 
           <div className={classes.groupGap} aria-hidden />
 
-          <ListItemLink to="/settings" primary={translateUi("Configurações")} icon={<AppIcon icon={Settings} />} collapsed={collapsed} />
+          <ListItemLink to="/settings" primary={translateUi("Configurações")} icon={<AppIcon icon={Settings} name="config" />} collapsed={collapsed} />
         </>
         );
       })()}

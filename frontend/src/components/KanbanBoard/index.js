@@ -62,8 +62,8 @@ const useStyles = makeStyles((theme) => ({
     width: '100%',
     minWidth: 0,
     flexShrink: 0,
-    backgroundColor: 'transparent',
-    borderRadius: 0,
+    backgroundColor: theme.palette.selectedNeutralBg || (theme.palette.type === 'dark' ? 'rgba(255,255,255,0.04)' : '#F1F2F3'),
+    borderRadius: 12,
     border: 'none',
     display: 'flex',
     flexDirection: 'column',
@@ -139,8 +139,10 @@ const useStyles = makeStyles((theme) => ({
       theme.palette.type === 'dark'
         ? theme.palette.dashboardCard || theme.palette.background.paper
         : theme.palette.background.paper,
-    transition: 'border-color 0.14s ease',
+    transition: 'transform 0.18s ease, box-shadow 0.18s ease, border-color 0.14s ease',
     '&:hover': {
+      transform: 'translateY(-1px)',
+      boxShadow: '0 6px 18px rgba(0,0,0,0.12)',
       borderColor: theme.palette.type === 'dark' ? 'rgba(255,255,255,0.22)' : '#D5D8DB',
       '& $cardDeleteBtn': {
         opacity: 1,
@@ -217,19 +219,20 @@ const useStyles = makeStyles((theme) => ({
     color: theme.palette.mutedText || theme.palette.text.secondary,
   },
   addButton: {
-    margin: theme.spacing(1, 1.5, 1.5),
+    margin: theme.spacing(0.5, 1.5, 1),
     textTransform: 'none',
     justifyContent: 'center',
     backgroundColor: 'transparent',
-    border: `1px dashed ${theme.palette.hairline || theme.palette.divider}`,
-    color: theme.palette.mutedText || theme.palette.text.secondary,
+    border: 'none',
+    color: theme.palette.text.primary,
     fontSize: '0.85rem',
     fontWeight: 500,
-    borderRadius: 10,
+    borderRadius: 8,
     padding: theme.spacing(0.75, 0),
-    minHeight: 36,
+    minHeight: 32,
     '&:hover': {
-      backgroundColor: theme.palette.selectedNeutralBg || (theme.palette.type === 'dark' ? 'rgba(255,255,255,0.06)' : '#F9FAFB')
+      backgroundColor: 'transparent',
+      textDecoration: 'underline'
     }
   }
 }));

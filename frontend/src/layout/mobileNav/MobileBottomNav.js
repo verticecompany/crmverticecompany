@@ -3,6 +3,7 @@ import { Link as RouterLink } from "react-router-dom";
 import { makeStyles } from "@material-ui/core/styles";
 import { MoreHorizontal } from "lucide-react";
 import { isPathActive } from "./navConfig";
+import { REFERENCE_ICON_PATHS, ReferenceIcon } from "../../components/ui/ReferenceIcons";
 
 export const MOBILE_BOTTOM_NAV_HEIGHT = 58;
 
@@ -140,6 +141,7 @@ export default function MobileBottomNav({
       <ul className={classes.list}>
         {items.map((item) => {
           const Icon = item.icon;
+          const hasRef = item.refName && REFERENCE_ICON_PATHS[item.refName];
           const isActive = !moreActive && isPathActive(pathname, item.active);
           const badge = item.badgeKey ? Number(badges[item.badgeKey] || 0) : 0;
           return (
@@ -150,7 +152,11 @@ export default function MobileBottomNav({
                 aria-current={isActive ? "page" : undefined}
               >
                 <span className={classes.iconWrap}>
-                  <Icon size={22} strokeWidth={isActive ? 2 : 1.6} aria-hidden />
+                  {hasRef ? (
+                    <ReferenceIcon name={item.refName} size={22} strokeWidth={isActive ? 1.9 : 1.6} aria-hidden />
+                  ) : (
+                    <Icon size={22} strokeWidth={isActive ? 2 : 1.6} aria-hidden />
+                  )}
                   {badge > 0 ? (
                     <span className={classes.badge} aria-label={`${badge} não lidas`}>
                       {formatBadge(badge)}
