@@ -1284,6 +1284,7 @@ const LeadsSales = () => {
   const [anchorPeriodo, setAnchorPeriodo] = useState(null);
   const [anchorCreatedAt, setAnchorCreatedAt] = useState(null);
   const [anchorClosedAt, setAnchorClosedAt] = useState(null);
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [anchorTodos, setAnchorTodos] = useState(null);
   // Tag creator popover
   const [tagAnchor, setTagAnchor] = useState(null);
@@ -1866,7 +1867,19 @@ const LeadsSales = () => {
         </div>
       </Popover>
 
-      <div className={layout.filterItem} onClick={(e) => setAnchorCreatedAt(e.currentTarget)}>
+      <div
+        className={layout.filterItem}
+        onClick={() => setShowMoreFilters((prev) => !prev)}
+        style={{ cursor: "pointer", fontWeight: 600 }}
+      >
+        <Typography className={layout.filterLabel}>
+          {showMoreFilters ? "Menos filtros" : "Mais filtros"}
+        </Typography>
+      </div>
+
+      {showMoreFilters && (
+        <>
+          <div className={layout.filterItem} onClick={(e) => setAnchorCreatedAt(e.currentTarget)}>
         <CalendarIcon className={layout.calendarIcon} style={{ fontSize: 11 }} />
         <Typography className={layout.filterLabel}>
           {createdAtStart && createdAtEnd
@@ -1989,6 +2002,8 @@ const LeadsSales = () => {
           </div>
         </div>
       </Popover>
+        </>
+      )}
 
       {(() => { void(anchorTodos); void(setAnchorTodos); return null; })()}
     </>

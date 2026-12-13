@@ -403,6 +403,7 @@ export default function FigmaConnectionSetupForm({ onSaved }) {
               <Switch
                 color="primary"
                 checked={Boolean(state[sw.key])}
+                onClick={(e) => e.stopPropagation()}
                 onChange={(e) =>
                   setState((p) => ({ ...p, [sw.key]: e.target.checked }))
                 }

@@ -1,6 +1,7 @@
 import React, { useContext, useMemo, useState, useEffect } from "react";
 import { useHistory, useLocation } from "react-router-dom";
 import { Box, Typography, makeStyles } from "@material-ui/core";
+import { toast } from "react-toastify";
 import ActivitiesStyleLayout from "../../components/ActivitiesStyleLayout";
 import { WhatsAppsContext } from "../../context/WhatsApp/WhatsAppsContext";
 import { AuthContext } from "../../context/Auth/AuthContext";
@@ -81,6 +82,7 @@ export default function ConnectionsHub() {
   const [githubCount, setGithubCount] = useState(0);
   const [googleCounts, setGoogleCounts] = useState({});
   const [apiCredentialCount, setApiCredentialCount] = useState(0);
+  const [toggleEnabledMap, setToggleEnabledMap] = useState({});
 
   React.useEffect(() => {
     async function load() {
@@ -117,28 +119,58 @@ export default function ConnectionsHub() {
         if (data?.value) {
           v = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
         }
-        setOpenAiCount(v && String(v.apiKey || "").trim() ? 1 : 0);
+        const hasOpenAi = Boolean(v && String(v.apiKey || "").trim());
+        setOpenAiCount(hasOpenAi ? 1 : 0);
+        setToggleEnabledMap((prev) => ({
+          ...prev,
+          openai: hasOpenAi && v?.active !== false,
+        }));
       } catch { /* ignore */ }
       try {
         const data = await anthropicIntegrationService.getIntegration();
-        setAnthropicCount(data?.apiKey?.hasKey ? 1 : 0);
+        const hasKey = Boolean(data?.apiKey?.hasKey);
+        setAnthropicCount(hasKey ? 1 : 0);
+        setToggleEnabledMap((prev) => ({
+          ...prev,
+          claude: hasKey && data?.enabled !== false,
+        }));
       } catch { /* ignore */ }
       try {
         const data = await geminiIntegrationService.getIntegration();
-        setGeminiCount(data?.apiKey?.hasKey ? 1 : 0);
+        const hasKey = Boolean(data?.apiKey?.hasKey);
+        setGeminiCount(hasKey ? 1 : 0);
+        setToggleEnabledMap((prev) => ({
+          ...prev,
+          gemini: hasKey && data?.enabled !== false,
+        }));
       } catch { /* ignore */ }
       try {
         const data = await grokIntegrationService.getIntegration();
-        setGrokCount(data?.apiKey?.hasKey ? 1 : 0);
+        const hasKey = Boolean(data?.apiKey?.hasKey);
+        setGrokCount(hasKey ? 1 : 0);
+        setToggleEnabledMap((prev) => ({
+          ...prev,
+          grok: hasKey && data?.enabled !== false,
+        }));
       } catch { /* ignore */ }
       try {
         const data = await groqIntegrationService.getIntegration();
-        setGroqCount(data?.apiKey?.hasKey ? 1 : 0);
+        const hasKey = Boolean(data?.apiKey?.hasKey);
+        setGroqCount(hasKey ? 1 : 0);
+        setToggleEnabledMap((prev) => ({
+          ...prev,
+          groq: hasKey && data?.enabled !== false,
+        }));
       } catch { /* ignore */ }
       if (!trial) {
         try {
           const data = await figmaIntegrationService.getIntegration();
-          setFigmaCount(data?.credential?.hasKey ? 1 : 0);
+          const hasKey = Boolean(data?.credential?.hasKey);
+          setFigmaCount(hasKey ? 1 : 0);
+          setToggleEnabledMap((prev) => ({
+            ...prev,
+            figma: hasKey && data?.enabled !== false,
+          }));
         } catch { /* ignore */ }
         try {
           const data = await githubIntegrationService.getIntegration();
@@ -146,6 +178,10 @@ export default function ConnectionsHub() {
             data?.status === "connected" &&
             Boolean(data?.credential?.hasKey || data?.githubAccount?.login);
           setGithubCount(linked ? 1 : 0);
+          setToggleEnabledMap((prev) => ({
+            ...prev,
+            github: linked && data?.enabled !== false,
+          }));
         } catch { /* ignore */ }
         try {
           const counts = await getGoogleConnectionCounts();
@@ -191,6 +227,11 @@ export default function ConnectionsHub() {
     googleCounts,
   ]);
 
+  const visibleCatalog = useMemo(
+    () => filterCatalogForFreeTrial(INTEGRATION_CATALOG, user),
+    [user]
+  );
+
   if (user.profile === "user" && user.allowConnections === "disabled") {
     return <ForbiddenPage />;
   }
@@ -207,16 +248,73 @@ export default function ConnectionsHub() {
     history.push(`/connections/${integration.key}/manage`);
   };
 
+  const TOGGLEABLE_KEYS = new Set([
+    "openai",
+    "claude",
+    "gemini",
+    "grok",
+    "groq",
+    "figma",
+    "github",
+  ]);
+
+  const handleToggleIntegration = async (integration, nextEnabled) => {
+    const key = integration.key;
+    if (!TOGGLEABLE_KEYS.has(key)) return;
+    const countMap = {
+      openai: openAiCount,
+      claude: anthropicCount,
+      gemini: geminiCount,
+      grok: grokCount,
+      groq: groqCount,
+      figma: figmaCount,
+      github: githubCount,
+    };
+    if (!countMap[key]) {
+      toast.info(`Configure a chave de ${integration.label} primeiro.`);
+      handleCardClick(integration);
+      return;
+    }
+
+    setToggleEnabledMap((prev) => ({ ...prev, [key]: nextEnabled }));
+    try {
+      if (key === "openai") {
+        const { data } = await api.get("/settings/agent_integration");
+        const parsed =
+          typeof data?.value === "string" ? JSON.parse(data.value) : data?.value || {};
+        await api.put("/settings/agent_integration", {
+          value: JSON.stringify({ ...parsed, active: nextEnabled }),
+        });
+      } else if (key === "claude") {
+        await anthropicIntegrationService.saveIntegration({ enabled: nextEnabled });
+      } else if (key === "gemini") {
+        await geminiIntegrationService.saveIntegration({ enabled: nextEnabled });
+      } else if (key === "grok") {
+        await grokIntegrationService.saveIntegration({ enabled: nextEnabled });
+      } else if (key === "groq") {
+        await groqIntegrationService.saveIntegration({ enabled: nextEnabled });
+      } else if (key === "figma") {
+        await figmaIntegrationService.saveIntegration({ enabled: nextEnabled });
+      } else if (key === "github") {
+        await githubIntegrationService.saveIntegration({ enabled: nextEnabled });
+      }
+      toast.success(
+        `${integration.label} ${nextEnabled ? "ativada" : "desativada"}.`
+      );
+    } catch (err) {
+      setToggleEnabledMap((prev) => ({ ...prev, [key]: !nextEnabled }));
+      toast.error(
+        err?.response?.data?.message ||
+          `Não foi possível atualizar ${integration.label}.`
+      );
+    }
+  };
+
   const isPlanDisabled = (integration) => {
     if (integration.externalPath) return false;
     if (!integration.planFlag) return false;
     return planConfig?.plan ? !planConfig.plan[integration.planFlag] : false;
   };
-
-  const visibleCatalog = useMemo(
-    () => filterCatalogForFreeTrial(INTEGRATION_CATALOG, user),
-    [user]
-  );
 
   return (
     <ActivitiesStyleLayout
@@ -256,8 +354,18 @@ export default function ConnectionsHub() {
                     integration={integration}
                     visual={visual}
                     count={count}
+                    isToggled={
+                      TOGGLEABLE_KEYS.has(integration.key)
+                        ? Boolean(toggleEnabledMap[integration.key])
+                        : count > 0
+                    }
                     disabled={isPlanDisabled(integration)}
                     onClick={() => handleCardClick(integration)}
+                    onToggle={
+                      TOGGLEABLE_KEYS.has(integration.key)
+                        ? handleToggleIntegration
+                        : undefined
+                    }
                   />
                 </Box>
               );

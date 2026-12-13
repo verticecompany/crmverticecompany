@@ -99,6 +99,21 @@ const useStyles = makeStyles((theme) => {
       flexShrink: 0,
       width: TOGGLE_W,
       height: TOGGLE_H,
+      padding: 0,
+      margin: 0,
+      border: "none",
+      background: "transparent",
+      cursor: "pointer",
+      pointerEvents: "auto",
+      "&:focus": {
+        outline: "none",
+      },
+      "&:hover $statusToggleThumb": {
+        transform: "translateX(0px)",
+      },
+    },
+    statusToggleReadOnly: {
+      cursor: "default",
       pointerEvents: "none",
     },
     statusToggleTrack: {
@@ -131,6 +146,9 @@ const useStyles = makeStyles((theme) => {
         backgroundColor: trackOn,
       },
       "& $statusToggleThumb": {
+        transform: `translateX(${TOGGLE_TRAVEL}px)`,
+      },
+      "&:hover $statusToggleThumb": {
         transform: `translateX(${TOGGLE_TRAVEL}px)`,
       },
     },
@@ -282,11 +300,14 @@ export default function IntegrationHubCard({
   integration,
   visual,
   count,
+  isToggled,
   disabled,
   onClick,
+  onToggle,
 }) {
   const classes = useStyles();
   const isActive = count > 0;
+  const toggleOn = typeof isToggled === "boolean" ? isToggled : isActive;
   const highlights = integration.highlights || [];
   const comingSoon = Boolean(integration.comingSoon);
   const isLocked = disabled || comingSoon;
@@ -351,17 +372,28 @@ export default function IntegrationHubCard({
                 isActive ? classes.countChipActive : ""
               }`}
             />
-            <span
+            <button
+              type="button"
+              role="switch"
+              aria-checked={toggleOn}
+              aria-label={`Alternar ${integration.label}`}
               className={clsx(
                 classes.statusToggle,
-                isActive && classes.statusToggleActive
+                !onToggle && classes.statusToggleReadOnly,
+                toggleOn && classes.statusToggleActive
               )}
-              aria-hidden
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                if (!isLocked && typeof onToggle === "function") {
+                  onToggle(integration, !toggleOn);
+                }
+              }}
             >
               <span className={classes.statusToggleTrack}>
                 <span className={classes.statusToggleThumb} />
               </span>
-            </span>
+            </button>
           </Box>
         ) : null}
       </Box>

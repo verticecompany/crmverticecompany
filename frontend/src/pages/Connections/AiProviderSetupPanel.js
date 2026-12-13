@@ -316,6 +316,7 @@ export default function AiProviderSetupPanel({
             <Switch
               color="primary"
               checked={Boolean(isOpenAi ? state.active : state.enabled)}
+              onClick={(e) => e.stopPropagation()}
               onChange={(e) =>
                 setState((p) =>
                   isOpenAi
@@ -334,6 +335,7 @@ export default function AiProviderSetupPanel({
               <Switch
                 color="primary"
                 checked={Boolean(state.responderGrupo)}
+                onClick={(e) => e.stopPropagation()}
                 onChange={(e) =>
                   setState((p) => ({ ...p, responderGrupo: e.target.checked }))
                 }

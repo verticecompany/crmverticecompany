@@ -4,6 +4,7 @@ import {
   buildBrainPersonalizationBlock,
   type BrainPersonalizationPayload
 } from "./brainPersonalizationPrompt";
+import { loadBrainEmbeddedMemory } from "./BrainMemoryLoader";
 
 const MCP_LABELS: Record<string, string> = {
   google_drive: "Google Drive",
@@ -126,9 +127,11 @@ export function buildBrainSystemPrompt(params: {
     : "";
 
   const personalizationBlock = buildBrainPersonalizationBlock(params.personalization);
+  const embeddedMemoryBlock = loadBrainEmbeddedMemory();
 
   return (
     AI_BRAIN_SYSTEM_PROMPT +
+    embeddedMemoryBlock +
     params.userContext +
     params.langInstruction +
     identityBlock +

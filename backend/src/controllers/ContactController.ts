@@ -13,6 +13,7 @@ import CheckContactNumber from "../services/WbotServices/CheckNumber";
 import GetProfilePicUrl from "../services/WbotServices/GetProfilePicUrl";
 import Contact from "../models/Contact";
 import Whatsapp from "../models/Whatsapp";
+import { getWbot } from "../libs/wbot";
 import { syncTelegramContactProfilePic } from "../services/TelegramServices/syncTelegramContactProfilePic";
 import { normalizeTelegramContactNumber } from "../utils/normalizeTelegramContactNumber";
 import AppError from "../errors/AppError";
@@ -1060,5 +1061,92 @@ export const deleteAll = async (
       throw new AppError(`Validation error: ${err.message}`, 400);
     }
     throw err;
+  }
+};
+
+export const checkWhatsapp = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { companyId } = req.user;
+  const rawNumber = String(req.body?.number || "").trim();
+  const digitsOnly = rawNumber.replace(/\D/g, "");
+  if (!digitsOnly || digitsOnly.length < 8) {
+    return res.status(400).json({
+      ok: false,
+      connected: false,
+      valid: false,
+      number: digitsOnly,
+      message: "Informe um telefone válido com DDD."
+    });
+  }
+
+  const normalized =
+    digitsOnly.length === 10 || digitsOnly.length === 11
+      ? `55${digitsOnly}`
+      : digitsOnly;
+
+  const whatsapp = await Whatsapp.findOne({
+    where: { companyId, status: "CONNECTED" },
+    order: [
+      ["isDefault", "DESC"],
+      ["id", "ASC"]
+    ]
+  });
+
+  if (!whatsapp) {
+    return res.status(200).json({
+      ok: false,
+      connected: false,
+      valid: null,
+      number: normalized,
+      message: "Nenhuma instância de WhatsApp conectada nesta empresa."
+    });
+  }
+
+  if (whatsapp.channel === "whatsapp_oficial" || whatsapp.channel === "whatsapp_oficial_api") {
+    return res.status(200).json({
+      ok: true,
+      connected: true,
+      valid: true,
+      channel: whatsapp.channel,
+      number: normalized,
+      message: "Instância WhatsApp Oficial ativa."
+    });
+  }
+
+  try {
+    const wbot = await getWbot(whatsapp.id);
+    const result = await wbot.onWhatsApp(`${normalized}@s.whatsapp.net`);
+    const entry = Array.isArray(result) ? result[0] : null;
+    if (entry?.exists) {
+      return res.status(200).json({
+        ok: true,
+        connected: true,
+        valid: true,
+        jid: entry.jid,
+        number: normalized,
+        message: "Número verificado no WhatsApp."
+      });
+    }
+    return res.status(200).json({
+      ok: true,
+      connected: true,
+      valid: false,
+      jid: null,
+      number: normalized,
+      message: "Número não possui conta no WhatsApp."
+    });
+  } catch (err: any) {
+    return res.status(200).json({
+      ok: false,
+      connected: false,
+      valid: null,
+      number: normalized,
+      message:
+        err?.message === "ERR_WAPP_NOT_INITIALIZED"
+          ? "Instância de WhatsApp ainda está inicializando."
+          : `Falha ao verificar WhatsApp: ${String(err?.message || err)}`
+    });
   }
 };

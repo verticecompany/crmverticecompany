@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useContext } from "react";
+import { useHistory } from "react-router-dom";
 import { parseISO, format } from "date-fns";
 import * as Yup from "yup";
 import { Formik, FieldArray, Form, Field } from "formik";
@@ -15,6 +16,8 @@ import Box from "@material-ui/core/Box";
 import DeleteOutlineIcon from "@material-ui/icons/DeleteOutline";
 import CircularProgress from "@material-ui/core/CircularProgress";
 import Switch from "@material-ui/core/Switch";
+import Checkbox from "@material-ui/core/Checkbox";
+import FormControlLabel from "@material-ui/core/FormControlLabel";
 import CloseIcon from "@material-ui/icons/Close";
 import {
 	PersonOutline as PersonIcon,
@@ -37,6 +40,8 @@ import api from "../../services/api";
 import toastError from "../../errors/toastError";
 import { TagsContainer } from "../TagsContainer";
 import { AuthContext } from "../../context/Auth/AuthContext";
+import leadPipelinesService from "../../services/leadPipelinesService";
+import leadsSalesService from "../../services/leadsSalesService";
 
 const useStyles = makeStyles(theme => ({
 	root: {
@@ -262,6 +267,7 @@ const ContactModal = ({ open, onClose, contactId, initialValues, onSave }) => {
 	const theme = useTheme();
 	const isDark = theme.palette.type === 'dark';
 	const isMounted = useRef(true);
+	const history = useHistory();
 	const { user } = useContext(AuthContext);
 
 	const initialState = {
@@ -283,6 +289,117 @@ const ContactModal = ({ open, onClose, contactId, initialValues, onSave }) => {
 	const [loading, setLoading] = useState(false);
 	const [searchParam, setSearchParam] = useState("");
 	const [showFields, setShowFields] = useState(false);
+	const [waChecking, setWaChecking] = useState(false);
+	const [waStatus, setWaStatus] = useState(null);
+	const [createOpportunity, setCreateOpportunity] = useState(true);
+	const [oppValue, setOppValue] = useState("");
+	const [oppStageKey, setOppStageKey] = useState("");
+	const [oppUserId, setOppUserId] = useState("");
+	const [pipelineStages, setPipelineStages] = useState([]);
+	const [companyUsers, setCompanyUsers] = useState([]);
+	const [existingLead, setExistingLead] = useState(null);
+	const [creatingOppDirect, setCreatingOppDirect] = useState(false);
+
+	useEffect(() => {
+		if (!open) return;
+		setWaStatus(null);
+		setCreateOpportunity(!contactId);
+		setExistingLead(null);
+		(async () => {
+			try {
+				const [pipes, usersRes] = await Promise.all([
+					leadPipelinesService.list().catch(() => []),
+					api.get("/users/", { params: { searchParam: "" } }).catch(() => ({ data: { users: [] } }))
+				]);
+				const firstStages = Array.isArray(pipes) && pipes[0]?.stages ? pipes[0].stages : [];
+				setPipelineStages(firstStages);
+				if (firstStages.length > 0 && !oppStageKey) {
+					setOppStageKey(firstStages[0].key || "");
+				}
+				setCompanyUsers(usersRes?.data?.users || []);
+			} catch {
+				/* ignore */
+			}
+		})();
+	}, [open, contactId]);
+
+	useEffect(() => {
+		if (!open || !contactId || !contact?.id) return;
+		(async () => {
+			try {
+				const res = await leadsSalesService.list({
+					searchParam: contact.number || contact.name || ""
+				});
+				const list = res?.leads || res?.records || (Array.isArray(res) ? res : []);
+				const match = list.find(
+					(l) =>
+						l.contactId === contact.id ||
+						(contact.number && String(l.phone || "").replace(/\D/g, "") === String(contact.number || "").replace(/\D/g, ""))
+				);
+				setExistingLead(match || null);
+			} catch {
+				setExistingLead(null);
+			}
+		})();
+	}, [open, contactId, contact?.id, contact?.number, contact?.name]);
+
+	const handleCheckWhatsapp = async (numberVal, setFieldValue) => {
+		const digits = String(numberVal || "").replace(/\D/g, "");
+		if (digits.length < 8) {
+			toast.warn("Informe um telefone válido com DDD para verificar.");
+			return;
+		}
+		setWaChecking(true);
+		try {
+			const { data } = await api.post("/contacts/check-whatsapp", { number: digits });
+			setWaStatus(data);
+			if (data?.valid === true || data?.valid === false) {
+				const nextExtra = Array.isArray(contact.extraInfo)
+					? [...contact.extraInfo.filter((f) => f.name !== "whatsappVerified")]
+					: [];
+				nextExtra.push({ name: "whatsappVerified", value: data.valid ? "true" : "false" });
+				setFieldValue("extraInfo", nextExtra);
+			}
+			if (data?.valid === true) {
+				toast.success(data.message || "WhatsApp verificado!");
+			} else if (data?.valid === false) {
+				toast.warn(data.message || "Número sem WhatsApp.");
+			} else {
+				toast.info(data?.message || "Instância de WhatsApp não conectada.");
+			}
+		} catch (e) {
+			toast.error(e?.response?.data?.message || "Falha ao verificar WhatsApp.");
+		} finally {
+			setWaChecking(false);
+		}
+	};
+
+	const handleDirectOpportunity = async () => {
+		if (existingLead) {
+			handleClose();
+			history.push("/leads-sales");
+			return;
+		}
+		setCreatingOppDirect(true);
+		try {
+			const created = await leadsSalesService.create({
+				name: contact.name || "Oportunidade",
+				phone: contact.number || "",
+				email: contact.email || "",
+				value: Number(oppValue || 0),
+				status: oppStageKey || (pipelineStages[0]?.key || "novo"),
+				responsibleId: oppUserId || undefined,
+				contactId: contact.id,
+				origin: "Contato CRM"
+			});
+			setExistingLead(created);
+			toast.success("Oportunidade criada no pipeline!");
+		} catch (err) {
+			toastError(err);
+		} finally {
+			setCreatingOppDirect(false);
+		}
+	};
 
 	useEffect(() => {
 		if (!open) return;
@@ -408,6 +525,22 @@ const ContactModal = ({ open, onClose, contactId, initialValues, onSave }) => {
 						wallets: { userId: selectedUser.id, queueId: selectedQueue },
 					});
 				}
+				if (data.id && createOpportunity) {
+					try {
+						await leadsSalesService.create({
+							name: data.name || values.name,
+							phone: data.number || values.number || "",
+							email: data.email || values.email || "",
+							value: Number(oppValue || 0),
+							status: oppStageKey || (pipelineStages[0]?.key || "novo"),
+							responsibleId: oppUserId || undefined,
+							contactId: data.id,
+							origin: "Contato CRM"
+						});
+					} catch (oppErr) {
+						toast.warn("Contato salvo, mas não foi possível criar a oportunidade no pipeline.");
+					}
+				}
 				if (onSave) onSave(data);
 				handleClose();
 			}
@@ -467,19 +600,38 @@ const ContactModal = ({ open, onClose, contactId, initialValues, onSave }) => {
 								/>
 
 								{/* Quick Actions */}
-								<Box className={classes.quickActions}>
-									<Field
-										as={TextField}
-										name="number"
-										placeholder={i18n.t("contactModal.form.number")}
-										error={touched.number && Boolean(errors.number)}
-										InputProps={{
-											disableUnderline: true,
-											startAdornment: <PhoneIcon style={{ fontSize: 15, marginRight: 4, opacity: 0.5 }} />,
-											style: { fontSize: 12, height: 30, padding: '0 8px', border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid #e5e7eb', borderRadius: 6 }
-										}}
-										style={{ width: 165 }}
-									/>
+								<Box className={classes.quickActions} style={{ flexWrap: "wrap", gap: 6 }}>
+									<Box display="flex" alignItems="center" style={{ gap: 6 }}>
+										<Field
+											as={TextField}
+											name="number"
+											placeholder={i18n.t("contactModal.form.number")}
+											error={touched.number && Boolean(errors.number)}
+											InputProps={{
+												disableUnderline: true,
+												startAdornment: <PhoneIcon style={{ fontSize: 15, marginRight: 4, opacity: 0.5 }} />,
+												style: { fontSize: 12, height: 30, padding: '0 8px', border: isDark ? '1px solid rgba(255,255,255,0.1)' : '1px solid #e5e7eb', borderRadius: 6 }
+											}}
+											style={{ width: 155 }}
+										/>
+										<Button
+											size="small"
+											variant="outlined"
+											disabled={waChecking}
+											onClick={() => handleCheckWhatsapp(values.number, setFieldValue)}
+											style={{
+												height: 30,
+												fontSize: 11,
+												fontWeight: 600,
+												textTransform: "none",
+												borderRadius: 6,
+												whiteSpace: "nowrap",
+												padding: "0 10px"
+											}}
+										>
+											{waChecking ? "Verificando..." : "Verificar WhatsApp"}
+										</Button>
+									</Box>
 									<Field
 										as={TextField}
 										name="email"
@@ -496,6 +648,115 @@ const ContactModal = ({ open, onClose, contactId, initialValues, onSave }) => {
 										···
 									</Box>
 								</Box>
+								{waStatus ? (
+									<Typography
+										variant="caption"
+										style={{
+											display: "block",
+											marginTop: -8,
+											marginBottom: 10,
+											fontWeight: 600,
+											color:
+												waStatus.valid === true
+													? "#1E8A47"
+													: waStatus.valid === false
+														? "#C4283C"
+														: "#9A5B00"
+										}}
+									>
+										{waStatus.valid === true
+											? "✓ WhatsApp válido"
+											: waStatus.valid === false
+												? "✕ sem WhatsApp"
+												: waStatus.message}
+									</Typography>
+								) : null}
+
+								{!contactId ? (
+									<Box
+										style={{
+											marginBottom: 12,
+											padding: "10px 12px",
+											borderRadius: 8,
+											border: isDark ? "1px solid rgba(255,255,255,0.1)" : "1px solid #E6E8EA"
+										}}
+									>
+										<FormControlLabel
+											control={
+												<Checkbox
+													size="small"
+													color="primary"
+													checked={createOpportunity}
+													onChange={(e) => setCreateOpportunity(e.target.checked)}
+												/>
+											}
+											label={
+												<Typography style={{ fontSize: 12.5, fontWeight: 600 }}>
+													Criar oportunidade no pipeline
+												</Typography>
+											}
+										/>
+										{createOpportunity && (
+											<Box display="flex" flexWrap="wrap" style={{ gap: 8, marginTop: 8 }}>
+												<TextField
+													size="small"
+													variant="outlined"
+													label="Valor estimado"
+													type="number"
+													value={oppValue}
+													onChange={(e) => setOppValue(e.target.value)}
+													style={{ flex: "1 1 110px" }}
+												/>
+												<FormControl size="small" variant="outlined" style={{ flex: "1 1 140px" }}>
+													<InputLabel>Etapa do pipeline</InputLabel>
+													<Select
+														value={oppStageKey}
+														onChange={(e) => setOppStageKey(e.target.value)}
+														label="Etapa do pipeline"
+													>
+														{pipelineStages.map((st) => (
+															<MenuItem key={st.key} value={st.key}>
+																{st.label}
+															</MenuItem>
+														))}
+													</Select>
+												</FormControl>
+												<FormControl size="small" variant="outlined" style={{ flex: "1 1 140px" }}>
+													<InputLabel>Responsável</InputLabel>
+													<Select
+														value={oppUserId}
+														onChange={(e) => setOppUserId(e.target.value)}
+														label="Responsável"
+													>
+														<MenuItem value="">Sem responsável</MenuItem>
+														{companyUsers.map((u) => (
+															<MenuItem key={u.id} value={u.id}>
+																{u.name}
+															</MenuItem>
+														))}
+													</Select>
+												</FormControl>
+											</Box>
+										)}
+									</Box>
+								) : (
+									<Box style={{ marginBottom: 12 }}>
+										<Button
+											size="small"
+											variant="outlined"
+											color="primary"
+											disabled={creatingOppDirect}
+											onClick={handleDirectOpportunity}
+											style={{ textTransform: "none", fontWeight: 600, borderRadius: 8 }}
+										>
+											{creatingOppDirect
+												? "Criando..."
+												: existingLead
+													? "Ver oportunidade no pipeline"
+													: "Criar oportunidade no pipeline"}
+										</Button>
+									</Box>
+								)}
 
 								{/* Tags */}
 								<div style={{ marginBottom: 16 }}>

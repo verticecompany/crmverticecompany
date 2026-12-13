@@ -1048,19 +1048,44 @@ const Contacts = () => {
                       )}
                     </TableCell>
                     <TableCell align="center">
-                      {enableLGPD && hideNum && user.profile === "user"
-                        ? contact.isGroup
+                      <div>
+                        {!contact.number ? (
+                          <span style={{ color: "#8A8D91", fontSize: 12 }}>sem telefone</span>
+                        ) : enableLGPD && hideNum && user.profile === "user"
+                          ? contact.isGroup
+                            ? contact.number
+                            : formatSerializedId(contact?.number) === null
+                            ? contact.number.slice(0, -6) +
+                              "**-**" +
+                              contact?.number.slice(-2)
+                            : formatSerializedId(contact?.number)?.slice(0, -6) +
+                              "**-**" +
+                              contact?.number?.slice(-2)
+                          : contact.isGroup
                           ? contact.number
-                          : formatSerializedId(contact?.number) === null
-                          ? contact.number.slice(0, -6) +
-                            "**-**" +
-                            contact?.number.slice(-2)
-                          : formatSerializedId(contact?.number)?.slice(0, -6) +
-                            "**-**" +
-                            contact?.number?.slice(-2)
-                        : contact.isGroup
-                        ? contact.number
-                        : formatSerializedId(contact?.number)}
+                          : formatSerializedId(contact?.number)}
+                      </div>
+                      {(() => {
+                        if (!contact.number) return null;
+                        const waField = (contact.extraInfo || []).find(
+                          (f) => f.name === "whatsappVerified"
+                        );
+                        if (waField?.value === "true") {
+                          return (
+                            <span style={{ display: "block", fontSize: 11, color: "#1E8A47", fontWeight: 600 }}>
+                              ✓ WhatsApp
+                            </span>
+                          );
+                        }
+                        if (waField?.value === "false") {
+                          return (
+                            <span style={{ display: "block", fontSize: 11, color: "#C4283C", fontWeight: 600 }}>
+                              ✕ sem WhatsApp
+                            </span>
+                          );
+                        }
+                        return null;
+                      })()}
                     </TableCell>
                     <TableCell align="center">{contact.email}</TableCell>
                     <TableCell align="center">
