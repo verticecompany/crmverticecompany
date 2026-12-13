@@ -46,6 +46,7 @@ import scheduleMessageRoutes from "./ScheduledMessagesRoutes";
 import flowDefaultRoutes from "./flowDefaultRoutes";
 import webHook from "./webHookRoutes";
 import flowBuilder from "./flowBuilderRoutes";
+import aiArchitectRoutes from "./aiArchitectRoutes";
 import flowCampaignRoutes from "./flowCampaignRoutes";
 import callRoutes from "./callRoutes";
 import companyKanbanRoutes from "./companyKanbanRoutes";
@@ -151,6 +152,7 @@ routes.use(scheduleMessageRoutes);
 routes.use(flowDefaultRoutes);
 // Evita duplicar montagem do webhook na raiz; jÃ¡ existe em "/webhook"
 routes.use(flowBuilder);
+routes.use(aiArchitectRoutes);
 routes.use(flowCampaignRoutes);
 routes.use("/call", callRoutes);
 routes.use(companyKanbanRoutes);

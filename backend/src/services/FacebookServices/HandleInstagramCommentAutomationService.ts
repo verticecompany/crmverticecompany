@@ -2,6 +2,7 @@ import Mustache from "mustache";
 import OpenAI from "openai";
 import { FlowBuilderModel } from "../../models/FlowBuilder";
 import Whatsapp from "../../models/Whatsapp";
+import Contact from "../../models/Contact";
 import { resolveOpenAiApiKey } from "../AiBrainServices/openAiBrainCredentials";
 import logger from "../../utils/logger";
 import {
@@ -17,6 +18,7 @@ export type InstagramCommentEvent = {
   fromUsername?: string;
   mediaId?: string;
   parentId?: string;
+  platform?: "instagram" | "facebook";
 };
 
 const processedCommentIds = new Set<string>();
@@ -291,6 +293,26 @@ export const handleInstagramCommentAutomation = async (
           token,
           opts
         );
+        // Registra ou atualiza contato com origem do comentário (Instagram / Facebook)
+        if (event.fromId) {
+          const leadSource =
+            event.platform === "facebook" || String(connection.channel || "") === "facebook"
+              ? "Facebook Comentário"
+              : "Instagram Comentário";
+          await Contact.findOrCreate({
+            where: {
+              number: String(event.fromId),
+              companyId: connection.companyId
+            },
+            defaults: {
+              name: event.fromUsername || `Lead ${leadSource}`,
+              number: String(event.fromId),
+              companyId: connection.companyId,
+              channel: connection.channel || "instagram",
+              leadSource
+            } as any
+          }).catch(() => {});
+        }
         logger.info("[IgCommentAutomation] Private reply (DM) enviada", {
           commentId: event.commentId,
           useAi: resolved.useAi
@@ -310,9 +332,31 @@ export const parseInstagramCommentChange = (
 ): InstagramCommentEvent | null => {
   if (!change) return null;
   const field = String(change.field || "").toLowerCase();
+  const v = change.value || {};
+
+  // Facebook Page Feed Comments (field === "feed" && item === "comment")
+  if (field === "feed") {
+    const item = String(v.item || "").toLowerCase();
+    const verb = String(v.verb || "add").toLowerCase();
+    if (item !== "comment" || (verb !== "add" && verb !== "edited")) {
+      return null;
+    }
+    const commentId = String(v.comment_id || v.id || "").trim();
+    if (!commentId) return null;
+    const from = v.from || {};
+    return {
+      commentId,
+      text: String(v.message || v.text || "").trim(),
+      fromId: from.id ? String(from.id) : undefined,
+      fromUsername: from.name || from.username ? String(from.name || from.username) : undefined,
+      mediaId: v.post_id ? String(v.post_id) : undefined,
+      parentId: v.parent_id ? String(v.parent_id) : undefined,
+      platform: "facebook"
+    };
+  }
+
   if (field !== "comments" && field !== "comment") return null;
 
-  const v = change.value || {};
   const commentId = String(v.id || v.comment_id || "").trim();
   if (!commentId) return null;
 
@@ -326,7 +370,8 @@ export const parseInstagramCommentChange = (
     fromId: from.id ? String(from.id) : undefined,
     fromUsername: from.username ? String(from.username) : undefined,
     mediaId: media.id ? String(media.id) : undefined,
-    parentId: v.parent_id ? String(v.parent_id) : undefined
+    parentId: v.parent_id ? String(v.parent_id) : undefined,
+    platform: "instagram"
   };
 };
 

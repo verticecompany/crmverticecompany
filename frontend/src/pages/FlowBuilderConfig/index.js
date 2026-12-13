@@ -132,6 +132,14 @@ import FlowBuilderOpenAIModal from "../../components/FlowBuilderAddOpenAIModal";
 import FlowBuilderGeminiModal from "../../components/FlowBuilderGeminiModal";
 import FlowBuilderSimulatorModal from "../../components/FlowBuilderSimulatorModal";
 import PlayArrowIcon from "@material-ui/icons/PlayArrow";
+import AutoFixHighIcon from "@material-ui/icons/Build";
+import {
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
+} from "@material-ui/core";
 import { useParams } from "react-router-dom/cjs/react-router-dom.min";
 import { CircularProgress } from "@material-ui/core";
 
@@ -796,6 +804,9 @@ export const FlowBuilderConfig = () => {
   const [modalAddOpenAI, setModalAddOpenAI] = useState(null);
   const [modalAddGemini, setModalAddGemini] = useState(null);
   const [simulatorOpen, setSimulatorOpen] = useState(false);
+  const [refineOpen, setRefineOpen] = useState(false);
+  const [refineInstruction, setRefineInstruction] = useState("");
+  const [refining, setRefining] = useState(false);
   const [modalAddInput, setModalAddInput] = useState(null);
   //const [modalAddConditionCompare, setModalAddConditionCompare] = useState(null);
   const [modalAddRemoveTag, setModalAddRemoveTag] = useState(null);
@@ -1684,6 +1695,16 @@ export const FlowBuilderConfig = () => {
         <div className={classes.headerRight} style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <Button
             variant="outlined"
+            color="default"
+            className={classes.headerSaveBtn}
+            onClick={() => setRefineOpen(true)}
+            startIcon={<AutoFixHighIcon style={{ fontSize: 15 }} />}
+            size="small"
+          >
+            Refinar com IA
+          </Button>
+          <Button
+            variant="outlined"
             color="primary"
             className={classes.headerSaveBtn}
             onClick={() => setSimulatorOpen(true)}
@@ -1925,6 +1946,55 @@ export const FlowBuilderConfig = () => {
         nodes={nodes}
         edges={edges}
       />
+      <Dialog open={refineOpen} onClose={() => setRefineOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>Refinar Fluxo com IA</DialogTitle>
+        <DialogContent>
+          <TextField
+            autoFocus
+            multiline
+            minRows={3}
+            fullWidth
+            variant="outlined"
+            label="O que você deseja ajustar neste fluxo?"
+            placeholder="Ex: Adicione um menu antes da IA com opções 1 Comercial e 2 Suporte..."
+            value={refineInstruction}
+            onChange={(e) => setRefineInstruction(e.target.value)}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setRefineOpen(false)} style={{ textTransform: "none" }}>
+            Cancelar
+          </Button>
+          <Button
+            variant="contained"
+            color="primary"
+            disabled={refining || !refineInstruction.trim()}
+            onClick={async () => {
+              setRefining(true);
+              try {
+                const { data } = await api.post("/ai-architect/refine", {
+                  flowId: id ? Number(id) : undefined,
+                  nodes,
+                  edges,
+                  instruction: refineInstruction.trim(),
+                });
+                if (Array.isArray(data?.nodes)) setNodes(data.nodes);
+                if (Array.isArray(data?.edges)) setEdges(data.edges);
+                toast.success(data?.summary || "Fluxo refinado com IA!");
+                setRefineInstruction("");
+                setRefineOpen(false);
+              } catch (err) {
+                toast.error(err?.response?.data?.message || "Erro ao refinar fluxo.");
+              } finally {
+                setRefining(false);
+              }
+            }}
+            style={{ textTransform: "none", fontWeight: 600 }}
+          >
+            {refining ? "Refinando..." : "Aplicar Refinamento"}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </div>
   );
 };

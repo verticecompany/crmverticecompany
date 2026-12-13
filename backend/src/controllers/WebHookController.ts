@@ -408,19 +408,21 @@ export const webHook = async (
           for (const chg of entry.changes) {
             const commentEvent = parseInstagramCommentChange(chg);
             if (commentEvent) {
+              const targetChannel =
+                commentEvent.platform === "facebook" ? "facebook" : "instagram";
               try {
                 let igConn =
-                  (getTokenPage?.channel === "instagram" ? getTokenPage : null) ||
-                  (connectionFromParams?.channel === "instagram"
+                  (getTokenPage?.channel === targetChannel ? getTokenPage : null) ||
+                  (connectionFromParams?.channel === targetChannel
                     ? connectionFromParams
                     : null) ||
                   (await findTokenByIds(entry?.id));
 
-                if (igConn?.channel !== "instagram") {
+                if (igConn?.channel !== targetChannel) {
                   igConn = await (Whatsapp as any).findOne({
                     where: {
                       facebookPageUserId: String(entry?.id || ""),
-                      channel: "instagram"
+                      channel: targetChannel
                     }
                   });
                 }
@@ -428,22 +430,24 @@ export const webHook = async (
                 if (!igConn && companyIdFromParams) {
                   igConn = await (Whatsapp as any).findOne({
                     where: {
-                      channel: "instagram",
+                      channel: targetChannel,
                       status: "CONNECTED",
                       companyId: companyIdFromParams
                     }
                   });
                 }
 
-                if (igConn?.channel === "instagram") {
-                  logger.info("[MetaWebhook][IG_COMMENT]", {
+                if (igConn?.channel === targetChannel) {
+                  logger.info("[MetaWebhook][COMMENT]", {
+                    targetChannel,
                     entryId: entry?.id,
                     commentId: commentEvent.commentId,
                     whatsappId: igConn.id
                   });
                   await handleInstagramCommentAutomation(igConn, commentEvent);
                 } else {
-                  logger.warn("[MetaWebhook][IG_COMMENT] Sem conexão Instagram", {
+                  logger.warn("[MetaWebhook][COMMENT] Sem conexão ativa", {
+                    targetChannel,
                     entryId: entry?.id,
                     commentId: commentEvent.commentId
                   });

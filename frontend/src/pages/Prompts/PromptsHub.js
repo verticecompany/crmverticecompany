@@ -27,7 +27,8 @@ import AnthropicAgentEditor from "./components/AnthropicAgentEditor";
 import ClaudeAgentIcon from "./components/ClaudeAgentIcon";
 import useAnthropicIntegration from "../../hooks/useAnthropicIntegration";
 import { mergeImportedAgentJson } from "./defaultAgentV2";
-import { Bot, UserPlus, Braces } from "lucide-react";
+import { Bot, UserPlus, Braces, Sparkles } from "lucide-react";
+import AiArchitectModal from "../../components/AiArchitectModal";
 import useAppTranslation from "../../hooks/useAppTranslation";
 
 const HUB_TAB_AGENTES = "agentes";
@@ -238,6 +239,7 @@ export default function PromptsHub() {
   const [claudeEditingId, setClaudeEditingId] = useState(null);
   const anthropicHook = useAnthropicIntegration();
   const [createChoiceOpen, setCreateChoiceOpen] = useState(false);
+  const [architectOpen, setArchitectOpen] = useState(false);
   const [importJsonOpen, setImportJsonOpen] = useState(false);
   const [hubTab, setHubTab] = useState(HUB_TAB_AGENTES);
   const importJsonInputRef = useRef(null);
@@ -572,6 +574,28 @@ export default function PromptsHub() {
               className={classes.modalOption}
               onClick={() => {
                 setCreateChoiceOpen(false);
+                setArchitectOpen(true);
+              }}
+            >
+              <Box className={classes.modalActionRow}>
+                <Box className={classes.modalActionIconCell}>
+                  <Sparkles size={20} strokeWidth={1.55} color="#10b981" style={{ opacity: 0.92 }} />
+                </Box>
+                <Box className={classes.modalActionTextCell}>
+                  <Typography style={{ fontWeight: 600, fontSize: 14, letterSpacing: "-0.015em", lineHeight: 1.35 }}>
+                    Criar com Roteiro ou Voz (IA Arquiteto)
+                  </Typography>
+                  <Typography variant="caption" style={{ fontSize: 12, opacity: 0.7, marginTop: 3, lineHeight: 1.45 }}>
+                    Gere agente omnichannel + fluxo completo a partir de texto ou áudio com auditoria de conexões.
+                  </Typography>
+                </Box>
+              </Box>
+            </ListItem>
+            <ListItem
+              button
+              className={classes.modalOption}
+              onClick={() => {
+                setCreateChoiceOpen(false);
                 setImportJsonOpen(true);
               }}
             >
@@ -597,6 +621,12 @@ export default function PromptsHub() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      <AiArchitectModal
+        open={architectOpen}
+        onClose={() => setArchitectOpen(false)}
+        defaultMode="both"
+      />
 
       <Dialog
         open={claudeEditorOpen}

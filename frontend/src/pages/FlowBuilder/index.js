@@ -8,10 +8,12 @@ import {
   Pencil,
   Plus,
   Search,
+  Sparkles,
   SquareArrowOutUpRight,
   Trash2,
   Workflow
 } from "lucide-react";
+import AiArchitectModal from "../../components/AiArchitectModal";
 import api from "../../services/api";
 import toastError from "../../errors/toastError";
 import ShimmerButton from "../../components/magic-ui/ShimmerButton";
@@ -108,6 +110,7 @@ const FlowBuilder = () => {
   const [reloadData, setReloadData] = useState(false);
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [architectOpen, setArchitectOpen] = useState(false);
   const [createName, setCreateName] = useState("");
   const [createBusy, setCreateBusy] = useState(false);
 
@@ -222,14 +225,32 @@ const FlowBuilder = () => {
             <SidebarToggleButton />
             <h1 className="automations-page__title">Automações</h1>
           </div>
-          <ShimmerButton
-            className="automations-page__create"
-            onClick={() => setCreateOpen(true)}
-          >
-            <Plus size={15} />
-            Criar fluxo
-          </ShimmerButton>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button
+              type="button"
+              className="automations-btn automations-btn--ghost"
+              onClick={() => setArchitectOpen(true)}
+              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+            >
+              <Sparkles size={15} />
+              Criar com Roteiro ou Voz
+            </button>
+            <ShimmerButton
+              className="automations-page__create"
+              onClick={() => setCreateOpen(true)}
+            >
+              <Plus size={15} />
+              Criar fluxo
+            </ShimmerButton>
+          </div>
         </header>
+
+        <AiArchitectModal
+          open={architectOpen}
+          onClose={() => setArchitectOpen(false)}
+          defaultMode="flowOnly"
+          onCreated={() => setReloadData((prev) => !prev)}
+        />
 
         <div className="automations-page__search">
           <Search size={15} />
