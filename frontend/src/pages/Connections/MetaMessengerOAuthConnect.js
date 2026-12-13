@@ -18,7 +18,7 @@ import {
 } from "./instagramOAuthPopup";
 
 const FACEBOOK_APP_ID =
-  process.env.REACT_APP_FACEBOOK_APP_ID || "2005927163294829";
+  process.env.REACT_APP_FACEBOOK_APP_ID || "1831563961434675";
 
 /** Instagram App ID do produto Instagram Login (não é o Facebook App ID). */
 const ENV_INSTAGRAM_APP_ID = (
