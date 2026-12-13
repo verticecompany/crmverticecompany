@@ -96,7 +96,7 @@ import AgentScriptPickerModal from "./AgentScriptPickerModal";
 import AgentScriptHelpModal from "./AgentScriptHelpModal";
 import AgentActionsTab from "./AgentActionsTab";
 import AgentInventoryTab from "./components/AgentInventoryTab";
-import AgentSdrBuilderTab from "./components/AgentSdrBuilderTab";
+import AgentWizardQuickFlow from "./components/AgentWizardQuickFlow";
 import { STANDARD_SCRIPT_VARIABLES, STANDARD_VARIABLE_KEYS } from "./agentScriptConstants";
 import {
   AGENT_SCRIPT_PERFECT_TEMPLATE_BODY,
@@ -236,7 +236,7 @@ function slugFromFileName(name) {
 }
 
 const TAB_QUICK = "rapido";
-const TAB_SDR = "sdr";
+const TAB_TEST = "testar";
 const TAB_INTEGRATION = "integracao";
 const TAB_RULES = "regras";
 const TAB_SCRIPT = "roteiro";
@@ -1344,15 +1344,26 @@ export default function AgentEditorPage() {
         return;
       }
     } else if (isGemini) {
-      try {
-        const integration = await geminiHook.getIntegration();
-        if (!integration?.enabled || !integration?.apiKey?.hasKey) {
-          toast.error("Configure Gemini em Integrações antes de salvar.");
+      if (!String(payload.integration.apiKey || "").trim()) {
+        try {
+          const integration = await geminiHook.getIntegration();
+          if (!integration?.enabled || !integration?.apiKey?.hasKey) {
+            const check = await api
+              .post("/prompt/validate-key", { provider: "gemini" })
+              .then((r) => r?.data)
+              .catch(() => null);
+            if (!check?.ok) {
+              toast.error(
+                check?.message ||
+                  "Configure uma chave Gemini na Etapa 1 ou em Integrações antes de salvar."
+              );
+              return;
+            }
+          }
+        } catch {
+          toast.error("Não foi possível verificar a integração Gemini.");
           return;
         }
-      } catch {
-        toast.error("Não foi possível verificar a integração Gemini.");
-        return;
       }
     } else if (isClaude) {
       try {
@@ -1496,6 +1507,14 @@ export default function AgentEditorPage() {
     setV2((prev) => ({
       ...prev,
       knowledge: { ...prev.knowledge, ...patch }
+    }));
+    markDirty();
+  };
+
+  const updateBrain = (patch) => {
+    setV2((prev) => ({
+      ...prev,
+      brain: { ...(prev.brain || {}), ...patch }
     }));
     markDirty();
   };
@@ -1905,8 +1924,8 @@ export default function AgentEditorPage() {
   }
 
   const viewModes = [
-    { value: TAB_QUICK, label: "Modo Rápido", icon: <FlashOnOutlined /> },
-    { value: TAB_SDR, label: "Construtor SDR", icon: <Sparkles size={16} strokeWidth={1.75} /> },
+    { value: TAB_QUICK, label: "Assistente (4 Etapas)", icon: <FlashOnOutlined /> },
+    { value: TAB_TEST, label: "Testar Agente", icon: <Sparkles size={16} strokeWidth={1.75} /> },
     { value: TAB_INTEGRATION, label: "Integração", icon: <Plug size={16} strokeWidth={1.75} /> },
     { value: TAB_RULES, label: "Regras Gerais", icon: <DescriptionOutlined /> },
     { value: TAB_SCRIPT, label: "Roteiro", icon: <AccountTreeOutlined /> },
@@ -1996,17 +2015,21 @@ export default function AgentEditorPage() {
             )}
           >
           <Box minWidth={0}>
-            {tab === TAB_SDR && (
-              <AgentSdrBuilderTab
+            {(tab === TAB_QUICK || tab === TAB_TEST) && (
+              <AgentWizardQuickFlow
                 v2={v2}
                 promptId={promptId}
+                queues={queues}
                 updateV2={updateV2}
                 updateAgent={updateAgent}
-                onSaveAgent={handleSave}
+                updateIntegration={updateIntegration}
+                updateBrain={updateBrain}
+                onSave={persist}
                 saving={saving}
+                initialStep={tab === TAB_TEST ? 4 : 1}
               />
             )}
-            {tab === TAB_QUICK && (
+            {false && tab === "__legacy_quick__" && (
               <Box display="flex" flexDirection="column" style={{ gap: 16 }}>
                 <Paper elevation={0} style={{ padding: 16, borderRadius: 12, border: "1px solid rgba(148,163,184,0.22)" }}>
                   <Typography variant="subtitle1" style={{ fontWeight: 700, marginBottom: 12 }}>

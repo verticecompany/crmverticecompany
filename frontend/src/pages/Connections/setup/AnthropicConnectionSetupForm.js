@@ -242,6 +242,7 @@ export default function AnthropicConnectionSetupForm({
                 <Typography variant="body2" style={{ color: theme.palette.text.primary }}>Ativo</Typography>
                 <Switch
                   checked={Boolean(state.enabled)}
+                  onClick={(e) => e.stopPropagation()}
                   onChange={(e) => setState((p) => ({ ...p, enabled: e.target.checked }))}
                   color="primary"
                 />

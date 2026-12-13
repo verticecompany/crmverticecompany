@@ -7,26 +7,28 @@ export function geminiBrainProviderFromModel(model?: string | null): "gemini" | 
 }
 
 /**
- * Gemini no Brain: chave da plataforma (preferida) ou integração Gemini da empresa (inclusive chave gratuita AI Studio).
+ * Gemini no Brain — Hierarquia de chaves (SaaS vs. Cliente):
+ * 1) Chave própria cadastrada pelo cliente/tenant (companyId) em Conexões / Brain (se ativa);
+ * 2) Fallback para a chave global do SaaS configurada pelo SuperAdmin.
  */
 export async function assertGeminiBrainModelAvailable(
   companyId: number,
   model?: string | null
-): Promise<{ provider: "gemini"; modelId: string; apiKey: string }> {
+): Promise<{ provider: "gemini"; modelId: string; apiKey: string; source: "tenant" | "platform" }> {
   const modelId = normalizeGeminiModelId(model);
   if (!isGeminiModelId(modelId)) {
     throw new Error("Modelo não é Gemini.");
   }
+  const companyKey = await tryLoadGeminiApiKeyForCompany(companyId);
+  if (companyKey) {
+    return { provider: "gemini", modelId, apiKey: companyKey, source: "tenant" };
+  }
   try {
-    const apiKey = assertBrainPlatformKey("gemini");
-    return { provider: "gemini", modelId, apiKey };
+    const platformKey = assertBrainPlatformKey("gemini");
+    return { provider: "gemini", modelId, apiKey: platformKey, source: "platform" };
   } catch {
-    const companyKey = await tryLoadGeminiApiKeyForCompany(companyId);
-    if (companyKey) {
-      return { provider: "gemini", modelId, apiKey: companyKey };
-    }
     throw new Error(
-      "Chave Google Gemini não disponível. Cadastre sua chave gratuita do Google AI Studio em Conexões → Gemini ou configure BRAIN_PLATFORM_GEMINI_API_KEY no servidor."
+      "Chave Google Gemini não disponível. Cadastre sua própria chave API em Configurações do Brain.AI / Conexões ou configure BRAIN_PLATFORM_GEMINI_API_KEY no servidor."
     );
   }
 }

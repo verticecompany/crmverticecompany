@@ -27,6 +27,7 @@ import {
   saveGeminiImageBase64
 } from "../utils/geminiMediaFiles";
 import { buildBrainSystemPrompt } from "../../../services/AiBrainServices/brainSystemPrompt";
+import { loadBrainTenantLiveContext } from "../../../services/AiBrainServices/brainTenantLiveContext";
 import { parseBrainPersonalization } from "../../../services/AiBrainServices/brainPersonalizationPrompt";
 import { assertConversationBelongsToProject } from "../../../services/AiBrainServices/brainConversationScope";
 import {
@@ -88,17 +89,7 @@ function buildLanguageInstruction(language: string): string {
 }
 
 async function loadUserContext(companyId: number, userId: number): Promise<string> {
-  try {
-    const [currentUser, company, productCount, leadSaleCount] = await Promise.all([
-      User.findByPk(userId, { attributes: ["id", "name", "email", "profile"] }),
-      Company.findByPk(companyId, { attributes: ["id", "name"] }),
-      Inventory.count({ where: { companyId } }),
-      LeadSale.count({ where: { companyId } })
-    ]);
-    return `\n\n**CONTEXTO:** Usuário ${currentUser?.name || "?"} · Org ${company?.name || "?"} · Produtos ${productCount} · Leads ${leadSaleCount}`;
-  } catch {
-    return "";
-  }
+  return loadBrainTenantLiveContext(companyId, userId);
 }
 
 /** Modelos Nano Banana — chat + imagem, sem tools CRM. */

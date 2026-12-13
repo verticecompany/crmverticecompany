@@ -17,6 +17,7 @@ import DuplicateFlowBuilderService from "../services/FlowBuilderService/Duplicat
 import UploadAllFlowBuilderService from "../services/FlowBuilderService/UploadAllFlowBuilderService";
 import CreateFlowFromTemplateService from "../services/FlowBuilderService/CreateFlowFromTemplateService";
 import { AUTOMATION_TEMPLATES } from "../services/FlowBuilderService/automationTemplates";
+import { testPromptSandboxChat } from "../services/PromptServices/PromptCapacityAndKeyService";
 import AppError from "../errors/AppError";
 
 export const createFlow = async (
@@ -241,4 +242,69 @@ export const FlowUploadAll = async (req: Request, res: Response) => {
     companyId
   });
   return res.status(200).json(items);
+};
+
+export const simulateFlowAi = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { companyId } = req.user;
+  const {
+    nodeType,
+    nodeData,
+    userMessage,
+    history = [],
+    variables = {}
+  } = req.body || {};
+
+  const cfg = nodeData?.typebotIntegration || nodeData || {};
+  let rawPrompt = String(
+    cfg.prompt ||
+      cfg.systemPrompt ||
+      "Você é um assistente virtual cordial e objetivo."
+  );
+
+  // Interpola variáveis capturadas no fluxo (${var} ou {{var}}) em modo dry-run
+  if (variables && typeof variables === "object") {
+    for (const [key, val] of Object.entries(variables)) {
+      const safeVal = String(val ?? "");
+      rawPrompt = rawPrompt
+        .replace(new RegExp(`\\$\\{${key}\\}`, "g"), safeVal)
+        .replace(new RegExp(`\\{\\{${key}\\}\\}`, "g"), safeVal);
+    }
+  }
+
+  const provider =
+    nodeType === "gemini"
+      ? "gemini"
+      : cfg.provider || undefined;
+
+  const normalizedHistory = Array.isArray(history)
+    ? history
+        .filter((m: any) => m && m.content)
+        .map((m: any) => ({
+          role: m.role === "assistant" ? "assistant" : "user",
+          content: String(m.content)
+        }))
+    : [];
+
+  const msgText = String(userMessage || "").trim() || "Olá";
+  const messages = [
+    ...normalizedHistory,
+    { role: "user", content: msgText }
+  ];
+
+  const result = await testPromptSandboxChat({
+    companyId,
+    provider,
+    apiKey: cfg.apiKey ? String(cfg.apiKey).trim() : undefined,
+    model: cfg.model ? String(cfg.model).trim() : undefined,
+    systemPrompt: rawPrompt,
+    messages
+  });
+
+  return res.status(200).json({
+    ...result,
+    promptPreview: rawPrompt
+  });
 };

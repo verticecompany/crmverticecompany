@@ -460,6 +460,7 @@ export default function GithubConnectionSetupForm({ onSaved }) {
                   <Switch
                     color="primary"
                     checked={Boolean(state[sw.key])}
+                    onClick={(e) => e.stopPropagation()}
                     onChange={(e) =>
                       setState((p) => ({ ...p, [sw.key]: e.target.checked }))
                     }

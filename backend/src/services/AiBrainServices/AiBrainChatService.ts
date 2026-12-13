@@ -49,6 +49,7 @@ import {
   normalizeBrainModelId
 } from "./brainModelRouting";
 import { buildBrainSystemPrompt } from "./brainSystemPrompt";
+import { loadBrainTenantLiveContext } from "./brainTenantLiveContext";
 import { parseBrainPersonalization } from "./brainPersonalizationPrompt";
 import {
   parseBrainToolGeneratedFile,
@@ -182,18 +183,7 @@ export async function aiBrainChat(params: ChatParams): Promise<ChatResult> {
 
   let userContext = "";
   try {
-    const [currentUser, company, productCount, leadSaleCount] = await Promise.all([
-      User.findByPk(userId, { attributes: ["id", "name", "email", "profile"] }),
-      Company.findByPk(companyId, { attributes: ["id", "name", "phone", "email"] }),
-      Inventory.count({ where: { companyId } }),
-      LeadSale.count({ where: { companyId } })
-    ]);
-    userContext = `\n\n**CONTEXTO DO USUÁRIO ATUAL:**
-- Usuário: ${currentUser?.name || "?"} (${currentUser?.email || "?"}) — Perfil: ${currentUser?.profile || "?"}
-- Organização: ${company?.name || "?"} (ID: ${companyId})
-- Produtos cadastrados: ${productCount}
-- Leads de venda: ${leadSaleCount}
-- Data/Hora atual: ${new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}`;
+    userContext = await loadBrainTenantLiveContext(companyId, userId);
   } catch { /* context enrichment best-effort */ }
 
   const openaiMessages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [

@@ -92,7 +92,6 @@ export function formatGeminiErrorForUser(err: unknown): string {
     const head = raw
       .split("[{")[0]
       .replace(/\[GoogleGenerativeAI Error\]:\s*/i, "")
-      .replace(/Error fetching from[^\n]+/i, "")
       .trim();
     return head.length > 420 ? `${head.slice(0, 420)}…` : head || "Erro na API Gemini.";
   }

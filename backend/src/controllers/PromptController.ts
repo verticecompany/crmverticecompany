@@ -26,7 +26,10 @@ import pdfParse from "pdf-parse";
 import mammoth from "mammoth";
 import AppError from "../errors/AppError";
 import { composerAssistTransform } from "../services/PromptServices/ComposerAssistOpenAiService";
-import { runSdrAgentRespond } from "../services/PromptServices/SdrAgentOrchestratorService";
+import {
+  validatePromptApiKeyUnified,
+  testPromptSandboxChat
+} from "../services/PromptServices/PromptCapacityAndKeyService";
 
 interface TokenPayload {
   id: string;
@@ -583,27 +586,35 @@ export const remove = async (
 
 const FLOW_KINDS = new Set(["image", "audio", "video", "document", "file"]);
 
-export const sdrAgentRespond = async (req: Request, res: Response): Promise<Response> => {
+export const validatePromptKey = async (req: Request, res: Response): Promise<Response> => {
+  const { companyId } = req.user;
+  const b = req.body || {};
+  const result = await validatePromptApiKeyUnified({
+    companyId,
+    provider: b.provider ? String(b.provider) : undefined,
+    apiKey: b.apiKey !== undefined ? String(b.apiKey) : undefined,
+    model: b.model ? String(b.model) : undefined,
+    capacityLevel: b.capacityLevel || undefined
+  });
+  return res.status(200).json(result);
+};
+
+export const testPromptSandbox = async (req: Request, res: Response): Promise<Response> => {
   const { companyId } = req.user;
   const b = req.body || {};
   const messages = Array.isArray(b.messages) ? b.messages : [];
   if (!messages.length) {
-    throw new AppError("Envie ao menos uma mensagem para o agente SDR.", 400);
+    throw new AppError("Envie ao menos uma mensagem para testar o agente.", 400);
   }
-  const result = await runSdrAgentRespond({
+  const result = await testPromptSandboxChat({
     companyId,
     promptId: b.promptId != null ? Number(b.promptId) : undefined,
-    simulateOnly: Boolean(b.simulateOnly),
+    provider: b.provider ? String(b.provider) : undefined,
+    apiKey: b.apiKey !== undefined ? String(b.apiKey) : undefined,
     model: b.model ? String(b.model) : undefined,
-    agentName: b.agentName ? String(b.agentName) : undefined,
-    representativeName: b.representativeName ? String(b.representativeName) : undefined,
-    tone: b.tone ? String(b.tone) : undefined,
-    context: b.context ? String(b.context) : undefined,
-    script: b.script ? String(b.script) : undefined,
-    schedule: b.schedule && typeof b.schedule === "object" ? b.schedule : undefined,
-    medias: Array.isArray(b.medias) ? b.medias : undefined,
-    webhookUrl: b.webhookUrl ? String(b.webhookUrl) : undefined,
-    autoMovePipeline: b.autoMovePipeline !== false,
+    capacityLevel: b.capacityLevel || undefined,
+    systemPrompt: b.systemPrompt ? String(b.systemPrompt) : undefined,
+    functions: b.functions && typeof b.functions === "object" ? b.functions : undefined,
     messages
   });
   return res.status(200).json(result);

@@ -66,7 +66,7 @@ const CreatePromptService = async (promptData: PromptData): Promise<Prompt> => {
     const promptSchema = Yup.object().shape({
         name: Yup.string().required("ERR_PROMPT_NAME_INVALID"),
         prompt: Yup.string().required("ERR_PROMPT_INTELLIGENCE_INVALID"),
-        apiKey: Yup.string().required("ERR_PROMPT_APIKEY_INVALID"),
+        apiKey: Yup.string().nullable().optional(),
         model: Yup.string().optional(),
         maxMessages: Yup.number().typeError("ERR_PROMPT_MAX_MESSAGES_INVALID").required("ERR_PROMPT_MAX_MESSAGES_INVALID"),
         companyId: Yup.number().typeError("ERR_PROMPT_companyId_INVALID").required("ERR_PROMPT_companyId_INVALID")

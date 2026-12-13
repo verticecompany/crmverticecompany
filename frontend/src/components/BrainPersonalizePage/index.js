@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { RotateCcw, Save, Sparkles } from "lucide-react";
+import { RotateCcw, Save, Sparkles, KeyRound, CheckCircle2, AlertCircle, RefreshCw } from "lucide-react";
+import { toast } from "react-toastify";
+import useGeminiIntegration from "../../hooks/useGeminiIntegration";
 import {
   BRAIN_CONVERSATION_STYLE_OPTIONS,
   BRAIN_EMOJI_OPTIONS,
@@ -56,6 +58,104 @@ export default function BrainPersonalizePage({
 }) {
   const [draft, setDraft] = useState(() => normalizeBrainPersonalization(personalization));
   const instructionsTimerRef = useRef(null);
+  const gemini = useGeminiIntegration();
+  const [keySourceMode, setKeySourceMode] = useState("system"); // "system" | "custom"
+  const [customApiKey, setCustomApiKey] = useState("");
+  const [savedKeyHint, setSavedKeyHint] = useState("");
+  const [modelId, setModelId] = useState("gemini-flash-latest");
+  const [availableModels, setAvailableModels] = useState([
+    "gemini-flash-latest",
+    "gemini-2.5-flash",
+    "gemini-2.5-pro"
+  ]);
+  const [testingKey, setTestingKey] = useState(false);
+  const [savingKey, setSavingKey] = useState(false);
+  const [keyValidation, setKeyValidation] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await gemini.getIntegration();
+        if (cancelled || !data) return;
+        const hasTenantKey = Boolean(data?.apiKey?.hasKey && data?.enabled);
+        setKeySourceMode(hasTenantKey ? "custom" : "system");
+        setSavedKeyHint(data?.apiKey?.masked || (data?.apiKey?.last4 ? `••••${data.apiKey.last4}` : ""));
+        if (data?.defaultModel) setModelId(data.defaultModel);
+        if (Array.isArray(data?.availableModels) && data.availableModels.length > 0) {
+          setAvailableModels(
+            Array.from(
+              new Set([
+                "gemini-flash-latest",
+                "gemini-2.5-flash",
+                "gemini-2.5-pro",
+                ...data.availableModels
+              ])
+            )
+          );
+        }
+        if (data?.validation) setKeyValidation(data.validation);
+      } catch {
+        /* ignore */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [gemini]);
+
+  const handleTestKey = async () => {
+    setTestingKey(true);
+    try {
+      const payload = { model: String(modelId || "gemini-flash-latest").trim() };
+      if (customApiKey.trim()) payload.apiKey = customApiKey.trim();
+      const res = await gemini.validateKey(payload);
+      setKeyValidation(res);
+      if (Array.isArray(res?.availableModels) && res.availableModels.length > 0) {
+        setAvailableModels(
+          Array.from(
+            new Set(["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-pro", ...res.availableModels])
+          )
+        );
+      }
+      if (res?.ok) {
+        if (res.activeModel) setModelId(res.activeModel);
+        if (res?.integration?.apiKey?.masked) setSavedKeyHint(res.integration.apiKey.masked);
+        toast.success(res.message || "Conexão validada com sucesso!");
+      } else {
+        toast.error(res?.googleMessage || res?.message || "Falha ao validar chave.");
+      }
+    } catch (e) {
+      toast.error(e?.response?.data?.error || e?.message || "Erro ao testar conexão.");
+    } finally {
+      setTestingKey(false);
+    }
+  };
+
+  const handleSaveAiConnection = async () => {
+    setSavingKey(true);
+    try {
+      const payload = {
+        enabled: keySourceMode === "custom",
+        scope: "Equipe",
+        defaultModel: String(modelId || "gemini-flash-latest").trim()
+      };
+      if (customApiKey.trim()) payload.apiKey = customApiKey.trim();
+      const data = await gemini.saveIntegration(payload);
+      setSavedKeyHint(data?.apiKey?.masked || savedKeyHint);
+      if (data?.validation) setKeyValidation(data.validation);
+      setCustomApiKey("");
+      toast.success(
+        keySourceMode === "custom"
+          ? "Chave própria e modelo do Brain.AI salvos!"
+          : "Brain.AI configurado para usar a IA padrão do sistema."
+      );
+    } catch (e) {
+      toast.error(e?.response?.data?.error || e?.message || "Erro ao salvar configuração de IA.");
+    } finally {
+      setSavingKey(false);
+    }
+  };
 
   useEffect(() => {
     setDraft(normalizeBrainPersonalization(personalization));
@@ -176,7 +276,116 @@ export default function BrainPersonalizePage({
         </div>
 
         <div className={s.section}>
-          <div className={s.sectionTitle}>{ui("Instruções personalizadas")}</div>
+          <div className={s.sectionTitle} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <KeyRound size={15} />
+            {ui("Conexão de IA, Chave Própria & Modelo")}
+          </div>
+          <div className={s.optionGrid} style={{ marginBottom: 10 }}>
+            <button
+              type="button"
+              className={`${s.optionCard} ${keySourceMode === "system" ? s.optionCardActive : ""}`}
+              onClick={() => setKeySourceMode("system")}
+            >
+              <div className={s.optionLabel}>{ui("Usar IA Padrão do Sistema")}</div>
+              <div className={s.optionHint}>
+                {ui("Usa a chave global configurada pela plataforma (fallback SaaS).")}
+              </div>
+            </button>
+            <button
+              type="button"
+              className={`${s.optionCard} ${keySourceMode === "custom" ? s.optionCardActive : ""}`}
+              onClick={() => setKeySourceMode("custom")}
+            >
+              <div className={s.optionLabel}>{ui("Usar Minha Própria Chave API / Outro Modelo")}</div>
+              <div className={s.optionHint}>
+                {ui("Prioriza a chave da sua empresa (AQ.Ab..., AIzaSy...) e modelo escolhido.")}
+              </div>
+            </button>
+          </div>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+            {keySourceMode === "custom" && (
+              <input
+                type="password"
+                className={s.textarea}
+                style={{ flex: "1 1 240px", minHeight: 38, padding: "8px 12px" }}
+                placeholder={
+                  savedKeyHint
+                    ? `Chave salva (${savedKeyHint}) — digite só para alterar`
+                    : "Cole sua API Key Google (AQ.Ab... ou AIzaSy...)"
+                }
+                value={customApiKey}
+                onChange={(e) => setCustomApiKey(e.target.value)}
+              />
+            )}
+            <select
+              className={s.textarea}
+              style={{ flex: "0 1 210px", minHeight: 38, padding: "8px 12px" }}
+              value={availableModels.includes(modelId) ? modelId : "__custom__"}
+              onChange={(e) => {
+                if (e.target.value !== "__custom__") setModelId(e.target.value);
+              }}
+            >
+              {availableModels.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+              {!availableModels.includes(modelId) && (
+                <option value="__custom__">Personalizado ({modelId})</option>
+              )}
+            </select>
+            <input
+              type="text"
+              className={s.textarea}
+              style={{ flex: "1 1 180px", minHeight: 38, padding: "8px 12px" }}
+              placeholder="Ou digite o ID de qualquer modelo (ex.: gemini-2.5-flash)"
+              value={modelId}
+              onChange={(e) => setModelId(e.target.value)}
+            />
+          </div>
+
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+            <button
+              type="button"
+              className={s.btnGhost}
+              disabled={testingKey}
+              onClick={handleTestKey}
+            >
+              <RefreshCw size={13} />
+              {testingKey ? ui("Testando...") : ui("Testar conexão (1 clique)")}
+            </button>
+            <button
+              type="button"
+              className={s.btnPrimary}
+              disabled={savingKey}
+              onClick={handleSaveAiConnection}
+            >
+              <Save size={13} />
+              {savingKey ? ui("Salvando...") : ui("Salvar Chave & Modelo")}
+            </button>
+            {keyValidation ? (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: keyValidation.ok ? "#1E8A47" : "#C4283C"
+                }}
+              >
+                {keyValidation.ok ? <CheckCircle2 size={14} /> : <AlertCircle size={14} />}
+                {keyValidation.ok
+                  ? keyValidation.message
+                  : keyValidation.googleMessage || keyValidation.message}
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        <div className={s.section}>
+          <div className={s.sectionTitle}>{ui("Instruções personalizadas da empresa")}</div>
           <textarea
             className={s.textarea}
             rows={4}

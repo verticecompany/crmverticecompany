@@ -118,8 +118,8 @@ export function getConnectionsSwitchDarkStyles(theme) {
     "& .MuiSwitch-switchBase.Mui-checked": {
       color: blue,
     },
-    "& .MuiSwitch-switchBase.Mui-checked:hover": {
-      backgroundColor: "rgba(96, 165, 250, 0.12)",
+    "& .MuiSwitch-switchBase:hover, & .MuiSwitch-switchBase.Mui-checked:hover": {
+      backgroundColor: "transparent",
     },
     "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": {
       backgroundColor: blue,

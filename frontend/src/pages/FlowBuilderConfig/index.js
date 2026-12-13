@@ -130,6 +130,8 @@ import FlowBuilderInputModal from "../../components/FlowBuilderInputModal";
 import FlowBuilderRemoveTagModal from "../../components/FlowBuilderRemoveTagModal";
 import FlowBuilderOpenAIModal from "../../components/FlowBuilderAddOpenAIModal";
 import FlowBuilderGeminiModal from "../../components/FlowBuilderGeminiModal";
+import FlowBuilderSimulatorModal from "../../components/FlowBuilderSimulatorModal";
+import PlayArrowIcon from "@material-ui/icons/PlayArrow";
 import { useParams } from "react-router-dom/cjs/react-router-dom.min";
 import { CircularProgress } from "@material-ui/core";
 
@@ -793,6 +795,7 @@ export const FlowBuilderConfig = () => {
   const [modalAddAttendant, setModalAddAttendant] = useState(null);
   const [modalAddOpenAI, setModalAddOpenAI] = useState(null);
   const [modalAddGemini, setModalAddGemini] = useState(null);
+  const [simulatorOpen, setSimulatorOpen] = useState(false);
   const [modalAddInput, setModalAddInput] = useState(null);
   //const [modalAddConditionCompare, setModalAddConditionCompare] = useState(null);
   const [modalAddRemoveTag, setModalAddRemoveTag] = useState(null);
@@ -1678,7 +1681,17 @@ export const FlowBuilderConfig = () => {
             <ArrowBackIcon style={{ fontSize: 20 }} />
           </IconButton>
         </div>
-        <div className={classes.headerRight}>
+        <div className={classes.headerRight} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Button
+            variant="outlined"
+            color="primary"
+            className={classes.headerSaveBtn}
+            onClick={() => setSimulatorOpen(true)}
+            startIcon={<PlayArrowIcon style={{ fontSize: 16 }} />}
+            size="small"
+          >
+            Testar Fluxo
+          </Button>
           <Button
             variant="contained"
             color="primary"
@@ -1905,6 +1918,12 @@ export const FlowBuilderConfig = () => {
         data={dataNode}
         onUpdate={updateNode}
         close={setModalAddInput}
+      />
+      <FlowBuilderSimulatorModal
+        open={simulatorOpen}
+        onClose={() => setSimulatorOpen(false)}
+        nodes={nodes}
+        edges={edges}
       />
     </div>
   );

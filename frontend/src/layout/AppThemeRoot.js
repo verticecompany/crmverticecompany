@@ -537,9 +537,22 @@ const AppThemeRoot = ({ children }) => {
             borderRadius: 10,
           },
           overrides: {
+            MuiSwitch: {
+              switchBase: {
+                "&:hover": {
+                  backgroundColor: "transparent !important",
+                },
+                "&.Mui-checked:hover": {
+                  backgroundColor: "transparent !important",
+                },
+              },
+            },
             MuiCssBaseline: {
               "@global": {
                 ":root": getUiCssVariables(mode),
+                ".vfloat, #fabBrain, #fabNova": {
+                  display: "none !important",
+                },
                 body: {
                   backgroundColor:
                     mode === "light" ? LIGHT_BG_DEFAULT : DARK_BG_DEFAULT,

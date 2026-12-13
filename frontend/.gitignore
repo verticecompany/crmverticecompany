@@ -10,5 +10,4 @@ yarn-error.log*
 .vercel
 .env*
 
-!.env
 !.env.example

@@ -16,7 +16,7 @@ yarn-error.log*
 .env
 .env.*
 !.env.example
-!frontend/.env
+!.env.*.example
 
 # Mídias e uploads gerados em tempo de execução (fotos de perfil, anexos, sessões)
 backend/public/company*/

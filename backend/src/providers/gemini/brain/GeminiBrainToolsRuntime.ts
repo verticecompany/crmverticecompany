@@ -1,5 +1,5 @@
 import { Content, Part } from "@google/generative-ai";
-import { createGeminiClient, withGeminiTimeout } from "../runtime/GeminiClient";
+import { withGeminiTimeout } from "../runtime/GeminiClient";
 import { resolveGeminiRuntimeModelId } from "../utils/geminiModelCapabilities";
 import {
   extractFunctionCallsFromGeminiParts,
@@ -39,37 +39,67 @@ export async function geminiBrainMessagesTurn(params: {
   tools: { functionDeclarations: import("@google/generative-ai").FunctionDeclaration[] };
   contents: GeminiBrainContent[];
 }): Promise<GeminiBrainTurnResult> {
-  const modelId = resolveGeminiRuntimeModelId(params.model);
-  const client = createGeminiClient(params.apiKey);
+  const modelId = resolveGeminiRuntimeModelId(params.model) || "gemini-flash-latest";
+  const apiKey = String(params.apiKey || "").trim();
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    modelId
+  )}:generateContent`;
 
-  const model = client.getGenerativeModel({
-    model: modelId,
-    systemInstruction: params.system || undefined,
-    tools: [params.tools],
-    generationConfig: {
-      maxOutputTokens: params.maxOutputTokens,
-      temperature: params.temperature,
-      topP: params.topP,
-      topK: params.topK
-    }
-  });
+  const generationConfig: Record<string, unknown> = {
+    maxOutputTokens: params.maxOutputTokens,
+    temperature: params.temperature
+  };
+  if (params.topP !== undefined) generationConfig.topP = params.topP;
+  if (params.topK !== undefined) generationConfig.topK = params.topK;
 
-  const result = await withGeminiTimeout(model.generateContent({ contents: params.contents }));
-  const response = result.response;
-  let parts: Part[] = [];
-  try {
-    parts = (response as any)?.candidates?.[0]?.content?.parts || [];
-  } catch {
-    parts = collectPartsFromPayload(response);
+  const body: Record<string, unknown> = {
+    contents: params.contents,
+    generationConfig
+  };
+  if (params.system) {
+    body.systemInstruction = { parts: [{ text: params.system }] };
   }
-  if (!parts.length) {
-    try {
-      const t = response.text();
-      if (t) parts = [{ text: t }];
-    } catch {
-      /* ignore */
-    }
+  if (params.tools?.functionDeclarations?.length) {
+    body.tools = [{ functionDeclarations: params.tools.functionDeclarations }];
   }
+
+  const responsePayload = await withGeminiTimeout(
+    (async () => {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-goog-api-key": apiKey
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (!res.ok) {
+        const rawText = await res.text().catch(() => "");
+        let parsedErr: any = null;
+        try {
+          parsedErr = rawText ? JSON.parse(rawText) : null;
+        } catch {
+          parsedErr = null;
+        }
+        const googleMessage =
+          parsedErr?.error?.message || rawText || `HTTP ${res.status} ${res.statusText}`;
+        logger.warn({
+          msg: "[GEMINI-BRAIN-TOOLS] HTTP error from Google API",
+          status: res.status,
+          model: modelId,
+          googleError: googleMessage
+        });
+        const err = new Error(`HTTP ${res.status}: ${googleMessage}`) as Error & { status?: number };
+        err.status = res.status;
+        throw err;
+      }
+
+      return res.json();
+    })()
+  );
+
+  const parts = collectPartsFromPayload(responsePayload);
 
   return {
     text: extractTextFromGeminiParts(parts),

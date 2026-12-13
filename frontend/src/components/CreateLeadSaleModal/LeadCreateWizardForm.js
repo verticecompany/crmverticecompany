@@ -26,6 +26,8 @@ import RemoveIcon from "@material-ui/icons/Remove";
 import KeyboardArrowDownIcon from "@material-ui/icons/KeyboardArrowDown";
 import CloseIcon from "@material-ui/icons/Close";
 import SearchIcon from "@material-ui/icons/Search";
+import api from "../../services/api";
+import { toast } from "react-toastify";
 import LeadCreateStepDock from "./LeadCreateStepDock";
 import LeadFieldLabel, { isFieldEditable } from "./LeadFieldLabel";
 import { WIZARD_STEPS, ORIGIN_CHANNELS, PRIORITY_TAG_PREFIX } from "./leadWizardConstants";
@@ -233,6 +235,33 @@ export default function LeadCreateWizardForm(props) {
     closeOriginPicker();
   };
 
+  const [waChecking, setWaChecking] = useState(false);
+  const [waStatus, setWaStatus] = useState(null);
+
+  const handleCheckWhatsapp = async () => {
+    const digits = String(phone || "").replace(/\D/g, "");
+    if (digits.length < 8) {
+      toast.warn("Informe um telefone válido com DDD para verificar.");
+      return;
+    }
+    setWaChecking(true);
+    try {
+      const { data } = await api.post("/contacts/check-whatsapp", { number: digits });
+      setWaStatus(data);
+      if (data?.valid === true) {
+        toast.success(data.message || "WhatsApp verificado!");
+      } else if (data?.valid === false) {
+        toast.warn(data.message || "Número sem WhatsApp.");
+      } else {
+        toast.info(data?.message || "Instância de WhatsApp não conectada.");
+      }
+    } catch (e) {
+      toast.error(e?.response?.data?.message || "Falha ao verificar WhatsApp.");
+    } finally {
+      setWaChecking(false);
+    }
+  };
+
   const inputPropsBase = useMemo(() => buildInputProps(classes, compact), [classes, compact]);
 
   const selectedOrigin = ORIGIN_CHANNELS.find((ch) => ch.id === originChannel);
@@ -347,18 +376,61 @@ export default function LeadCreateWizardForm(props) {
         </Grid>
         <Grid item xs={12} sm={6} className={cellCls}>
           {renderLabel("Telefone", "phone")}
-          <NumberFormat
-            customInput={TextField}
-            format="+55 (##) #####-####"
-            mask="_"
-            allowEmptyFormatting
-            value={phone}
-            onValueChange={(v) => setPhone((prev) => prev === v.value ? prev : v.value)}
-            variant="outlined"
-            size="small"
-            fullWidth
-            InputProps={{ ...inputPropsBase, readOnly: ro("phone") }}
-          />
+          <Box display="flex" alignItems="center" style={{ gap: 8 }}>
+            <NumberFormat
+              customInput={TextField}
+              format="+55 (##) #####-####"
+              mask="_"
+              allowEmptyFormatting
+              value={phone}
+              onValueChange={(v) => {
+                setPhone((prev) => (prev === v.value ? prev : v.value));
+                setWaStatus(null);
+              }}
+              variant="outlined"
+              size="small"
+              fullWidth
+              InputProps={{ ...inputPropsBase, readOnly: ro("phone") }}
+            />
+            <Button
+              size="small"
+              variant="outlined"
+              disabled={waChecking}
+              onClick={handleCheckWhatsapp}
+              style={{
+                whiteSpace: "nowrap",
+                textTransform: "none",
+                height: 38,
+                borderRadius: 8,
+                fontSize: 12,
+                fontWeight: 600
+              }}
+            >
+              {waChecking ? "Verificando..." : "Verificar WhatsApp"}
+            </Button>
+          </Box>
+          {waStatus ? (
+            <Typography
+              variant="caption"
+              style={{
+                display: "block",
+                marginTop: 4,
+                fontWeight: 600,
+                color:
+                  waStatus.valid === true
+                    ? "#1E8A47"
+                    : waStatus.valid === false
+                      ? "#C4283C"
+                      : "#9A5B00"
+              }}
+            >
+              {waStatus.valid === true
+                ? "✓ WhatsApp válido"
+                : waStatus.valid === false
+                  ? "✕ sem WhatsApp"
+                  : waStatus.message}
+            </Typography>
+          ) : null}
         </Grid>
         <Grid item xs={12} sm={6} className={cellCls}>
           {renderLabel("E-mail", "email")}

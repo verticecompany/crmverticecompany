@@ -37,4 +37,6 @@ flowBuilder.post("/flowbuilder/audio", isAuth, upload.array("medias"), FlowBuild
 
 flowBuilder.post("/flowbuilder/content", isAuth, upload.array('medias'), FlowBuilderController.FlowUploadAll);
 
+flowBuilder.post("/flowbuilder/simulate-ai", isAuth, FlowBuilderController.simulateFlowAi);
+
 export default flowBuilder;
