@@ -5,6 +5,7 @@ import User from "../../models/User";
 import sequelize from "../../database";
 import CompaniesSettings from "../../models/CompaniesSettings";
 import axios from "axios";
+import { toDateOnlyString } from "../../helpers/toDateOnlyString";
 
 interface CompanyData {
   name: string;
@@ -128,7 +129,7 @@ const CreateCompanyService = async (
       email,
       status,
       planId,
-      dueDate,
+      dueDate: toDateOnlyString(dueDate) || undefined,
       recurrence,
       document: document ? document.replace(/\D/g, '') : "",
       paymentMethod,
