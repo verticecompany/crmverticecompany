@@ -16,12 +16,30 @@ export type GeminiDetailedValidation = GeminiValidationState & {
 
 const PREFERRED_MODEL_ORDER = [
   "gemini-flash-latest",
+  "gemini-3.5-flash-lite",
   "gemini-2.5-flash",
   "gemini-2.5-pro",
   "gemini-2.5-flash-lite",
   "gemini-2.0-flash",
   "gemini-1.5-flash"
 ];
+
+/** Timeout curto para validação de chave/modelo — o usuário espera a resposta na tela. */
+const VALIDATION_TIMEOUT_MS = Number(process.env.GEMINI_VALIDATION_TIMEOUT_MS || 15000);
+
+/**
+ * Google recusa alguns modelos para contas novas (ex.: gemini-2.5-flash
+ * "no longer available to new users"). Isso não é um erro definitivo da chave,
+ * então tratamos como "tenta o próximo candidato", igual a 404/indisponibilidade.
+ */
+function isModelUnavailableForAccount(lowerMessage: string): boolean {
+  return (
+    lowerMessage.includes("no longer available to new users") ||
+    lowerMessage.includes("not available to new users") ||
+    lowerMessage.includes("not available for your project") ||
+    lowerMessage.includes("deprecated")
+  );
+}
 
 export async function listAvailableGeminiModels(apiKey: string): Promise<string[]> {
   const key = String(apiKey || "").trim();
@@ -144,6 +162,7 @@ export async function validateGeminiKeyDetailed(
     new Set(
       [
         preferredModel,
+        "gemini-3.5-flash-lite",
         ...availableModels.slice(0, 4),
         "gemini-flash-latest",
         "gemini-2.5-flash",
@@ -161,7 +180,8 @@ export async function validateGeminiKeyDetailed(
         model: candidate,
         messages: [{ role: "user", content: "ok" }],
         maxOutputTokens: 10,
-        temperature: 0
+        temperature: 0,
+        timeoutMs: VALIDATION_TIMEOUT_MS
       });
       return {
         ok: true,
@@ -179,7 +199,10 @@ export async function validateGeminiKeyDetailed(
         lower.includes("404") ||
         lower.includes("503") ||
         lower.includes("unavailable") ||
-        lower.includes("overloaded");
+        lower.includes("overloaded") ||
+        lower.includes("high demand") ||
+        lower.includes("timeout") ||
+        isModelUnavailableForAccount(lower);
       if (shouldRetry) continue;
       break;
     }
@@ -207,6 +230,7 @@ export async function probeGeminiApiKey(
       [
         model || "gemini-flash-latest",
         "gemini-flash-latest",
+        "gemini-3.5-flash-lite",
         "gemini-2.5-flash",
         "gemini-2.5-pro",
         "gemini-2.5-flash-lite",
@@ -216,6 +240,7 @@ export async function probeGeminiApiKey(
     )
   );
   let lastError: any = null;
+  let allFailuresWereHighDemand = true;
 
   for (const candidate of candidates) {
     try {
@@ -224,28 +249,43 @@ export async function probeGeminiApiKey(
         model: candidate,
         messages: [{ role: "user", content: "Responda apenas: ok" }],
         maxOutputTokens: 16,
-        temperature: 0
+        temperature: 0,
+        timeoutMs: VALIDATION_TIMEOUT_MS
       });
       return null;
     } catch (e: any) {
       lastError = e;
       const lower = String(e?.message || e || "").toLowerCase();
-      const isRetryableModelError =
-        lower.includes("not found") ||
-        lower.includes("404") ||
-        lower.includes("is not supported") ||
+      const isHighDemand =
         lower.includes("503") ||
         lower.includes("502") ||
         lower.includes("500") ||
         lower.includes("service unavailable") ||
         lower.includes("unavailable") ||
         lower.includes("overloaded") ||
-        lower.includes("high demand");
+        lower.includes("high demand") ||
+        lower.includes("timeout");
+      const isRetryableModelError =
+        lower.includes("not found") ||
+        lower.includes("404") ||
+        lower.includes("is not supported") ||
+        isModelUnavailableForAccount(lower) ||
+        isHighDemand;
+      if (!isHighDemand) allFailuresWereHighDemand = false;
       if (isRetryableModelError) {
         continue;
       }
       break;
     }
+  }
+
+  if (allFailuresWereHighDemand && lastError) {
+    const rawHighDemand = String(lastError?.message || lastError || "");
+    return {
+      kind: "network",
+      userMessage: `Google Gemini (503 • alta demanda temporária): ${rawHighDemand}. Tente salvar novamente em alguns instantes.`,
+      raw: rawHighDemand
+    };
   }
 
   const raw = String(lastError?.message || lastError || "");

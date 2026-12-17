@@ -17,6 +17,8 @@ export type GeminiGenerateParams = {
   topP?: number;
   topK?: number;
   parts?: Part[];
+  /** Timeout específico para esta chamada (ex.: validação de chave, mais curto que o runtime normal). */
+  timeoutMs?: number;
 };
 
 export type GeminiGenerateResult = {
@@ -144,7 +146,8 @@ export async function geminiGenerateContent(
 
   try {
     const data = await withGeminiTimeout(
-      geminiGenerateViaRest(params, modelId, userParts, prior, imageModel)
+      geminiGenerateViaRest(params, modelId, userParts, prior, imageModel),
+      params.timeoutMs
     );
     const parsed = parseGeminiResponsePayload(data);
 

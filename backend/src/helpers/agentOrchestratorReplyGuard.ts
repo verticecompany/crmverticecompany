@@ -14,6 +14,29 @@ const ORCHESTRATOR_LEAK_PATTERNS = [
   /"actionSlug"\s*:/
 ];
 
+/**
+ * Trechos literais das instruções internas do agente (cabeçalhos do system prompt
+ * montado em promptV2Payload.ts / AgentOrchestratorService.ts / whatsappAgentConversationPolicy.ts).
+ * Um modelo mais fraco (ex.: Llama no modo de resposta direta, sem JSON) pode ecoar
+ * esses trechos em vez de responder — isso nunca pode chegar ao cliente.
+ */
+const INSTRUCTION_LEAK_PATTERNS = [
+  /ordem de prioridade das fontes/i,
+  /regras gerais\s*[:(]/i,
+  /roteiro\s*\(script\)/i,
+  /diretrizes de interpreta[cç][aã]o/i,
+  /script\s*\/\s*roteiro longo/i,
+  /cursor do roteiro/i,
+  /etapas do roteiro visual/i,
+  /historico recente completo/i,
+  /mem[oó]ria consolidada/i,
+  /actions dispon[ií]veis como ferramentas/i
+];
+
+function looksLikeInstructionLeak(text: string): boolean {
+  return INSTRUCTION_LEAK_PATTERNS.some((pattern) => pattern.test(text));
+}
+
 function stripMarkdownJsonFence(text: string): string {
   return String(text || "")
     .trim()
@@ -63,7 +86,7 @@ function parseJsonLoose(raw: string): unknown | null {
 
 function readNaturalLanguageField(value: unknown): string {
   const text = String(value || "").trim();
-  if (!text || looksLikeAgentOrchestratorJsonLeak(text)) return "";
+  if (!text || looksLikeAgentOrchestratorJsonLeak(text) || looksLikeInstructionLeak(text)) return "";
   return text;
 }
 
@@ -85,10 +108,14 @@ export function recoverCustomerReplyFromOrchestratorLeak(text: string): string |
   return null;
 }
 
-/** Remove vazamento de JSON interno; retorna string vazia se não houver texto seguro para o cliente. */
+/** Remove vazamento de JSON interno ou das instruções internas; retorna string vazia se não houver texto seguro para o cliente. */
 export function sanitizeOrchestratorCustomerReply(text: string): string {
   const raw = String(text || "").trim();
   if (!raw) return "";
+  if (looksLikeInstructionLeak(raw)) {
+    // Texto livre (modo sem JSON) ecoando trechos do system prompt: não há "reply" para recuperar.
+    return "";
+  }
   if (!looksLikeAgentOrchestratorJsonLeak(raw)) return raw;
   return recoverCustomerReplyFromOrchestratorLeak(raw) || "";
 }
