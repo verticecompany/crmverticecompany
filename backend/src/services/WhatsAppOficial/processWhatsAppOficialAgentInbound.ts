@@ -878,25 +878,34 @@ async function generateOficialAgentReplyText(params: {
     );
   }
 
-  try {
-    const openAiReply = await runOpenAiOficialDirectReply({
-      prompt,
-      ticket,
-      contact,
-      userText,
-      sideQuest
-    });
-    reply = softDeclineReplyIfNeeded(userText, openAiReply);
-    if (reply) {
-      logger.info(
-        `[WA-OFICIAL-AGENT] reply via openai chat ticket=${ticket.id} sideQuest=${!!sideQuest}`
+  // Este fallback usa o client OpenAI diretamente com prompt.apiKey. Só pode
+  // rodar quando o provider configurado no agente é mesmo "openai" — para
+  // Groq/Gemini/Grok/Anthropic isso manda a chave do provider errado para
+  // api.openai.com e sempre retorna 401 (ver ticket 54, Auto Capas/Groq).
+  // Já tentamos o provider correto duas vezes acima (orchestrator + direct
+  // reply), então aqui só faz sentido tentar de novo quando o provider já é
+  // openai.
+  if (provider === "openai") {
+    try {
+      const openAiReply = await runOpenAiOficialDirectReply({
+        prompt,
+        ticket,
+        contact,
+        userText,
+        sideQuest
+      });
+      reply = softDeclineReplyIfNeeded(userText, openAiReply);
+      if (reply) {
+        logger.info(
+          `[WA-OFICIAL-AGENT] reply via openai chat ticket=${ticket.id} sideQuest=${!!sideQuest}`
+        );
+        return { reply, geminiImages };
+      }
+    } catch (e: any) {
+      logger.warn(
+        `[WA-OFICIAL-AGENT] openai chat ticket=${ticket.id}: ${e?.message || e}`
       );
-      return { reply, geminiImages };
     }
-  } catch (e: any) {
-    logger.warn(
-      `[WA-OFICIAL-AGENT] openai chat ticket=${ticket.id}: ${e?.message || e}`
-    );
   }
 
   // Paridade Baileys: NÃO despejar texto da etapa como fallback LLM

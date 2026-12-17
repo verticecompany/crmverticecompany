@@ -844,17 +844,31 @@ function buildOrchestratorSystemPrompt(params: {
   actions: PromptSmartActionToolMetadata[];
   systemPrompt?: string;
   userText?: string;
+  /**
+   * Orçamento de tokens apertado (ex.: modelos Groq free-tier com TPM baixo,
+   * como openai/gpt-oss-120b em 8000 TPM). Corta regras/roteiro/histórico de
+   * forma muito mais agressiva para o request inteiro caber no limite do
+   * provedor (ver ticket 54, Auto Capas: "Request too large... Limit 8000,
+   * Requested 13097").
+   */
+  tightBudget?: boolean;
 }): string {
-  const recentTurns = recentTurnsFromMessages(params.recentMessages);
+  const tight = params.tightBudget === true;
+  const recentTurnsFull = recentTurnsFromMessages(params.recentMessages);
+  const recentTurns = tight ? recentTurnsFull.slice(-6) : recentTurnsFull;
   const digest = buildConversationContextDigest({
     ticket: params.ticket,
     promptId: params.prompt.id,
     promptStateKey: getPromptStateKey(params.prompt, params.prompt.id) || undefined,
     recentTurns,
-    maxTurns: 10
+    maxTurns: tight ? 6 : 10
   });
-  const promptText = String((params.prompt as any).prompt || "").trim().slice(0, 50000);
-  const attendanceScript = String((params.prompt as any).attendanceScript || "").trim().slice(0, 16000);
+  const promptText = String((params.prompt as any).prompt || "")
+    .trim()
+    .slice(0, tight ? 4000 : 50000);
+  const attendanceScript = String((params.prompt as any).attendanceScript || "")
+    .trim()
+    .slice(0, tight ? 2500 : 16000);
   const flowSteps = Array.isArray((params.prompt as any).attendanceFlowSteps)
     ? (params.prompt as any).attendanceFlowSteps
     : [];
@@ -866,7 +880,7 @@ function buildOrchestratorSystemPrompt(params: {
       ""
   )
     .trim()
-    .slice(0, 6000);
+    .slice(0, tight ? 1200 : 6000);
   const scope = buildWhatsappPromptScopePreamble(params.prompt);
   const flowAnchor = buildAttendanceFlowLlmAnchor(params.ticket, params.prompt.id);
   const roteiroCursor = buildRoteiroCursorHint(params.ticket, params.prompt, flowSteps);
@@ -989,9 +1003,9 @@ function buildOrchestratorSystemPrompt(params: {
     "",
     "HISTORICO RECENTE COMPLETO PARA CONTINUIDADE:",
     JSON.stringify(
-      recentTurns.slice(-16).map((turn) => ({
+      (tight ? recentTurns.slice(-6) : recentTurns.slice(-16)).map((turn) => ({
         role: turn.fromMe ? "assistant" : "user",
-        text: truncate(turn.body, 1200)
+        text: truncate(turn.body, tight ? 300 : 1200)
       })),
       null,
       2
@@ -1012,7 +1026,7 @@ function buildOrchestratorSystemPrompt(params: {
     "",
     "ETAPAS DO ROTEIRO VISUAL (JSON; ordem por stepNumber; alinhar com CURSOR DO ROTEIRO e estado do ticket):",
     JSON.stringify(
-      flowSteps.slice(0, 30).map((step: any) => ({
+      flowSteps.slice(0, tight ? 12 : 30).map((step: any) => ({
         stepNumber: step.stepNumber,
         title: step.title,
         objective: step.objective,
@@ -1023,10 +1037,10 @@ function buildOrchestratorSystemPrompt(params: {
       })),
       null,
       2
-    ).slice(0, 18000),
+    ).slice(0, tight ? 4000 : 18000),
     "",
     params.systemPrompt
-      ? ["PROMPT SISTEMA ADICIONAL (runtime):", String(params.systemPrompt).slice(0, 50000)].join("\n")
+      ? ["PROMPT SISTEMA ADICIONAL (runtime):", String(params.systemPrompt).slice(0, tight ? 6000 : 50000)].join("\n")
       : [
           "IDENTIDADE RESUMIDA (complementar às Regras):",
           JSON.stringify(
@@ -1050,7 +1064,7 @@ function buildOrchestratorSystemPrompt(params: {
       },
       null,
       2
-    ).slice(0, 30000)
+    ).slice(0, tight ? 2500 : 30000)
   ].join("\n");
 }
 
@@ -1613,7 +1627,13 @@ export async function runAgentOrchestrator(
                 : undefined
           }
         : {};
-  const maxTokens = getAgentOrchestratorMaxTokens(params.prompt);
+  // Groq free-tier (ex.: openai/gpt-oss-120b) tem TPM baixo (8000). Corta
+  // regras/roteiro/histórico de forma agressiva para esse provider para o
+  // request inteiro caber (ver ticket 54, Auto Capas: "Request too large...
+  // Limit 8000, Requested 13097"). Outros providers mantêm o orçamento cheio.
+  const maxTokens = useGroq
+    ? Math.min(getAgentOrchestratorMaxTokens(params.prompt), 1600)
+    : getAgentOrchestratorMaxTokens(params.prompt);
   const timeoutMs = Number(process.env.AGENT_LLM_FIRST_TIMEOUT_MS || 18000);
   let system = buildOrchestratorSystemPrompt({
     prompt: params.prompt,
@@ -1622,7 +1642,8 @@ export async function runAgentOrchestrator(
     recentMessages,
     actions,
     systemPrompt: params.systemPrompt,
-    userText: params.userText
+    userText: params.userText,
+    tightBudget: useGroq
   });
   if (knowledgeRuntime.enabled) {
     system = [
@@ -1701,9 +1722,9 @@ export async function runAgentOrchestrator(
       models: structuredModels,
       messages: [
         { role: "system", content: system },
-        ...recentMessages.slice(-16).map((m: any) => ({
+        ...(useGroq ? recentMessages.slice(-6) : recentMessages.slice(-16)).map((m: any) => ({
           role: m.fromMe ? "assistant" : "user",
-          content: String(m.body || "")
+          content: useGroq ? truncate(String(m.body || ""), 400) : String(m.body || "")
         })),
         { role: "user", content: user }
       ],
@@ -2656,7 +2677,8 @@ export async function runGroqWhatsappDirectReply(
       recentMessages,
       actions,
       systemPrompt: params.systemPrompt,
-      userText: params.userText
+      userText: params.userText,
+      tightBudget: true
     }),
     "",
     "Responda ao cliente em português do Brasil com texto natural (sem JSON).",
@@ -2670,18 +2692,21 @@ export async function runGroqWhatsappDirectReply(
     "Gere somente o texto que o cliente deve receber no WhatsApp."
   ].join("\n");
   try {
+    // Groq free-tier (ex.: openai/gpt-oss-120b) tem TPM baixo (8000). Histórico
+    // reduzido e truncado aqui, além do tightBudget no system prompt, para o
+    // request inteiro caber (ver ticket 54, Auto Capas).
     const result = await createGroqAgentResponse({
       apiKey,
       model,
       messages: [
         { role: "system", content: system },
-        ...recentMessages.slice(-16).map((m: any) => ({
+        ...recentMessages.slice(-6).map((m: any) => ({
           role: m.fromMe ? "assistant" : "user",
-          content: String(m.body || "")
+          content: truncate(String(m.body || ""), 400)
         })),
         { role: "user", content: user }
       ],
-      maxTokens: getAgentOrchestratorMaxTokens(params.prompt),
+      maxTokens: Math.min(getAgentOrchestratorMaxTokens(params.prompt), 1600),
       temperature:
         typeof (params.prompt as any).temperature === "number"
           ? (params.prompt as any).temperature
