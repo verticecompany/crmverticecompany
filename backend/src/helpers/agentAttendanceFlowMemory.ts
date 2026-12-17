@@ -370,7 +370,20 @@ export function plausibleFreeReplyAdvancesStep(visibleCustomerText: string, body
   if (isTrivialFlowInboundNoise(body)) return false;
   // Pergunta / pedido paralelo não é resposta à etapa (ex.: "Tem API oficial?")
   const bodyTrim = String(body || "").trim();
-  if (/\?/.test(bodyTrim) && bodyTrim.length >= 8) return false;
+  // Mas uma pergunta que só reafirma interesse no anúncio/produto (ex.: "Oi, vi o
+  // anúncio, ainda está disponível?") É uma resposta plausível à etapa de abertura —
+  // não é dúvida paralela, é o jeito natural do cliente confirmar interesse.
+  const looksLikeAdInterestOrAvailabilityReply =
+    /\b(an[uú]ncio|anuncio|ainda\s+(est[aá]|t[aá]|tem)|dispon[ií]vel|em\s+estoque)\b/i.test(
+      bodyTrim
+    );
+  if (
+    /\?/.test(bodyTrim) &&
+    bodyTrim.length >= 8 &&
+    !looksLikeAdInterestOrAvailabilityReply
+  ) {
+    return false;
+  }
   if (
     /\b(api|suporte|webhook|preco|preços|preco|instal|hospeda|codigo[\s-]?fonte|teste\s+gratis|configur|como\s+funciona)\b/i.test(
       bodyTrim

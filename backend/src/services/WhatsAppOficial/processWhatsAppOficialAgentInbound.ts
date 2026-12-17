@@ -73,6 +73,15 @@ import PromptFaqItem from "../../models/PromptFaqItem";
 import { loadPromptKnowledgeContext } from "../../helpers/loadPromptKnowledgeContext";
 import { buildAgentKnowledgeRuntime } from "../PromptServices/AgentKnowledgeRuntimeService";
 import { createOpenAiAgentResponse } from "../OpenAI/OpenAiResponsesService";
+import { createGroqAgentResponse } from "../../providers/groq/runtime/GroqAgentResponseService";
+import { resolveGroqModelId } from "../../providers/groq/utils/isGroqModel";
+import { createGeminiAgentResponse } from "../../providers/gemini/runtime/GeminiAgentResponseService";
+import { resolveGeminiModelId } from "../../providers/gemini/utils/isGeminiModel";
+import { createGrokAgentResponse } from "../../providers/grok/runtime/GrokAgentResponseService";
+import { resolveGrokModelId } from "../../providers/grok/utils/isGrokModel";
+import { createAnthropicAgentResponse } from "../../providers/anthropic/runtime/AnthropicAgentResponseService";
+import { resolveAnthropicModelId } from "../../providers/anthropic/utils/anthropicModelResolve";
+import { normalizeAgentModelId } from "../../providers/anthropic/utils/isClaudeModel";
 import {
   buildSoftDeclineDeferralReply,
   userExpressesSoftDeclineOrDeferral
@@ -121,10 +130,12 @@ function buildAgentSystemPrompt(prompt: any, ticket?: Ticket): string {
 function buildSideQuestSystemPrompt(
   prompt: any,
   knowledgeBlock?: string,
-  userText?: string
+  userText?: string,
+  ticket?: Ticket
 ): string {
   return buildSalesSideQuestSystemPrompt({
     prompt,
+    ticket,
     userText: String(userText || ""),
     rulesText: promptRulesTextForKnowledge(prompt),
     scriptContext: readPromptScriptContext(prompt),
@@ -166,6 +177,7 @@ function promptRulesTextForKnowledge(prompt: any): string {
 
 function buildSalesSideQuestSystemPrompt(params: {
   prompt: any;
+  ticket?: Ticket;
   userText: string;
   rulesText: string;
   scriptContext: string;
@@ -173,25 +185,28 @@ function buildSalesSideQuestSystemPrompt(params: {
 }): string {
   const kind = classifyCustomerSideQuest(params.userText);
   const topicHint =
-    kind === "api"
-      ? "Pergunta sobre API / WhatsApp Oficial."
+    kind === "pricing"
+      ? "Pergunta sobre preço — use só valor documentado; não invente."
       : kind === "support"
         ? "Pergunta sobre suporte / pós-venda / ajuda."
-        : kind === "pricing"
-          ? "Pergunta sobre preço — use só valor documentado; não invente."
-          : kind === "source_code"
-            ? "Pergunta sobre código-fonte / o que vem incluso / white-label."
-            : kind === "install" || kind === "hosting"
-              ? "Pergunta sobre instalação / hospedagem / VPS."
-              : kind === "features" || kind === "system"
-                ? "Pergunta sobre o que é o Vértice Company / funcionalidades."
-                : "Responda à dúvida do cliente.";
+        : kind === "api" ||
+            kind === "source_code" ||
+            kind === "install" ||
+            kind === "hosting" ||
+            kind === "features" ||
+            kind === "system"
+          ? "Pergunta técnica ou institucional sobre o produto/serviço oferecido — responda com base nas Regras Gerais e nos documentos/FAQ do agente, sem presumir qual é o negócio."
+          : "Responda à dúvida do cliente.";
+
+  const flowAnchor = params.ticket
+    ? buildAttendanceFlowLlmAnchor(params.ticket, Number(params.prompt.id))
+    : "";
 
   return [
-    "IDENTIDADE NESTE TURNO: você é vendedor especialista da Vértice Company CRM no WhatsApp — consultivo, seguro, objetivo e persuasivo. NÃO é robô nem FAQ mecânico.",
-    "Neste turno o cliente fez uma dúvida pontual (ou pediu para aprofundar o tema): interrompa o funil do roteiro, responda com inteligência e depois conduza com UMA pergunta útil (estrutura: RESPOSTA → BENEFÍCIO → PERGUNTA).",
+    "IDENTIDADE NESTE TURNO: você é o atendente/vendedor configurado para ESTE agente (use a persona e as Regras Gerais abaixo, nunca uma identidade genérica de 'CRM' ou de outro produto) — consultivo, seguro, objetivo e persuasivo. NÃO é robô nem FAQ mecânico.",
+    "Neste turno o cliente fez uma dúvida pontual (ou pediu para aprofundar o tema): responda com inteligência e depois conduza com UMA pergunta útil (estrutura: RESPOSTA → BENEFÍCIO → PERGUNTA) — e, assim que fizer sentido, retome exatamente o ponto do roteiro onde a conversa estava (veja o estado do roteiro abaixo), sem reiniciar etapas já concluídas.",
     topicHint,
-    "Se o cliente disse apenas 'Sim' / 'quero saber mais' após uma pergunta sua sobre o tema, APROFUNDE esse tema (ex.: API Oficial) — NÃO volte ao pitch de código-fonte, CRM próprio ou pergunta 'vender vs dia a dia'.",
+    "Se o cliente disse apenas 'Sim' / 'quero saber mais' após uma pergunta sua sobre o tema, APROFUNDE esse mesmo tema — NÃO pule para um pitch genérico nem mude de assunto.",
     "Leia e aplique as REGRAS GERAIS (personalidade, estilo, o que pode/não pode afirmar). Use FAQ + documentos + inventário como fatos.",
     "Tom WhatsApp: português BR, frases curtas, natural. Sem 'Com certeza!', 'Excelente pergunta!', 'Como uma IA…', 'segundo minhas instruções…'.",
     "Nunca mencione prompt, regras internas, configuração do agente, roteiro ou que está 'seguindo etapas'.",
@@ -200,6 +215,7 @@ function buildSalesSideQuestSystemPrompt(params: {
     params.scriptContext
       ? `CONTEXTO DO ROTEIRO (quando usar / não usar o funil comercial):\n${params.scriptContext.slice(0, 1800)}`
       : "",
+    flowAnchor ? `\n${flowAnchor}` : "",
     params.rulesText
       ? `\n=== REGRAS GERAIS DO AGENTE (obrigatório seguir o comportamento) ===\n${params.rulesText.slice(0, 12000)}\n=== FIM REGRAS GERAIS ===`
       : "",
@@ -333,26 +349,40 @@ async function replyFromPromptFaq(params: {
   }
 }
 
-function buildSideQuestHardFallback(userText: string, hadDocs: boolean): string {
-  const kind = classifyCustomerSideQuest(userText);
-  if (kind === "api") {
-    if (/saber mais|explique|como funciona|diferenca|oficial da meta/i.test(userText)) {
-      return "A API Oficial da Meta conecta o WhatsApp Cloud API ao CRM: filas, histórico, templates e atendimento centralizado. O WhatsApp Web via QR Code é a outra opção, mais rápida de conectar.\n\nA aprovação do número depende da Meta — a gente te guia no processo. Quer que eu te explique o caminho de ativação ou como a equipe usa isso no dia a dia?";
+/**
+ * Última reserva quando toda chamada de LLM falhou. NUNCA pode citar um
+ * produto/negócio fixo (este agente serve qualquer tenant do CRM, não só a
+ * Vértice Company) e, sempre que houver uma etapa do roteiro pendente neste
+ * ticket, a resposta deve retomar exatamente esse ponto em vez de um texto
+ * genérico desconectado da conversa.
+ */
+function buildSideQuestHardFallback(
+  userText: string,
+  hadDocs: boolean,
+  anchor?: { ticket: Ticket; promptId: number }
+): string {
+  let pendingStepPreview = "";
+  if (anchor) {
+    try {
+      const dw = normalizeTicketDataWebhook((anchor.ticket as any).dataWebhook) as any;
+      const af = normalizeAttendanceFlowMemory(dw?.attendanceFlow, anchor.promptId);
+      if (af.awaitingUserReply === true) {
+        pendingStepPreview = String(af.lastPresentedTextPreview || "").trim();
+      }
+    } catch {
+      pendingStepPreview = "";
     }
-    return "Sim. O Vértice Company trabalha com WhatsApp Web via QR Code e também com a API Oficial da Meta, para centralizar os atendimentos no CRM.\n\nVocê quer entender mais a parte da API Oficial ou como encaixa no seu atendimento?";
   }
-  if (kind === "support") {
-    return "Sim — a gente acompanha no pós-venda e na implantação. Me conta o que você precisa (instalação, API, uso do CRM ou outra dúvida) que eu te oriento com precisão.";
+
+  if (pendingStepPreview) {
+    return hadDocs
+      ? `Já te passo essa informação com calma. Pra eu continuar certinho: ${pendingStepPreview}`
+      : `Vou confirmar esse detalhe e já te retorno. Enquanto isso, me ajuda com isto: ${pendingStepPreview}`;
   }
-  if (kind === "source_code") {
-    return "O código-fonte do Vértice Company permite instalar, personalizar com a sua marca e evoluir o sistema. Você está pensando em usar internamente ou também revender?";
-  }
-  if (kind === "features" || kind === "system") {
-    return "O Vértice Company CRM reúne atendimento, vendas, tarefas, campanhas e agentes de IA em um só lugar. O que você mais precisa resolver hoje: WhatsApp, funil de vendas ou automação com IA?";
-  }
+
   return hadDocs
-    ? "Posso te explicar com base no material do produto. Me diga o ponto principal da sua dúvida que eu respondo direto."
-    : "Me conta o que você quer saber (API, suporte, preço, código-fonte ou instalação) que eu te respondo de forma direta.";
+    ? "Posso te explicar com mais detalhes. Me diga o ponto principal da sua dúvida que eu respondo direto."
+    : "Me conta um pouco mais sobre o que você precisa que eu te ajudo certinho.";
 }
 
 /**
@@ -366,6 +396,7 @@ async function runSideQuestKnowledgeReply(params: {
   userText: string;
 }): Promise<string> {
   const apiKey = String(params.prompt?.apiKey || "").trim();
+  const provider = String((params.prompt as any)?.__llmProvider || "openai");
   const rulesText = promptRulesTextForKnowledge(params.prompt);
   const scriptContext = readPromptScriptContext(params.prompt);
 
@@ -407,21 +438,16 @@ async function runSideQuestKnowledgeReply(params: {
     .trim();
 
   logger.info(
-    `[WA-OFICIAL-AGENT] knowledge side-quest ticket=${params.ticket.id} faq=${knowledge.faqHits} docs=${knowledge.sourceHits} excerpts=${excerpts.length} rulesChars=${rulesText.length}`
+    `[WA-OFICIAL-AGENT] knowledge side-quest ticket=${params.ticket.id} faq=${knowledge.faqHits} docs=${knowledge.sourceHits} excerpts=${excerpts.length} rulesChars=${rulesText.length} provider=${provider}`
   );
 
   if (!apiKey) {
     return buildSideQuestHardFallback(
       params.userText,
-      knowledge.hasAnyMaterial || excerpts.length > 0 || rulesText.length > 100
+      knowledge.hasAnyMaterial || excerpts.length > 0 || rulesText.length > 100,
+      { ticket: params.ticket, promptId: Number(params.prompt.id) }
     );
   }
-
-  const knowledgeRuntime = await buildAgentKnowledgeRuntime({
-    companyId: params.ticket.companyId,
-    promptId: Number(params.prompt.id),
-    forceForSideQuest: true
-  });
 
   const sourcesForLlm = [
     excerptBlock ? `TRECHOS MAIS RELEVANTES:\n${excerptBlock}` : "",
@@ -432,10 +458,113 @@ async function runSideQuestKnowledgeReply(params: {
 
   const system = buildSalesSideQuestSystemPrompt({
     prompt: params.prompt,
+    ticket: params.ticket,
     userText: params.userText,
     rulesText,
     scriptContext,
     sourcesForLlm
+  });
+
+  // Provedores não-OpenAI (Groq, Gemini, Grok, Anthropic): usar sempre o
+  // runtime do próprio provedor configurado no agente. Nunca instanciar o
+  // client OpenAI com a chave de outro provedor (ex.: chave gsk_ do Groq
+  // contra api.openai.com causa 401 "Incorrect API key provided").
+  if (provider !== "openai") {
+    const maxTokensNonOpenAi = Math.min(
+      Math.max(Number(params.prompt.maxTokens) || 2500, 2000),
+      4096
+    );
+    const temperatureNonOpenAi =
+      typeof params.prompt.temperature === "number"
+        ? params.prompt.temperature
+        : 0.4;
+    const messagesNonOpenAi = [
+      { role: "system", content: system },
+      {
+        role: "user",
+        content: [
+          `Pergunta do cliente: ${params.userText}`,
+          "Escreva só a mensagem final no WhatsApp.",
+          "Formato: responda a dúvida → mostre valor em 1 frase se couber → 1 pergunta para avançar."
+        ].join("\n")
+      }
+    ];
+
+    try {
+      let result: { content: string } | null = null;
+      if (provider === "groq") {
+        result = await createGroqAgentResponse({
+          apiKey,
+          model: resolveGroqModelId(String(params.prompt.model || "").trim()),
+          messages: messagesNonOpenAi,
+          maxTokens: maxTokensNonOpenAi,
+          temperature: temperatureNonOpenAi,
+          structuredJson: false
+        });
+      } else if (provider === "gemini") {
+        result = await createGeminiAgentResponse({
+          apiKey,
+          model: resolveGeminiModelId(String(params.prompt.model || "").trim()),
+          messages: messagesNonOpenAi,
+          maxTokens: maxTokensNonOpenAi,
+          temperature: temperatureNonOpenAi,
+          structuredJson: false
+        });
+      } else if (provider === "grok") {
+        result = await createGrokAgentResponse({
+          apiKey,
+          model: resolveGrokModelId(String(params.prompt.model || "").trim()),
+          messages: messagesNonOpenAi,
+          maxTokens: maxTokensNonOpenAi,
+          temperature: temperatureNonOpenAi,
+          structuredJson: false
+        });
+      } else if (provider === "anthropic") {
+        result = await createAnthropicAgentResponse({
+          apiKey,
+          model: resolveAnthropicModelId(
+            normalizeAgentModelId(String(params.prompt.model || "").trim())
+          ),
+          messages: messagesNonOpenAi,
+          maxTokens: maxTokensNonOpenAi,
+          temperature: temperatureNonOpenAi,
+          structuredJson: false
+        });
+      }
+
+      let text = sanitizeAgentCustomerVisibleText(String(result?.content || ""));
+      if (
+        text &&
+        (!sideQuestReplyIsOnTopic(params.userText, text) ||
+          /um turno\s*=|sem t[ií]tulos de se[cç]|infira transi|com base na documenta[cç][aã]o\/faq|segundo minhas instru[cç]|sou uma (ia|intelig[eê]ncia)/i.test(
+            text
+          ))
+      ) {
+        logger.warn(
+          `[WA-OFICIAL-AGENT] side-quest resposta inválida descartada ticket=${params.ticket.id} provider=${provider}`
+        );
+        text = "";
+      }
+      if (text) return text;
+    } catch (e: any) {
+      logger.warn(
+        `[WA-OFICIAL-AGENT] side-quest knowledge LLM ticket=${params.ticket.id} provider=${provider}: ${
+          e?.message || e
+        }`
+      );
+    }
+
+    return buildSideQuestHardFallback(
+      params.userText,
+      knowledge.hasAnyMaterial || excerpts.length > 0 || rulesText.length > 100,
+      { ticket: params.ticket, promptId: Number(params.prompt.id) }
+    );
+  }
+
+  const knowledgeRuntime = await buildAgentKnowledgeRuntime({
+    companyId: params.ticket.companyId,
+    promptId: Number(params.prompt.id),
+    forceForSideQuest: true
   });
 
   try {
@@ -535,7 +664,8 @@ async function runSideQuestKnowledgeReply(params: {
 
   return buildSideQuestHardFallback(
     params.userText,
-    knowledge.hasAnyMaterial || excerpts.length > 0 || rulesText.length > 100
+    knowledge.hasAnyMaterial || excerpts.length > 0 || rulesText.length > 100,
+    { ticket: params.ticket, promptId: Number(params.prompt.id) }
   );
 }
 
@@ -572,7 +702,8 @@ async function runOpenAiOficialDirectReply(params: {
     systemContent = buildSideQuestSystemPrompt(
       params.prompt,
       kn.block,
-      params.userText
+      params.userText,
+      params.ticket
     );
   }
   const messagesOpenAi: Array<{
@@ -722,7 +853,7 @@ async function generateOficialAgentReplyText(params: {
         maxChars: 20000,
         promptRulesText: promptRulesTextForKnowledge(prompt)
       });
-      sideQuestSystem = buildSideQuestSystemPrompt(prompt, kn.block, userText);
+      sideQuestSystem = buildSideQuestSystemPrompt(prompt, kn.block, userText, ticket);
     }
     const direct = await runProviderDirectReplyFallback({
       prompt,
@@ -777,7 +908,10 @@ async function generateOficialAgentReplyText(params: {
       maxChars: 8000,
       promptRulesText: promptRulesTextForKnowledge(prompt)
     });
-    const hard = buildSideQuestHardFallback(userText, kn.hasAnyMaterial);
+    const hard = buildSideQuestHardFallback(userText, kn.hasAnyMaterial, {
+      ticket,
+      promptId: Number(prompt.id)
+    });
     logger.warn(
       `[WA-OFICIAL-AGENT] anti-silêncio side-quest ticket=${ticket.id}`
     );
@@ -1228,9 +1362,15 @@ export async function processWhatsAppOficialAgentInbound(params: {
           maxChars: 4000,
           promptRulesText: promptRulesTextForKnowledge(prompt)
         });
-        reply = buildSideQuestHardFallback(bodyMessage, kn.hasAnyMaterial);
+        reply = buildSideQuestHardFallback(bodyMessage, kn.hasAnyMaterial, {
+          ticket,
+          promptId: Number(prompt.id)
+        });
       } catch {
-        reply = buildSideQuestHardFallback(bodyMessage, false);
+        reply = buildSideQuestHardFallback(bodyMessage, false, {
+          ticket,
+          promptId: Number(prompt.id)
+        });
       }
       logger.warn(
         `[WA-OFICIAL-AGENT] reply vazio — forçando anti-silêncio ticket=${ticket.id}`
@@ -1267,7 +1407,10 @@ export async function processWhatsAppOficialAgentInbound(params: {
       replied = n > 0;
       // Se o guard bloqueou tudo em side-quest, tenta fallback curto diferente
       if (!replied && isSideQuestTurn) {
-        const alt = buildSideQuestHardFallback(bodyMessage, true);
+        const alt = buildSideQuestHardFallback(bodyMessage, true, {
+          ticket,
+          promptId: Number(prompt.id)
+        });
         const n2 = await deliverWhatsAppOficialAgentReply({
           connection: whatsappConn,
           ticket,
@@ -1319,7 +1462,10 @@ export async function processWhatsAppOficialAgentInbound(params: {
     if (!replied) {
       const hard =
         isSideQuestTurn
-          ? buildSideQuestHardFallback(bodyMessage, true)
+          ? buildSideQuestHardFallback(bodyMessage, true, {
+              ticket,
+              promptId: Number(prompt.id)
+            })
           : "Desculpe, tive uma instabilidade agora. Pode repetir sua mensagem em uma frase?";
       try {
         const n = await deliverWhatsAppOficialAgentReply({
