@@ -27,16 +27,16 @@ export interface SendMetaCloudDirectParams {
   mediaMime?: string;
 }
 
+/**
+ * NÃO reescreve o número (não insere o 9º dígito). O wa_id que a Meta envia
+ * no webhook é a identidade exata do contato na Cloud API — "corrigir" para
+ * um formato "mais correto" de número BR faz o envio ir para um wa_id que a
+ * Meta não reconhece como o mesmo contato, e a mensagem nunca chega no
+ * celular do cliente mesmo com o envio "confirmado" pela Graph API.
+ * Mantém só a limpeza de caracteres não numéricos (espaços, +, parênteses).
+ */
 const normalizeBrazilMobile = (number: string): string => {
-  let finalNumber = String(number || "").replace(/\D/g, "");
-  if (finalNumber.startsWith("55") && finalNumber.length === 12) {
-    const ddd = finalNumber.substring(2, 4);
-    const numberPart = finalNumber.substring(4);
-    if (["7", "8", "9"].includes(numberPart[0])) {
-      finalNumber = `55${ddd}9${numberPart}`;
-    }
-  }
-  return finalNumber;
+  return String(number || "").replace(/\D/g, "");
 };
 
 /** Normaliza lista/botões para o schema exato da Cloud API. */
@@ -328,6 +328,11 @@ export const sendMetaCloudMessageDirect = async (
 
   try {
     const response = await postToMeta(cleanToken);
+    logger.info(
+      `[sendMetaCloudMessageDirect] Graph API resposta type=${params.type} to=${to} body=${JSON.stringify(
+        response.data
+      )}`
+    );
     const messageId = response.data?.messages?.[0]?.id;
     if (!messageId) {
       throw new Error("Meta não retornou ID da mensagem.");
@@ -335,6 +340,13 @@ export const sendMetaCloudMessageDirect = async (
     return messageId;
   } catch (err: any) {
     let metaError = err.response?.data?.error;
+    if (err.response?.data) {
+      logger.warn(
+        `[sendMetaCloudMessageDirect] Graph API erro type=${params.type} to=${to} body=${JSON.stringify(
+          err.response.data
+        )}`
+      );
+    }
 
     // Template com idioma errado (#132001): tenta pt_BR / pt / en / en_US
     if (params.type === "template" && isTemplateLanguageError(metaError)) {

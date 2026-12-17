@@ -247,11 +247,30 @@ export class ReceibedWhatsAppService {
 
     for (const status of statuses) {
       try {
+        const isFailed = String(status?.status || "").toLowerCase() === "failed";
+        if (isFailed) {
+          const err0 = Array.isArray(status?.errors) ? status.errors[0] : null;
+          logger.error(
+            `[WABA Webhook] status=failed wid=${status?.id} recipient_id=${status?.recipient_id} code=${err0?.code ?? "-"} message=${err0?.message || err0?.title || "-"} raw=${JSON.stringify(status)}`
+          );
+        } else {
+          logger.info(
+            `[WABA Webhook] status=${status?.status} wid=${status?.id} recipient_id=${status?.recipient_id}`
+          );
+        }
+
         const message = await Message.findOne({
           where: { wid: status.id, companyId }
         });
 
-        if (!message) continue;
+        if (!message) {
+          if (isFailed) {
+            logger.error(
+              `[WABA Webhook] status=failed wid=${status?.id} sem Message correspondente no banco (companyId=${companyId}) — motivo não pôde ser gravado no CRM.`
+            );
+          }
+          continue;
+        }
 
         const patch = mergeMetaDeliveryStatus(message, status);
         if (!patch) continue;

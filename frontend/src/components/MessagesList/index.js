@@ -1625,14 +1625,33 @@ const MessagesList = ({
     return null;
   };
 
+  const getMetaSendErrorReason = (message) => {
+    try {
+      const raw =
+        typeof message?.dataJson === "string"
+          ? JSON.parse(message.dataJson)
+          : message?.dataJson;
+      const sendError = raw?.sendError || raw?.metaTemplate?.sendError;
+      if (!sendError) return null;
+      const parts = [
+        sendError.message || sendError.title,
+        sendError.code ? `(código ${sendError.code})` : null
+      ].filter(Boolean);
+      return parts.join(" ") || null;
+    } catch {
+      return null;
+    }
+  };
+
   const renderMessageAck = (message) => {
     if (message.ack === -1) {
+      const reason = getMetaSendErrorReason(message);
       return (
         <ErrorOutline
           fontSize="small"
           className={classes.ackIcons}
           style={{ color: "#ef4444" }}
-          titleAccess="Falha no envio"
+          titleAccess={reason ? `Falha no envio: ${reason}` : "Falha no envio"}
         />
       );
     }

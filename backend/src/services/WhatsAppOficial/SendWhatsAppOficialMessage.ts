@@ -255,17 +255,12 @@ const SendWhatsAppOficialMessage = async ({
         console.warn(`[SendWhatsAppOficialMessage] AVISO: O token continha caracteres inválidos que foram removidos.`);
       }
 
-      // ✅ CORREÇÃO BRASIL: Verifica se o número é brasileiro (55), tem 12 dígitos (sem o 9) e é móvel
-      let finalNumber = contact.number;
-      if (finalNumber.startsWith("55") && finalNumber.length === 12) {
-        const ddd = finalNumber.substring(2, 4);
-        const numberPart = finalNumber.substring(4);
-        // Se o número começar com 7, 8 ou 9, assume-se que é móvel e adiciona o 9
-        if (["7", "8", "9"].includes(numberPart[0])) {
-           finalNumber = `55${ddd}9${numberPart}`;
-           console.log(`[SendWhatsAppOficialMessage] ⚠️ Corrigindo número BR sem 9º dígito: ${contact.number} -> ${finalNumber}`);
-        }
-      }
+      // NÃO reescrever o número: sempre enviar para o wa_id exatamente como
+      // veio do webhook da Meta (contact.number). Inserir o 9º dígito manda
+      // a mensagem para um wa_id diferente do contato real na Cloud API —
+      // a Graph API confirma o envio, mas a mensagem nunca chega no celular
+      // do cliente (ver tickets 31/37, 17/12).
+      const finalNumber = String(contact.number || "").replace(/\D/g, "");
 
       const url = `https://graph.facebook.com/v21.0/${phone_number_id}/messages`;
       
