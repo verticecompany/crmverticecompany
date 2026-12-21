@@ -52,6 +52,7 @@ import CreateOrUpdateContactService from "../ContactServices/CreateOrUpdateConta
 import { normalizeAgentConversationalMemory } from "../../helpers/agentConversationalMemory";
 import LeadPipeline from "../../models/LeadPipeline";
 import LeadPipelineStage from "../../models/LeadPipelineStage";
+import { getWbot } from "../../libs/wbot";
 
 interface ActionExecutionResult {
   success: boolean;
@@ -337,10 +338,16 @@ function inferHandlerBranch(action: PromptSmartAction, logicalSlug: string): str
     consultar_agenda: "consultarAgenda",
     ticket: "criarAtividade",
     criar_atividade: "criarAtividade",
-    agendamento: "agendamento"
+    agendamento: "agendamento",
+    avisar_grupo_whatsapp: "avisarGrupoWhatsapp",
+    avisar_grupo: "avisarGrupoWhatsapp",
+    notificar_grupo_whatsapp: "avisarGrupoWhatsapp"
   };
   if (byType[t]) return byType[t];
   if (/transfer/.test(s) || isTransferAlias(s)) return "transferirChamado";
+  if (/avisargrupo|avisogrupo|notificargrupo|grupowhatsapp|grupodewhatsapp/.test(s) || /avisargrupo|notificargrupo/.test(log)) {
+    return "avisarGrupoWhatsapp";
+  }
   if (
     log === "consultarprodutos" ||
     s === "consultarprodutos" ||
@@ -596,6 +603,9 @@ export async function executeSmartAction(
       case "enviarLink":
       case "enviar_link":
         result = await handleEnviarLink(ticket, contact, mergedVars);
+        break;
+      case "avisarGrupoWhatsapp":
+        result = await handleAvisarGrupoWhatsapp(ticket, contact, mergedVars, prompt);
         break;
       default:
         result = {
@@ -1384,10 +1394,154 @@ async function handleEnviarLink(
     ticketId: ticket.id,
     type: "enviar_link"
   });
-  
+
   return {
     success: true,
     message,
     data: { url, urlName }
+  };
+}
+
+const DEFAULT_GROUP_NOTICE_TEMPLATE = [
+  "🔔 PEDIDO DE ATENDIMENTO",
+  "Cliente: {nome}",
+  "Telefone: {telefone}",
+  "Resumo: {resumo}",
+  "Falta: confirmar o valor e agendar",
+  "Atender: {link}"
+].join("\n");
+
+function renderGroupNoticeTemplate(template: string, vars: Record<string, string>): string {
+  return String(template || "").replace(/\{\{\s*([a-zA-Z_]+)\s*\}\}|\{\s*([a-zA-Z_]+)\s*\}/g, (_match, a, b) => {
+    const key = String(a || b || "").trim().toLowerCase();
+    return Object.prototype.hasOwnProperty.call(vars, key) ? vars[key] : "";
+  });
+}
+
+/**
+ * "Avisar grupo no WhatsApp": envia um aviso de pedido de atendimento para um grupo
+ * de WhatsApp (conexão QR, JID terminado em @g.us) e, em seguida, transfere o ticket
+ * para o usuário/fila configurados, encerrando a resposta automática do agente
+ * (mesmo mecanismo de handleTransferirChamado — useIntegration:false, isBot:false,
+ * dataWebhook:null).
+ *
+ * Variáveis esperadas (configuradas na ação e/ou enviadas pelo agente via
+ * actionVariables no momento do function call):
+ *   - whatsappId: id da conexão QR usada para enviar a mensagem ao grupo (NUNCA a
+ *     conexão do próprio ticket — essa não é alterada por esta ação).
+ *   - groupJid: JID do grupo de destino, terminado em "@g.us".
+ *   - messageTemplate: texto com {nome}/{telefone}/{resumo}/{link} (opcional; usa
+ *     DEFAULT_GROUP_NOTICE_TEMPLATE quando ausente).
+ *   - resumo / resumoPedido / orderSummary: resumo do pedido (normalmente enviado
+ *     pelo agente no momento do function call; cai para um resumo automático da
+ *     conversa quando ausente).
+ *   - queueId / userId: para onde o ticket vai após o aviso (ex.: usuário "Auto
+ *     Capas Avenidas"). Mesma semântica de handleTransferirChamado.
+ *   - msgTransfer / responseMessage: mensagem opcional ao cliente após o aviso
+ *     (default: mensagem genérica de transferência para humano).
+ */
+async function handleAvisarGrupoWhatsapp(
+  ticket: Ticket,
+  contact: Contact,
+  variables: Record<string, unknown> | undefined,
+  prompt?: Prompt
+): Promise<ActionExecutionResult> {
+  const whatsappRaw = variables?.whatsappId;
+  const whatsappId =
+    whatsappRaw != null && Number.isFinite(Number(whatsappRaw)) ? Number(whatsappRaw) : NaN;
+  if (!Number.isFinite(whatsappId) || whatsappId <= 0) {
+    logger.warn(
+      `[SMART ACTION] avisarGrupoWhatsapp sem conexão configurada — ticket ${ticket.id}`
+    );
+    return {
+      success: false,
+      message: "Configure a conexão de WhatsApp (QR) usada para avisar o grupo."
+    };
+  }
+
+  const groupJid = sanitizeActionString(variables?.groupJid, 100);
+  if (!groupJid || !/@g\.us$/i.test(groupJid)) {
+    logger.warn(
+      `[SMART ACTION] avisarGrupoWhatsapp com groupJid inválido — ticket ${ticket.id}, groupJid=${groupJid}`
+    );
+    return {
+      success: false,
+      message: "Configure o grupo de destino (JID terminado em @g.us) na ação."
+    };
+  }
+
+  const whatsapp = await Whatsapp.findOne({
+    where: { id: whatsappId, companyId: ticket.companyId }
+  });
+  if (!whatsapp) {
+    logger.warn(
+      `[SMART ACTION] avisarGrupoWhatsapp com conexão inválida — ticket ${ticket.id}, whatsappId=${whatsappId}, company=${ticket.companyId}`
+    );
+    return {
+      success: false,
+      message: "Conexão de WhatsApp configurada para o aviso não foi encontrada."
+    };
+  }
+
+  const nome = firstNonEmpty(variables?.nome, variables?.contactName, contact?.name) || "Cliente";
+  const telefone =
+    firstNonEmpty(variables?.telefone, variables?.contactPhone, variables?.phone, contact?.number) || "";
+  let resumo = firstNonEmpty(
+    variables?.resumo,
+    variables?.resumoPedido,
+    variables?.orderSummary,
+    variables?.description,
+    variables?.interest
+  );
+  if (!resumo) {
+    resumo = await buildConversationSummary(ticket, 12);
+  }
+
+  const frontendBase = String(process.env.FRONTEND_URL || "").replace(/\/$/, "");
+  const ticketUuid = String((ticket as any).uuid || "").trim();
+  const link = frontendBase && ticketUuid
+    ? `${frontendBase}/tickets/${ticketUuid}`
+    : `ticket #${ticket.id}`;
+
+  const template = sanitizeActionString(variables?.messageTemplate, 4000) || DEFAULT_GROUP_NOTICE_TEMPLATE;
+  const text = renderGroupNoticeTemplate(template, { nome, telefone, resumo, link });
+
+  try {
+    const wbot = await getWbot(whatsappId);
+    await wbot.sendMessage(groupJid, { text });
+  } catch (e) {
+    logger.error(
+      `[SMART ACTION] avisarGrupoWhatsapp falha ao enviar para o grupo — ticket ${ticket.id}, whatsappId=${whatsappId}, groupJid=${groupJid}`,
+      e as any
+    );
+    return {
+      success: false,
+      message: "Não foi possível enviar o aviso para o grupo agora."
+    };
+  }
+
+  logger.info(
+    `[SMART ACTION] avisarGrupoWhatsapp enviado ticket=${ticket.id} whatsappId=${whatsappId} groupJid=${groupJid}`
+  );
+
+  // Transfere o ticket (fila/usuário configurados) e encerra o bot, sem alterar a
+  // conexão do próprio ticket (não repassamos whatsappId aqui — esse campo em
+  // handleTransferirChamado trocaria o canal do ticket, o que não é o objetivo).
+  const transferVars: Record<string, unknown> = {
+    ...variables,
+    whatsappId: undefined
+  };
+  delete transferVars.whatsappId;
+  const transferResult = await handleTransferirChamado(ticket, contact, transferVars, prompt);
+  if (!transferResult.success) {
+    logger.warn(
+      `[SMART ACTION] avisarGrupoWhatsapp: aviso enviado mas transferência falhou — ticket ${ticket.id}: ${transferResult.message}`
+    );
+  }
+
+  return {
+    success: true,
+    message: transferResult.message || "",
+    data: { groupJid, whatsappId, text, transfer: transferResult.data }
   };
 }

@@ -65,6 +65,7 @@ import axios from "axios";
 import QuickMessageComponent from "../models/QuickMessageComponent";
 import CreateService from "../services/QuickMessageService/CreateService";
 import QuickMessage from "../models/QuickMessage";
+import ListWhatsAppGroupsService from "../services/WhatsappService/ListWhatsAppGroupsService";
 
 interface WhatsappData {
   name: string;
@@ -863,6 +864,22 @@ export const show = async (req: Request, res: Response): Promise<Response> => {
   const whatsapp = await ShowWhatsAppService(whatsappId, companyId, session, +userId);
 
   return res.status(200).json(whatsapp);
+};
+
+/**
+ * Lista os grupos de WhatsApp que a conexão (sessão QR/Baileys) participa.
+ * Usado pelo seletor de "grupo de destino" em ações inteligentes do agente
+ * (ex.: "Avisar grupo no WhatsApp").
+ */
+export const listGroups = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { whatsappId } = req.params;
+  const { companyId } = req.user;
+
+  const groups = await ListWhatsAppGroupsService({ whatsappId, companyId });
+  return res.status(200).json({ groups });
 };
 
 export const update = async (req: Request, res: Response): Promise<Response> => {
