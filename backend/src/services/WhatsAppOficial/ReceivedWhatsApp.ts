@@ -1141,6 +1141,8 @@ export class ReceibedWhatsAppService {
                 email: contact.email || ""
               };
 
+              const interactivePress =
+                (message as any).interactiveReplyId || message.text || "";
               await ActionsWebhookService(
                 whatsapp.id,
                 cfg.details.idFlow,
@@ -1151,7 +1153,7 @@ export class ReceibedWhatsAppService {
                 ticket.dataWebhook,
                 cfg.details,
                 ticket.hashFlowId,
-                message.text || "",
+                interactivePress,
                 ticket.id,
                 numberPhrase
               );
@@ -1207,6 +1209,8 @@ export class ReceibedWhatsAppService {
                 email: contact.email || ""
               };
 
+              const interactivePressRecovery =
+                (message as any).interactiveReplyId || message.text || "";
               await ActionsWebhookService(
                 whatsapp.id,
                 recoveredFlowId,
@@ -1217,7 +1221,7 @@ export class ReceibedWhatsAppService {
                 ticket.dataWebhook,
                 minimalDetails,
                 recoveryHash,
-                message.text || "",
+                interactivePressRecovery,
                 ticket.id,
                 numberPhrase
               );
@@ -1631,6 +1635,21 @@ export class ReceibedWhatsAppService {
                   error
                 );
               }
+            }
+
+            // Fallback de fila padrão (sendIdQueue) quando nenhum fluxo/agente assumiu a conversa
+            await ticket.reload();
+            if (
+              !ticket.queueId &&
+              whatsapp.sendIdQueue &&
+              !ticket.flowWebhook &&
+              !whatsapp.promptId
+            ) {
+              await UpdateTicketService({
+                ticketData: { queueId: whatsapp.sendIdQueue },
+                ticketId: ticket.id,
+                companyId
+              });
             }
           } catch (error) {
             console.error(

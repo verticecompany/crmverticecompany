@@ -53,6 +53,25 @@ import { flowbuilderIntegration } from "../WbotServices/wbotMessageListener";
 import { handleOpenAiFlow } from "../IntegrationsServices/OpenAiService";
 import { IOpenAi } from "../../@types/openai";
 import { FlowBuilderModel } from "../../models/FlowBuilder";
+import {
+  FlowVariableContext,
+  hydrateTicketFlowVariables,
+  resolveFlowTemplate,
+  setTicketFlowVariable,
+  setTicketFlowVariablesBulk
+} from "./flowVariableResolver";
+import {
+  handleAiAgentHandoffFlowNode,
+  handleAiClassifyFlowNode,
+  handleCrmFlowNode,
+  handleEndFlowNode,
+  handleInteractiveChoiceFlowNode,
+  handleQuestionFlowNode,
+  handleSimpleConditionFlowNode,
+  handleTagActionFlowNode,
+  handleTransferDepartmentFlowNode,
+  handleUpdateContactFlowNode
+} from "./flowNodeHandlers";
 
 
 declare global {
@@ -80,44 +99,14 @@ interface DataNoWebhook {
   email: string;
 }
 
-const processVariableValue = (text: string, dataWebhook: any, ticketId?: number): string => {
+const processVariableValue = (
+  text: string,
+  dataWebhook: any,
+  ticketId?: number,
+  ticket?: Ticket | null
+): string => {
   if (!text) return "";
-
-
-  if (text.includes("${")) {
-    const regex = /\${([^}]+)}/g;
-    let match;
-    let processedText = text;
-
-    while ((match = regex.exec(text)) !== null) {
-      const variableName = match[1];
-
-
-      let variableValue = null;
-
-      if (ticketId) {
-        const ticketSpecificVar = `${ticketId}_${variableName}`;
-        variableValue = global.flowVariables[ticketSpecificVar];
-      }
-
-
-      if (variableValue === null || variableValue === undefined) {
-        variableValue = global.flowVariables[variableName];
-      }
-
-
-      if (variableValue !== null && variableValue !== undefined) {
-        processedText = processedText.replace(
-          match[0],
-          variableValue.toString()
-        );
-      }
-    }
-
-    return processedText;
-  }
-
-  return text;
+  return resolveFlowTemplate(text, { ticket, dataWebhook });
 };
 
 const compareValues = (value1: string, value2: string, operator: string): boolean => {
@@ -304,7 +293,15 @@ export const ActionsWebhookService = async (
       }
     }
 
-    ticket = await Ticket.findByPk(idTicket);
+    ticket = await Ticket.findByPk(idTicket, {
+      include: [{ model: Contact, as: "contact" }]
+    });
+    if (ticket) {
+      hydrateTicketFlowVariables(ticket, dataWebhook);
+      if (pressKey && String(pressKey).trim() !== "") {
+        await setTicketFlowVariable(ticket, "lastUserMessage", String(pressKey).trim(), false);
+      }
+    }
     if (ticket && !ticket.flowWebhook) {
       await ticket.update({
         flowWebhook: true,
@@ -495,6 +492,138 @@ export const ActionsWebhookService = async (
 
       console.log("nodeSelected.type", nodeSelected.type);
 
+      const flowVarCtx: FlowVariableContext = {
+        ticket,
+        dataWebhook,
+        details,
+        dataNoWebhook: {
+          nome: createFieldJsonName,
+          numero: numberClient,
+          email: createFieldJsonEmail
+        }
+      };
+
+      if (
+        [
+          "crm",
+          "update_contact",
+          "ai_classify",
+          "ai_agent_handoff",
+          "button_message",
+          "list_message",
+          "question",
+          "condition",
+          "transfer_department",
+          "action",
+          "end"
+        ].includes(nodeSelected.type)
+      ) {
+        if (!(await ensureTicket())) continue;
+
+        let handlerResult: {
+          handled: boolean;
+          stopFlow?: boolean;
+          nextNodeId?: string;
+          returnValue?: string;
+        } = { handled: false };
+
+        if (nodeSelected.type === "crm") {
+          handlerResult = await handleCrmFlowNode({
+            nodeSelected,
+            ticket,
+            companyId,
+            varCtx: flowVarCtx
+          });
+        } else if (nodeSelected.type === "update_contact") {
+          handlerResult = await handleUpdateContactFlowNode({
+            nodeSelected,
+            ticket,
+            companyId,
+            varCtx: flowVarCtx
+          });
+        } else if (nodeSelected.type === "action") {
+          handlerResult = await handleTagActionFlowNode({
+            nodeSelected,
+            ticket,
+            companyId
+          });
+        } else if (nodeSelected.type === "transfer_department") {
+          handlerResult = await handleTransferDepartmentFlowNode({
+            nodeSelected,
+            ticket,
+            whatsapp,
+            companyId,
+            varCtx: flowVarCtx
+          });
+        } else if (nodeSelected.type === "ai_agent_handoff") {
+          handlerResult = await handleAiAgentHandoffFlowNode({
+            nodeSelected,
+            ticket,
+            companyId,
+            varCtx: flowVarCtx
+          });
+        } else if (nodeSelected.type === "ai_classify") {
+          handlerResult = await handleAiClassifyFlowNode({
+            nodeSelected,
+            ticket,
+            companyId,
+            pressKey,
+            varCtx: flowVarCtx,
+            connects: connectStatic
+          });
+        } else if (
+          nodeSelected.type === "button_message" ||
+          nodeSelected.type === "list_message"
+        ) {
+          handlerResult = await handleInteractiveChoiceFlowNode({
+            nodeSelected,
+            ticket,
+            whatsapp,
+            companyId,
+            idFlowDb,
+            hashWebhookId,
+            pressKey,
+            varCtx: flowVarCtx,
+            connects: connectStatic,
+            numberClient
+          });
+        } else if (nodeSelected.type === "question") {
+          handlerResult = await handleQuestionFlowNode({
+            nodeSelected,
+            ticket,
+            whatsapp,
+            companyId,
+            idFlowDb,
+            hashWebhookId,
+            pressKey,
+            varCtx: flowVarCtx,
+            connects: connectStatic,
+            numberClient
+          });
+        } else if (nodeSelected.type === "condition") {
+          handlerResult = await handleSimpleConditionFlowNode({
+            nodeSelected,
+            varCtx: flowVarCtx,
+            connects: connectStatic,
+            compareValuesFn: compareValues
+          });
+        } else if (nodeSelected.type === "end") {
+          handlerResult = await handleEndFlowNode({ ticket });
+        }
+
+        if (handlerResult.stopFlow) {
+          return handlerResult.returnValue || "stopped";
+        }
+
+        if (handlerResult.nextNodeId) {
+          next = handlerResult.nextNodeId;
+          noAlterNext = true;
+          pressKey = undefined;
+          execFn = "";
+          continue;
+        }
+      }
+
       if (nodeSelected.type === "tag") {
         const tagFind = await Tag.findByPk(nodeSelected.data.tag.id);
 
@@ -539,30 +668,21 @@ export const ActionsWebhookService = async (
       }
 
       if (nodeSelected.type === "message") {
-        if (dataWebhook === "") {
-          msg = {
-            body: nodeSelected.data.label,
-            number: numberClient,
-            companyId: companyId
-          };
-        } else {
-          const dataLocal = {
-            nome: createFieldJsonName,
-            numero: numberClient,
-            email: createFieldJsonEmail
-          };
-          msg = {
-            body: replaceMessages(
-              nodeSelected.data.label,
-              details,
-              dataWebhook,
-              dataLocal,
-              idTicket
-            ),
-            number: numberClient,
-            companyId: companyId
-          };
-        }
+        const rawText = nodeSelected.data?.content || nodeSelected.data?.label || "";
+        const dataLocal = {
+          nome: createFieldJsonName,
+          numero: numberClient,
+          email: createFieldJsonEmail
+        };
+        msg = {
+          body: resolveFlowTemplate(
+            replaceMessages(rawText, details, dataWebhook, dataLocal, idTicket),
+            { ticket, dataWebhook, details, dataNoWebhook: dataLocal },
+            { emptyMissingMustache: true }
+          ),
+          number: numberClient,
+          companyId: companyId
+        };
 
         console.log("msg", msg);
 
@@ -790,15 +910,32 @@ export const ActionsWebhookService = async (
 
           // Se inputResponded é true, significa que estamos retomando o fluxo após uma resposta
           // Neste caso, devemos continuar para o próximo nó sem processar este input novamente
-          if (inputResponded) {
+          const isResumingWaitingInput =
+            inputResponded ||
+            Boolean(
+              pressKey &&
+                ticket?.dataWebhook?.waitingInput &&
+                ticket?.dataWebhook?.inputVariableName === variableName
+            );
+
+          if (isResumingWaitingInput) {
             console.log(`[INPUT NODE] Retomando fluxo após resposta - Ticket ${ticket.id}`);
 
+            if (pressKey && !thisInputResponded) {
+              await setTicketFlowVariable(ticket, variableName, String(pressKey).trim(), true);
+            }
+
             // Recuperar o valor do próximo nó salvo anteriormente
-            const savedNext = global.flowVariables[`${inputIdentifier}_next`];
+            const savedNext =
+              global.flowVariables[`${inputIdentifier}_next`] ||
+              ticket?.dataWebhook?.nextNodeId;
             console.log(`[INPUT NODE] Próximo nó salvo: ${savedNext}`);
 
             if (savedNext) {
               next = savedNext;
+              pressKey = undefined;
+              execFn = "";
+              noAlterNext = true;
               // Limpar a variável após uso
               delete global.flowVariables[`${inputIdentifier}_next`];
               console.log(`[INPUT NODE] Continuando para próximo nó: ${next}`);
@@ -815,7 +952,7 @@ export const ActionsWebhookService = async (
 
             // Pular para o próximo nó sem processar mais este nó
             continue;
-          } else if (!inputResponded && thisInputResponded) {
+          } else if (!isResumingWaitingInput && thisInputResponded) {
             // Se não estamos retomando o fluxo mas o input já foi respondido, pular
             console.log(`[INPUT NODE] Input já respondido anteriormente - pulando - Ticket ${ticket.id}`);
             continue;
@@ -963,36 +1100,30 @@ export const ActionsWebhookService = async (
       if (nodeSelected.type === "variable") {
         try {
           const variableName = nodeSelected.data.variableName;
-          let variableValue = nodeSelected.data.variableValue;
+          let variableValue =
+            nodeSelected.data.variableValue ?? nodeSelected.data.value;
 
           if (variableName) {
-            // Processar o valor da variável usando replaceMessages se contiver variáveis
-            if (typeof variableValue === "string" && variableValue.includes("${")) {
+            if (typeof variableValue === "string") {
               const dataLocal = {
                 nome: createFieldJsonName,
                 numero: numberClient,
                 email: createFieldJsonEmail
               };
-
-              variableValue = replaceMessages(
-                variableValue,
-                details,
-                dataWebhook,
-                dataLocal,
-                idTicket
+              variableValue = resolveFlowTemplate(
+                replaceMessages(
+                  variableValue,
+                  details,
+                  dataWebhook,
+                  dataLocal,
+                  idTicket
+                ),
+                { ticket, dataWebhook, details, dataNoWebhook: dataLocal },
+                { emptyMissingMustache: true }
               );
             }
 
-            global.flowVariables = global.flowVariables || {};
-
-            // Salvar a variável globalmente
-            global.flowVariables[variableName] = variableValue;
-
-            // Se temos um ticketId, salvar também como variável específica do ticket
-            if (idTicket) {
-              const ticketSpecificVar = `${idTicket}_${variableName}`;
-              global.flowVariables[ticketSpecificVar] = variableValue;
-            }
+            await setTicketFlowVariable(ticket, variableName, variableValue, true);
           }
         } catch (error) {
         }
@@ -2615,34 +2746,16 @@ const replaceMessages = (
   if (!message) return "";
 
   try {
-    global.flowVariables = global.flowVariables || {};
+    const resolvedByTemplate = resolveFlowTemplate(
+      message,
+      { dataWebhook, details, dataNoWebhook },
+      { emptyMissingMustache: false }
+    );
 
-    const regexNewFormat = /\$\{([^}]+)\}/g;
-    let processedMessage = message.replace(regexNewFormat, (match, varName) => {
-      let varValue = global.flowVariables[varName];
-
-      // Se temos um ticketId, verificar primeiro a variável específica do ticket
-      if (ticketId) {
-        const ticketSpecificVar = `${ticketId}_${varName}`;
-        const ticketSpecificValue = global.flowVariables[ticketSpecificVar];
-        if (ticketSpecificValue !== undefined && ticketSpecificValue !== null) {
-          varValue = ticketSpecificValue;
-        }
-      }
-
-      if (varValue !== undefined) {
-        return typeof varValue === "object"
-          ? JSON.stringify(varValue)
-          : String(varValue);
-      }
-
-      return match;
-    });
-
-    const matches = processedMessage.match(/\{([^}]+)\}/g);
+    const matches = resolvedByTemplate.match(/\{([^}]+)\}/g);
 
     if (dataWebhook && dataNoWebhook) {
-      let newTxt = processedMessage;
+      let newTxt = resolvedByTemplate;
       if (dataNoWebhook.nome) {
         newTxt = newTxt.replace(/{+nome}+/g, dataNoWebhook.nome);
       }
@@ -2658,7 +2771,7 @@ const replaceMessages = (
 
     if (matches && matches.includes("inputs")) {
       const placeholders = matches.map(match => match.replace(/\{|\}/g, ""));
-      let newText = processedMessage;
+      let newText = resolvedByTemplate;
       placeholders.map(item => {
         const value = details["inputs"].find(
           itemLocal => itemLocal.keyValue === item
@@ -2675,7 +2788,7 @@ const replaceMessages = (
       });
       return newText;
     } else {
-      return processedMessage;
+      return resolvedByTemplate;
     }
   } catch (error) {
     logger.error(`Erro ao processar variáveis: ${error}`);

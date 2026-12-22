@@ -54,6 +54,8 @@ import CreateLeadSaleModal from "../../components/CreateLeadSaleModal";
 import LeadSaleCongratsModal from "../../components/LeadSaleCongratsModal";
 import LeadSaleDeleteModal from "../../components/LeadSaleDeleteModal";
 import LeadCompanyModal from "../../components/LeadCompanyModal";
+import CrmAutomationsDialog from "../../components/CrmAutomationsDialog";
+import FlashOnIcon from "@material-ui/icons/FlashOn";
 import convertedLeadsService from "../../services/convertedLeadsService";
 import {
   resolveWonStageKey,
@@ -1406,6 +1408,7 @@ const LeadsSales = () => {
     return localStorage.getItem("leads_selected_pipeline") || "default";
   });
   const [pipelineDrawerOpen, setPipelineDrawerOpen] = useState(false);
+  const [crmAutoOpen, setCrmAutoOpen] = useState(false);
   const [anchorPipeline, setAnchorPipeline] = useState(null);
 
   useEffect(() => {
@@ -1663,6 +1666,15 @@ const LeadsSales = () => {
         style={{ color: '#6b7280', padding: 4, width: 32, height: 32 }}
       >
         {isFullscreen ? <FullscreenExitIcon style={{ fontSize: 18 }} /> : <ZoomOutMapIcon style={{ fontSize: 18 }} />}
+      </IconButton>
+      <IconButton
+        title="Automações CRM"
+        color="default"
+        size="small"
+        style={{ color: '#6b7280', padding: 4, width: 32, height: 32 }}
+        onClick={() => setCrmAutoOpen(true)}
+      >
+        <FlashOnIcon style={{ fontSize: 18 }} />
       </IconButton>
       <IconButton
         title="Configurações"
@@ -3232,6 +3244,10 @@ const LeadsSales = () => {
             }
           }
         }}
+      />
+      <CrmAutomationsDialog
+        open={crmAutoOpen}
+        onClose={() => setCrmAutoOpen(false)}
       />
     </>
   );

@@ -56,6 +56,16 @@ export type PromptV2AttendanceSettings = {
   scriptContext?: string;
 };
 
+export type PromptV2Orchestration = {
+  agentTier?: "single" | "orchestrator" | "specialist";
+  parentAgentId?: number | null;
+  specialistPromptIds?: number[];
+  ensureOpportunityOnHandoff?: boolean;
+  crmAutoSummaryOnHandoff?: boolean;
+  closureKeywords?: string[];
+  transferKeywords?: string[];
+};
+
 export type PromptV2Body = {
   schemaVersion: 2;
   integration: PromptV2Integration;
@@ -144,6 +154,7 @@ export type PromptV2Body = {
   }>;
   /** Proatividade legada (JSON) — opcional */
   proactive?: Record<string, unknown>;
+  orchestration?: PromptV2Orchestration;
   transferChamado?: {
     queueId?: number | string | null;
     userId?: number | string | null;
@@ -289,6 +300,29 @@ export function buildV2StructuredPromptText(v2: PromptV2Body, promptId: number |
   if (media.length) {
     lines.push("## Biblioteca de mídias");
     lines.push(safeJson(media, 6000));
+  }
+
+  const orch = v2.orchestration;
+  if (orch && typeof orch === "object") {
+    const orchLines: string[] = [];
+    if (orch.agentTier === "orchestrator") {
+      orchLines.push("Papel na hierarquia: Orquestrador Comercial (coordena especialistas e evita repetir perguntas já respondidas no resumo/histórico).");
+    } else if (orch.agentTier === "specialist") {
+      orchLines.push("Papel na hierarquia: Especialista (atua no objetivo específico sem repetir perguntas já coletadas anteriormente).");
+    }
+    if (Array.isArray(orch.specialistPromptIds) && orch.specialistPromptIds.length > 0) {
+      orchLines.push(`Especialistas vinculados (IDs): ${orch.specialistPromptIds.join(", ")}`);
+    }
+    if (Array.isArray(orch.transferKeywords) && orch.transferKeywords.length > 0) {
+      orchLines.push(`Gatilhos de transferência humana: ${orch.transferKeywords.join(", ")}`);
+    }
+    if (Array.isArray(orch.closureKeywords) && orch.closureKeywords.length > 0) {
+      orchLines.push(`Sinais de encerramento cordial: ${orch.closureKeywords.join(", ")}`);
+    }
+    if (orchLines.length > 0) {
+      lines.push("## Orquestração e Regras de Handoff");
+      lines.push(orchLines.join("\n"));
+    }
   }
 
   let out = lines.join("\n\n").trim();
@@ -704,8 +738,27 @@ export function expandPromptV2ToLegacy(
   };
 
   const transfer = v2.transferChamado || {};
+  const orch = v2.orchestration || {};
   const produtividade = {
     proactive: v2.proactive && typeof v2.proactive === "object" ? v2.proactive : {},
+    orchestration: {
+      agentTier: orch.agentTier || "single",
+      parentAgentId:
+        orch.parentAgentId != null && Number.isFinite(Number(orch.parentAgentId))
+          ? Number(orch.parentAgentId)
+          : null,
+      specialistPromptIds: Array.isArray(orch.specialistPromptIds)
+        ? orch.specialistPromptIds.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0)
+        : [],
+      ensureOpportunityOnHandoff: orch.ensureOpportunityOnHandoff === true,
+      crmAutoSummaryOnHandoff: orch.crmAutoSummaryOnHandoff === true,
+      closureKeywords: Array.isArray(orch.closureKeywords)
+        ? orch.closureKeywords.map((s) => String(s || "").trim()).filter(Boolean)
+        : [],
+      transferKeywords: Array.isArray(orch.transferKeywords)
+        ? orch.transferKeywords.map((s) => String(s || "").trim()).filter(Boolean)
+        : []
+    },
     actions: {
       enabled: smartActions.length
         ? smartActions.map((a) => String(a.type || a.name).slice(0, 80))

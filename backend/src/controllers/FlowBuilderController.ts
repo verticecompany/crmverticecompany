@@ -18,6 +18,7 @@ import UploadAllFlowBuilderService from "../services/FlowBuilderService/UploadAl
 import CreateFlowFromTemplateService from "../services/FlowBuilderService/CreateFlowFromTemplateService";
 import { AUTOMATION_TEMPLATES } from "../services/FlowBuilderService/automationTemplates";
 import { testPromptSandboxChat } from "../services/PromptServices/PromptCapacityAndKeyService";
+import ImportExternalFlowService from "../services/FlowBuilderService/ImportExternalFlowService";
 import AppError from "../errors/AppError";
 
 export const createFlow = async (
@@ -307,4 +308,22 @@ export const simulateFlowAi = async (
     ...result,
     promptPreview: rawPrompt
   });
+};
+
+export const importFlow = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { companyId } = req.user;
+  const userId = parseInt(req.user.id, 10);
+  const { name, flowJson } = req.body || {};
+
+  const imported = await ImportExternalFlowService({
+    companyId,
+    userId,
+    name,
+    flowJson
+  });
+
+  return res.status(200).json(imported);
 };

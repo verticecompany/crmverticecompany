@@ -111,6 +111,7 @@ import TicketList from "../models/TicketList";
 import TicketListContact from "../models/TicketListContact";
 import RegistroGratis from "../models/RegistroGratis";
 import FreeTrialIpSignup from "../models/FreeTrialIpSignup";
+import CrmAutomationRule from "../models/CrmAutomationRule";
 
 // eslint-disable-next-line
 const dbConfig = require("../config/database");
@@ -290,7 +291,8 @@ const models = [
   TicketList,
   TicketListContact,
   RegistroGratis,
-  FreeTrialIpSignup
+  FreeTrialIpSignup,
+  CrmAutomationRule
 ];
 
 sequelize.addModels(models);

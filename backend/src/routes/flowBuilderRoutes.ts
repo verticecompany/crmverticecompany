@@ -39,4 +39,6 @@ flowBuilder.post("/flowbuilder/content", isAuth, upload.array('medias'), FlowBui
 
 flowBuilder.post("/flowbuilder/simulate-ai", isAuth, FlowBuilderController.simulateFlowAi);
 
+flowBuilder.post("/flowbuilder/import", isAuth, FlowBuilderController.importFlow);
+
 export default flowBuilder;

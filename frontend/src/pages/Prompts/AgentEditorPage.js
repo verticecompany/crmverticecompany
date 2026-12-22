@@ -1105,6 +1105,7 @@ export default function AgentEditorPage() {
   const [queues, setQueues] = useState([]);
   const [users, setUsers] = useState([]);
   const [whatsapps, setWhatsapps] = useState([]);
+  const [otherPrompts, setOtherPrompts] = useState([]);
 
   const [attachOpen, setAttachOpen] = useState(false);
   const [secondaryAttach, setSecondaryAttach] = useState(null);
@@ -1191,14 +1192,17 @@ export default function AgentEditorPage() {
 
   const loadAuxData = useCallback(async () => {
     try {
-      const [{ data: u }, { data: q }, { data: w }] = await Promise.all([
+      const [{ data: u }, { data: q }, { data: w }, { data: pr }] = await Promise.all([
         api.get("/users/list"),
         api.get("/queue"),
-        api.get("/whatsapp/")
+        api.get("/whatsapp/"),
+        api.get("/prompt")
       ]);
       setUsers(Array.isArray(u) ? u : Array.isArray(u?.users) ? u.users : []);
       setQueues(Array.isArray(q) ? q : []);
       setWhatsapps(Array.isArray(w) ? w : []);
+      const plist = Array.isArray(pr?.prompts) ? pr.prompts : Array.isArray(pr) ? pr : [];
+      setOtherPrompts(plist);
     } catch {
       /* ignore */
     }
@@ -1477,6 +1481,14 @@ export default function AgentEditorPage() {
 
   const updateIntegration = (patch) => {
     setV2((prev) => ({ ...prev, integration: { ...prev.integration, ...patch } }));
+    markDirty();
+  };
+
+  const updateOrchestration = (patch) => {
+    setV2((prev) => ({
+      ...prev,
+      orchestration: { ...(prev.orchestration || {}), ...patch }
+    }));
     markDirty();
   };
 
@@ -2594,6 +2606,105 @@ export default function AgentEditorPage() {
                     </Button>
                   ))}
                 </Box>
+                <Divider style={{ margin: "14px 0" }} />
+                <Typography className={classes.cardTitle}>Orquestração &amp; Handoff CRM</Typography>
+                <TextField
+                  select
+                  fullWidth
+                  label="Papel na hierarquia Multi-Agente"
+                  value={v2.orchestration?.agentTier || "single"}
+                  onChange={(e) => updateOrchestration({ agentTier: e.target.value })}
+                  margin="dense"
+                  variant="outlined"
+                  size="small"
+                  className={clsx(classes.notionField, classes.dialogFormField)}
+                >
+                  <MenuItem value="single">Agente Único (padrão)</MenuItem>
+                  <MenuItem value="orchestrator">Orquestrador (coordena especialistas)</MenuItem>
+                  <MenuItem value="specialist">Especialista (qualificação / cadência)</MenuItem>
+                </TextField>
+                {v2.orchestration?.agentTier === "specialist" && (
+                  <TextField
+                    select
+                    fullWidth
+                    label="Agente Orquestrador Pai"
+                    value={v2.orchestration?.parentAgentId ? String(v2.orchestration.parentAgentId) : ""}
+                    onChange={(e) =>
+                      updateOrchestration({
+                        parentAgentId: e.target.value ? Number(e.target.value) : null
+                      })
+                    }
+                    margin="dense"
+                    variant="outlined"
+                    size="small"
+                    className={clsx(classes.notionField, classes.dialogFormField)}
+                  >
+                    <MenuItem value="">Nenhum</MenuItem>
+                    {otherPrompts
+                      .filter((p) => String(p.id) !== String(promptId || ""))
+                      .map((p) => (
+                        <MenuItem key={p.id} value={String(p.id)}>
+                          {p.name}
+                        </MenuItem>
+                      ))}
+                  </TextField>
+                )}
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={Boolean(v2.orchestration?.ensureOpportunityOnHandoff)}
+                      onChange={(e) =>
+                        updateOrchestration({ ensureOpportunityOnHandoff: e.target.checked })
+                      }
+                      color="primary"
+                      size="small"
+                    />
+                  }
+                  label={
+                    <Typography variant="body2">
+                      Garantir oportunidade no CRM ao transferir para humano
+                    </Typography>
+                  }
+                />
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={Boolean(v2.orchestration?.crmAutoSummaryOnHandoff)}
+                      onChange={(e) =>
+                        updateOrchestration({ crmAutoSummaryOnHandoff: e.target.checked })
+                      }
+                      color="primary"
+                      size="small"
+                    />
+                  }
+                  label={
+                    <Typography variant="body2">
+                      Gerar resumo automático no card/atividade ao transferir
+                    </Typography>
+                  }
+                />
+                <TextField
+                  fullWidth
+                  label="Palavras-chave para transferir humano (separadas por vírgula)"
+                  value={
+                    Array.isArray(v2.orchestration?.transferKeywords)
+                      ? v2.orchestration.transferKeywords.join(", ")
+                      : ""
+                  }
+                  onChange={(e) =>
+                    updateOrchestration({
+                      transferKeywords: e.target.value
+                        .split(",")
+                        .map((s) => s.trim())
+                        .filter(Boolean)
+                    })
+                  }
+                  placeholder="falar com atendente, atendente humano, pessoa real"
+                  margin="dense"
+                  variant="outlined"
+                  size="small"
+                  className={clsx(classes.notionField, classes.dialogFormField)}
+                />
               </Paper>
             )}
 

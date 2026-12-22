@@ -2,6 +2,7 @@ import LeadSale from "../../models/LeadSale";
 import AppError from "../../errors/AppError";
 import { isLeadSaleWon } from "../../utils/leadSaleWonStatus";
 import { decrementInventoryOnSaleWon } from "../InventoryServices/DecrementInventoryOnSaleWonService";
+import { evaluateCrmAutomationsForEvent } from "./EvaluateCrmAutomationsService";
 import logger from "../../utils/logger";
 
 interface Request {
@@ -141,6 +142,14 @@ const UpdateService = async ({
     } catch (e) {
       logger.error(`[INVENTORY] falha ao baixar estoque na venda ${record.id}`, e);
     }
+  }
+
+  if (prevStatus !== String(record.status || "")) {
+    evaluateCrmAutomationsForEvent({
+      companyId: record.companyId,
+      triggerType: "stage_entered",
+      lead: record
+    }).catch(() => {});
   }
 
   return record;

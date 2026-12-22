@@ -110,6 +110,30 @@ import VariableNode, {
   setFlowVariable,
 } from "./nodes/variableNode";
 import inputNode from "./nodes/inputNode";
+import conditionCompareNode from "./nodes/conditionCompareNode";
+import {
+  ButtonMessageNode,
+  ListMessageNode,
+  CrmNode,
+  UpdateContactNode,
+  AiClassifyNode,
+  AiAgentHandoffNode,
+  SimpleConditionNode,
+  QuestionNode,
+  TransferDepartmentNode,
+  TagActionNode,
+  EndNode,
+} from "./nodes/extendedNodes";
+import {
+  FlowBuilderButtonMessageModal,
+  FlowBuilderListMessageModal,
+  FlowBuilderCrmModal,
+  FlowBuilderUpdateContactModal,
+  FlowBuilderAiClassifyModal,
+  FlowBuilderAiHandoffModal,
+  FlowBuilderConditionModal,
+  FlowBuilderQuestionModal,
+} from "../../components/FlowBuilderExtendedModals";
 
 // Imports dos modais (mantendo os mesmos)
 import FlowBuilderAddImgModal from "../../components/FlowBuilderAddImgModal";
@@ -126,7 +150,7 @@ import FlowBuilderMenuModal from "../../components/FlowBuilderMenuModal";
 import FlowBuilderAddSwitchFlowModal from "../../components/FlowBuilderAddSwitchFlowModal";
 import FlowBuilderAddAttendantModal from "../../components/FlowBuilderAddAttendantModal";
 import FlowBuilderInputModal from "../../components/FlowBuilderInputModal";
-//import FlowBuilderConditionCompareModal from "../../components/FlowBuilderConditionCompareModal";
+import FlowBuilderConditionCompareModal from "../../components/FlowBuilderConditionCompareModal";
 import FlowBuilderRemoveTagModal from "../../components/FlowBuilderRemoveTagModal";
 import FlowBuilderOpenAIModal from "../../components/FlowBuilderAddOpenAIModal";
 import FlowBuilderGeminiModal from "../../components/FlowBuilderGeminiModal";
@@ -512,6 +536,12 @@ const nodeCategories = [
         name: "Início",
         type: "start",
         description: "Ponto inicial do fluxo"
+      },
+      {
+        icon: <CompareArrows />,
+        name: "Fim",
+        type: "end",
+        description: "Encerrar fluxo"
       }
     ]
   },
@@ -541,9 +571,27 @@ const nodeCategories = [
     nodes: [
       {
         icon: <DynamicFeed />,
-        name: "Menu",
+        name: "Botões WhatsApp",
+        type: "button_message",
+        description: "Botões interativos (até 3)"
+      },
+      {
+        icon: <DynamicFeed />,
+        name: "Lista Interativa",
+        type: "list_message",
+        description: "Lista de opções (até 10)"
+      },
+      {
+        icon: <DynamicFeed />,
+        name: "Menu Numérico",
         type: "menu",
-        description: "Menu de opções para o usuário"
+        description: "Menu clássico numerado"
+      },
+      {
+        icon: <QuestionAnswerIcon />,
+        name: "Pergunta",
+        type: "question",
+        description: "Perguntar e salvar em variável"
       },
       {
         icon: <QuestionAnswerIcon />,
@@ -565,6 +613,18 @@ const nodeCategories = [
     icon: <CallSplit />,
     nodes: [
       {
+        icon: <CompareArrows />,
+        name: "Condição",
+        type: "condition",
+        description: "Desvio por variável (true/false)"
+      },
+      {
+        icon: <CompareArrows />,
+        name: "Comparação",
+        type: "conditionCompare",
+        description: "Comparar dois valores"
+      },
+      {
         icon: <CallSplit />,
         name: "Randomizador",
         type: "random",
@@ -573,15 +633,27 @@ const nodeCategories = [
     ]
   },
   {
-    name: "Sistema",
+    name: "CRM & Sistema",
     color: theme => theme.palette.info.main,
     icon: <Queue />,
     nodes: [
       {
         icon: <Queue />,
+        name: "Ação no CRM",
+        type: "crm",
+        description: "Criar oportunidade, mover etapa ou resumir card"
+      },
+      {
+        icon: <Person />,
+        name: "Atualizar Contato",
+        type: "update_contact",
+        description: "Mapear variáveis no cadastro do contato"
+      },
+      {
+        icon: <Queue />,
         name: "Filas",
         type: "ticket",
-        description: "Gerenciar filas de atendimento"
+        description: "Transferir para fila de atendimento"
       },
       {
         icon: <Tag />,
@@ -610,10 +682,22 @@ const nodeCategories = [
     ]
   },
   {
-    name: "Integrações",
+    name: "IA & Integrações",
     color: theme => theme.palette.error.main,
     icon: <HttpIcon />,
     nodes: [
+      {
+        icon: <SmartToy />,
+        name: "Classificar IA",
+        type: "ai_classify",
+        description: "Rotear intenção usando IA"
+      },
+      {
+        icon: <SmartToy />,
+        name: "Handoff Agente IA",
+        type: "ai_agent_handoff",
+        description: "Entregar conversa para um Agente IA"
+      },
       {
         icon: <HttpIcon />,
         name: "HTTP Request",
@@ -624,19 +708,19 @@ const nodeCategories = [
         icon: <DataObjectIcon />,
         name: "Variável",
         type: "variable",
-        description: "Definir variáveis globais"
+        description: "Definir variáveis do fluxo"
       },
       {
-        icon: <SiOpenai />,
+        icon: <Google />,
         name: "Gemini",
         type: "gemini",
-        description: "Integração com Gemini"
+        description: "Integração direta com Gemini"
       },
       {
         icon: <SiOpenai />,
         name: "OpenAI",
         type: "openai",
-        description: "Integração com OpenAI/"
+        description: "Integração direta com OpenAI"
       }
     ]
   }
@@ -659,8 +743,13 @@ function geraStringAleatoria(tamanho) {
 const nodeTypes = {
   message: messageNode,
   start: startNode,
-  //condition: conditionNode,
+  end: EndNode,
+  condition: SimpleConditionNode,
+  conditionCompare: conditionCompareNode,
   menu: menuNode,
+  button_message: ButtonMessageNode,
+  list_message: ListMessageNode,
+  question: QuestionNode,
   interval: intervalNode,
   img: imgNode,
   gemini: geminiNode,
@@ -669,15 +758,21 @@ const nodeTypes = {
   video: videoNode,
   singleBlock: singleBlockNode,
   ticket: ticketNode,
+  transfer_department: TransferDepartmentNode,
+  crm: CrmNode,
+  update_contact: UpdateContactNode,
+  ai_classify: AiClassifyNode,
+  ai_agent_handoff: AiAgentHandoffNode,
+  action: TagActionNode,
   tag: tagNode,
   removeTag: removeTagNode,
   switchFlow: switchFlowNode,
   attendant: attendantNode,
   httpRequest: HttpRequestNode,
   variable: VariableNode,
+  variable_setter: VariableNode,
   openai: openaiNode,
   input: inputNode,
-  //conditionCompare: conditionCompareNode,
 };
 
 const edgeTypes = {
@@ -808,8 +903,16 @@ export const FlowBuilderConfig = () => {
   const [refineInstruction, setRefineInstruction] = useState("");
   const [refining, setRefining] = useState(false);
   const [modalAddInput, setModalAddInput] = useState(null);
-  //const [modalAddConditionCompare, setModalAddConditionCompare] = useState(null);
+  const [modalAddConditionCompare, setModalAddConditionCompare] = useState(null);
   const [modalAddRemoveTag, setModalAddRemoveTag] = useState(null);
+  const [modalAddButtonMsg, setModalAddButtonMsg] = useState(null);
+  const [modalAddListMsg, setModalAddListMsg] = useState(null);
+  const [modalAddCrm, setModalAddCrm] = useState(null);
+  const [modalAddUpdateContact, setModalAddUpdateContact] = useState(null);
+  const [modalAddAiClassify, setModalAddAiClassify] = useState(null);
+  const [modalAddAiHandoff, setModalAddAiHandoff] = useState(null);
+  const [modalAddCondition, setModalAddCondition] = useState(null);
+  const [modalAddQuestion, setModalAddQuestion] = useState(null);
 
   // Estados ReactFlow (mantidos)
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
@@ -1125,6 +1228,31 @@ export const FlowBuilderConfig = () => {
         ];
       });
     }
+
+    if (
+      [
+        "button_message",
+        "list_message",
+        "crm",
+        "update_contact",
+        "ai_classify",
+        "ai_agent_handoff",
+        "condition",
+        "conditionCompare",
+        "question",
+        "end"
+      ].includes(type)
+    ) {
+      return setNodes((old) => [
+        ...old,
+        {
+          id: geraStringAleatoria(30),
+          position: { x: posX, y: posY },
+          data: { ...(data || {}) },
+          type
+        }
+      ]);
+    }
   };
 
   // Funções de adição (mantidas)
@@ -1370,6 +1498,15 @@ export const FlowBuilderConfig = () => {
       }
     }
     if (node.type === "input") setModalAddInput("edit");
+    if (node.type === "button_message") setModalAddButtonMsg("edit");
+    if (node.type === "list_message") setModalAddListMsg("edit");
+    if (node.type === "crm") setModalAddCrm("edit");
+    if (node.type === "update_contact") setModalAddUpdateContact("edit");
+    if (node.type === "ai_classify") setModalAddAiClassify("edit");
+    if (node.type === "ai_agent_handoff") setModalAddAiHandoff("edit");
+    if (node.type === "condition") setModalAddCondition("edit");
+    if (node.type === "conditionCompare") setModalAddConditionCompare("edit");
+    if (node.type === "question") setModalAddQuestion("edit");
   };
 
   const clickNode = (event, node) => {
@@ -1441,6 +1578,15 @@ export const FlowBuilderConfig = () => {
     setModalAddSwitchFlow(null);
     setModalAddAttendant(null);
     setModalAddInput(null);
+    setModalAddButtonMsg(null);
+    setModalAddListMsg(null);
+    setModalAddCrm(null);
+    setModalAddUpdateContact(null);
+    setModalAddAiClassify(null);
+    setModalAddAiHandoff(null);
+    setModalAddCondition(null);
+    setModalAddConditionCompare(null);
+    setModalAddQuestion(null);
   };
 
   // Handler para categoria expand/collapse
@@ -1513,6 +1659,36 @@ export const FlowBuilderConfig = () => {
         break;
       case "video":
         setModalAddVideo("create");
+        break;
+      case "button_message":
+        setModalAddButtonMsg("create");
+        break;
+      case "list_message":
+        setModalAddListMsg("create");
+        break;
+      case "crm":
+        setModalAddCrm("create");
+        break;
+      case "update_contact":
+        setModalAddUpdateContact("create");
+        break;
+      case "ai_classify":
+        setModalAddAiClassify("create");
+        break;
+      case "ai_agent_handoff":
+        setModalAddAiHandoff("create");
+        break;
+      case "condition":
+        setModalAddCondition("create");
+        break;
+      case "conditionCompare":
+        setModalAddConditionCompare("create");
+        break;
+      case "question":
+        setModalAddQuestion("create");
+        break;
+      case "end":
+        addNode("end", { label: "Fim" });
         break;
       default:
     }
@@ -1693,6 +1869,29 @@ export const FlowBuilderConfig = () => {
           </IconButton>
         </div>
         <div className={classes.headerRight} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Button
+            variant="outlined"
+            color="default"
+            className={classes.headerSaveBtn}
+            onClick={() => {
+              const payload = JSON.stringify(
+                { version: "1.0", flow: { nodes, connections: edges } },
+                null,
+                2
+              );
+              const blob = new Blob([payload], { type: "application/json" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `fluxo-${id || "vertice"}.json`;
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+            startIcon={<ImportExport style={{ fontSize: 15 }} />}
+            size="small"
+          >
+            Exportar JSON
+          </Button>
           <Button
             variant="outlined"
             color="default"
@@ -1939,6 +2138,69 @@ export const FlowBuilderConfig = () => {
         data={dataNode}
         onUpdate={updateNode}
         close={setModalAddInput}
+      />
+      <FlowBuilderConditionCompareModal
+        open={modalAddConditionCompare}
+        onSave={(d) => addNode("conditionCompare", d)}
+        data={dataNode}
+        onUpdate={updateNode}
+        close={() => setModalAddConditionCompare(null)}
+      />
+      <FlowBuilderButtonMessageModal
+        open={modalAddButtonMsg}
+        onSave={(d) => addNode("button_message", d)}
+        data={dataNode}
+        onUpdate={updateNode}
+        close={setModalAddButtonMsg}
+      />
+      <FlowBuilderListMessageModal
+        open={modalAddListMsg}
+        onSave={(d) => addNode("list_message", d)}
+        data={dataNode}
+        onUpdate={updateNode}
+        close={setModalAddListMsg}
+      />
+      <FlowBuilderCrmModal
+        open={modalAddCrm}
+        onSave={(d) => addNode("crm", d)}
+        data={dataNode}
+        onUpdate={updateNode}
+        close={setModalAddCrm}
+      />
+      <FlowBuilderUpdateContactModal
+        open={modalAddUpdateContact}
+        onSave={(d) => addNode("update_contact", d)}
+        data={dataNode}
+        onUpdate={updateNode}
+        close={setModalAddUpdateContact}
+      />
+      <FlowBuilderAiClassifyModal
+        open={modalAddAiClassify}
+        onSave={(d) => addNode("ai_classify", d)}
+        data={dataNode}
+        onUpdate={updateNode}
+        close={setModalAddAiClassify}
+      />
+      <FlowBuilderAiHandoffModal
+        open={modalAddAiHandoff}
+        onSave={(d) => addNode("ai_agent_handoff", d)}
+        data={dataNode}
+        onUpdate={updateNode}
+        close={setModalAddAiHandoff}
+      />
+      <FlowBuilderConditionModal
+        open={modalAddCondition}
+        onSave={(d) => addNode("condition", d)}
+        data={dataNode}
+        onUpdate={updateNode}
+        close={setModalAddCondition}
+      />
+      <FlowBuilderQuestionModal
+        open={modalAddQuestion}
+        onSave={(d) => addNode("question", d)}
+        data={dataNode}
+        onUpdate={updateNode}
+        close={setModalAddQuestion}
       />
       <FlowBuilderSimulatorModal
         open={simulatorOpen}

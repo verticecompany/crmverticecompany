@@ -5,6 +5,8 @@ import PromptSmartAction from "../../models/PromptSmartAction";
 import { smartActionWhereForRuntime } from "../../providers/anthropic/utils/smartActionScope";
 import ConvertedLead from "../../models/ConvertedLead";
 import Activity from "../../models/Activity";
+import LeadSale from "../../models/LeadSale";
+import CreateLeadSaleService from "../LeadSalesServices/CreateService";
 import User from "../../models/User";
 import Queue from "../../models/Queue";
 import Whatsapp from "../../models/Whatsapp";
@@ -1189,6 +1191,87 @@ async function handleTransferirChamado(
         `[SMART ACTION] transferirChamado ignorando conexão inválida — ticket ${ticket.id}, whatsappId=${whatsappId}, company=${ticket.companyId}`
       );
     }
+  }
+
+  try {
+    const prodRaw = prompt?.getDataValue ? prompt.getDataValue("produtividade") : (prompt as any)?.produtividade;
+    const prodObj =
+      typeof prodRaw === "string"
+        ? (() => {
+            try {
+              return JSON.parse(prodRaw);
+            } catch {
+              return {};
+            }
+          })()
+        : prodRaw || {};
+    const orch = prodObj?.orchestration || {};
+
+    let lead: LeadSale | null = null;
+    if (contact?.id) {
+      lead = await LeadSale.findOne({
+        where: { companyId: ticket.companyId, contactId: contact.id },
+        order: [["id", "DESC"]]
+      });
+    }
+
+    if (orch.ensureOpportunityOnHandoff && !lead && contact?.id) {
+      lead = await CreateLeadSaleService({
+        name: contact.name || `Lead — ${contact.number || ticket.id}`,
+        phone: contact.number,
+        email: contact.email || undefined,
+        contactId: contact.id,
+        responsibleId: userId || undefined,
+        origin: "ai_handoff",
+        companyId: ticket.companyId
+      });
+    }
+
+    if (orch.crmAutoSummaryOnHandoff) {
+      const flowVars =
+        ticket.dataWebhook &&
+        typeof ticket.dataWebhook === "object" &&
+        (ticket.dataWebhook as any).flowVariables
+          ? (ticket.dataWebhook as any).flowVariables
+          : {};
+      const recentMsgs = await Message.findAll({
+        where: { ticketId: ticket.id, companyId: ticket.companyId },
+        order: [["createdAt", "DESC"]],
+        limit: 10
+      });
+      const varsLines = Object.entries(flowVars)
+        .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== "")
+        .map(([k, v]) => `- ${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`);
+      const msgLines = [...recentMsgs]
+        .reverse()
+        .map((m) => `${m.fromMe ? "Bot/Equipe" : contact?.name || "Lead"}: ${String(m.body || "").slice(0, 220)}`);
+
+      const summaryBody = [
+        `Handoff IA → ${queue.name}`,
+        varsLines.length ? `Variáveis coletadas:\n${varsLines.join("\n")}` : "",
+        msgLines.length ? `Resumo recente:\n${msgLines.join("\n")}` : ""
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+
+      await Activity.create({
+        title: `Resumo do Atendimento IA — ${contact?.name || contact?.number || `#${ticket.id}`}`,
+        description: summaryBody,
+        type: "handoff_summary",
+        status: "completed",
+        date: new Date(),
+        companyId: ticket.companyId,
+        contactId: contact?.id || null,
+        leadId: lead?.id || null,
+        userId: userId || null
+      } as any);
+
+      if (lead && !String(lead.description || "").trim()) {
+        await lead.update({ description: summaryBody });
+      }
+    }
+  } catch (handoffErr) {
+    logger.warn(`[SMART ACTION] Falha opcional em ensureOpportunity/autoSummary no ticket ${ticket.id}`, handoffErr);
   }
 
   const { ticket: ticketAfterTransfer } = await UpdateTicketService({

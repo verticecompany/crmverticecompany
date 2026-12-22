@@ -1444,9 +1444,9 @@ export const WizardStep4 = ({
       )}
       {showFlow && (
         <>
-          <Typography className={ws.sectionCompact}>Fluxos</Typography>
+          <Typography className={ws.sectionCompact}>Fluxos &amp; Roteamento</Typography>
           <FormControl variant="outlined" margin="dense" fullWidth size="small" style={{ marginBottom: 8 }}>
-            <InputLabel shrink>{opt("Boas-vindas")}</InputLabel>
+            <InputLabel shrink>{opt("Fluxo quando sem palavra-chave / boas-vindas")}</InputLabel>
             <Select value={flowIdNotPhrase || ""} onChange={handleChangeFlowIdNotPhrase} displayEmpty fullWidth>
               <MenuItem value="">Nenhum</MenuItem>
               {(webhooks || []).map((w) => (
@@ -1457,7 +1457,7 @@ export const WizardStep4 = ({
             </Select>
           </FormControl>
           <FormControl variant="outlined" margin="dense" fullWidth size="small">
-            <InputLabel shrink>{opt("Padrão")}</InputLabel>
+            <InputLabel shrink>{opt("Fluxo padrão em novas conversas")}</InputLabel>
             <Select value={flowIdWelcome || ""} onChange={handleChangeFlowIdWelcome} displayEmpty fullWidth>
               <MenuItem value="">Nenhum</MenuItem>
               {(webhooks || []).map((w) => (
