@@ -24,6 +24,9 @@ export type CrmAutomationTriggerType =
   | "time_in_stage"
   | "time_without_activity"
   | "tag_added"
+  | "won"
+  | "lost"
+  | "field_changed"
   | "message_keyword"
   | "message_received"
   | "heat_score_reached"
@@ -157,6 +160,7 @@ interface EvaluateEventInput {
   ticket?: Ticket | null;
   contactId?: number | null;
   tagId?: number | null;
+  changedFields?: string[];
 }
 
 const matchesTriggerConfig = (
@@ -194,6 +198,15 @@ const matchesTriggerConfig = (
 
   if (ctx.triggerType === "tag_added" && cfg.tagId) {
     if (Number(cfg.tagId) !== Number(ctx.tagId)) return false;
+  }
+
+  if (ctx.triggerType === "field_changed" && cfg.fieldName) {
+    const changed = Array.isArray(ctx.changedFields) ? ctx.changedFields : [];
+    if (!changed.includes(String(cfg.fieldName))) return false;
+  }
+
+  if ((ctx.triggerType === "won" || ctx.triggerType === "lost") && cfg.pipelineId && ctx.lead) {
+    if (Number(cfg.pipelineId) !== Number(ctx.lead.pipelineId)) return false;
   }
 
   return true;
@@ -256,6 +269,76 @@ const executeRuleAction = async (
 
   if (rule.actionType === "assign_responsible" && lead && cfg.responsibleId) {
     await lead.update({ responsibleId: Number(cfg.responsibleId) });
+    return;
+  }
+
+  if (rule.actionType === "create_task") {
+    await Activity.create({
+      companyId: ctx.companyId,
+      title: String(cfg.title || `Tarefa: ${lead?.name || "Oportunidade"}`),
+      description: String(cfg.description || `Automação CRM #${rule.id}`),
+      type: String(cfg.activityType || "task"),
+      status: "pending",
+      leadId: lead?.id || null,
+      contactId: contactId || lead?.contactId || null,
+      responsibleId: Number(cfg.responsibleId || lead?.responsibleId || 0) || null,
+      dueDate: new Date(Date.now() + Number(cfg.dueInHours || 24) * 3600000)
+    } as any);
+    return;
+  }
+
+  if (rule.actionType === "send_message" && ticket && cfg.message) {
+    try {
+      const contact = contactId ? await Contact.findByPk(contactId) : null;
+      const body = String(cfg.message)
+        .replace(/\{\{\s*nome\s*\}\}/gi, contact?.name || lead?.name || "Cliente")
+        .replace(/\{\{\s*valor\s*\}\}/gi, String(lead?.value || 0));
+      if (ticket.channel === "whatsapp") {
+        const SendWhatsAppMessage = (await import("../WbotServices/SendWhatsAppMessage")).default;
+        await SendWhatsAppMessage({ body, ticket });
+      } else if (ticket.channel === "whatsapp_oficial") {
+        const SendWhatsAppOficialMessage = (
+          await import("../WhatsAppOficial/SendWhatsAppOficialMessage")
+        ).default;
+        await SendWhatsAppOficialMessage({
+          body,
+          ticket,
+          quotedMsg: null,
+          type: "text",
+          media: null
+        });
+      }
+    } catch {
+      /* non-blocking */
+    }
+    return;
+  }
+
+  if (rule.actionType === "trigger_webhook" && cfg.url) {
+    const axios = (await import("axios")).default;
+    await axios({
+      method: (cfg.method || "POST") as any,
+      url: String(cfg.url),
+      data: {
+        event: ctx.triggerType,
+        ruleId: rule.id,
+        companyId: ctx.companyId,
+        leadSale: lead ? lead.toJSON() : null,
+        contactId
+      },
+      timeout: 10000
+    });
+    return;
+  }
+
+  if (rule.actionType === "enroll_cadence" && cfg.cadenceId) {
+    const { enrollLeadInCadence } = await import("../CrmProServices/CadenceAndRecoveryService");
+    await enrollLeadInCadence({
+      companyId: ctx.companyId,
+      cadenceId: Number(cfg.cadenceId),
+      leadSaleId: lead?.id || null,
+      contactId: contactId || lead?.contactId || null
+    });
     return;
   }
 

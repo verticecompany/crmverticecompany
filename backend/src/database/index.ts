@@ -126,6 +126,13 @@ import SlaPolicy from "../models/SlaPolicy";
 import SatisfactionSurvey from "../models/SatisfactionSurvey";
 import SatisfactionResponse from "../models/SatisfactionResponse";
 import ConversationKanbanConfig from "../models/ConversationKanbanConfig";
+import CrmLossReason from "../models/CrmLossReason";
+import CrmFollowUpCadence from "../models/CrmFollowUpCadence";
+import CrmCadenceEnrollment from "../models/CrmCadenceEnrollment";
+import CrmRecoveryCampaign from "../models/CrmRecoveryCampaign";
+import CrmDocumentTemplate from "../models/CrmDocumentTemplate";
+import CrmDocument from "../models/CrmDocument";
+import CrmScheduledReport from "../models/CrmScheduledReport";
 
 // eslint-disable-next-line
 const dbConfig = require("../config/database");
@@ -320,7 +327,14 @@ const models = [
   SlaPolicy,
   SatisfactionSurvey,
   SatisfactionResponse,
-  ConversationKanbanConfig
+  ConversationKanbanConfig,
+  CrmLossReason,
+  CrmFollowUpCadence,
+  CrmCadenceEnrollment,
+  CrmRecoveryCampaign,
+  CrmDocumentTemplate,
+  CrmDocument,
+  CrmScheduledReport
 ];
 
 sequelize.addModels(models);

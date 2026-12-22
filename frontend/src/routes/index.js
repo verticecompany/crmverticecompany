@@ -84,6 +84,8 @@ import LeadsSales from "../pages/LeadsSales/";
 import Captacao from "../pages/Captacao/";
 import ConversasPro from "../pages/ConversasPro/";
 import PublicSurveyPage from "../pages/ConversasPro/PublicSurveyPage";
+import CrmPro from "../pages/CrmPro/";
+import PublicDocumentSignPage from "../pages/CrmPro/PublicDocumentSignPage";
 import PublicCaptureFormPage from "../pages/Captacao/PublicCaptureFormPage";
 import PublicLandingPage from "../pages/Captacao/PublicLandingPage";
 import Inventory from "../pages/Inventory/";
@@ -187,6 +189,7 @@ const RoutesContent = () => {
         <Route exact path="/f/:slug" component={PublicCaptureFormPage} title="Formulário" allowWhenAuth />
         <Route exact path="/lp/:slug" component={PublicLandingPage} title="Página de Captura" allowWhenAuth />
         <Route exact path="/avaliacao/:token" component={PublicSurveyPage} title="Pesquisa de Satisfação" allowWhenAuth />
+        <Route exact path="/documento/:token" component={PublicDocumentSignPage} title="Documento e Assinatura" allowWhenAuth />
         <WhatsAppsProvider>
           <CampaignSendingProvider>
           <LoggedInLayout hideMenu={isCompanyExpired()}>
@@ -396,6 +399,7 @@ const RoutesContent = () => {
                 <Route exact path="/leads-sales" component={LeadsSales} isPrivate title="Leads e Vendas" />
                 <Route path="/captacao" component={Captacao} isPrivate title="Captação" />
                 <Route path="/conversas-pro" component={ConversasPro} isPrivate title="Conversas Pro" />
+                <Route path="/crm-pro" component={CrmPro} isPrivate title="CRM Pro" />
                 <Route exact path="/inventory" component={Inventory} isPrivate title="Inventários" />
                 <Route exact path="/arquivos" component={FilesPage} isPrivate title="Arquivos" />
                 <Route exact path="/email" component={EmailPage} isPrivate title="Email" />

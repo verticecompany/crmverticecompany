@@ -86,6 +86,7 @@ import verticeStationRoutes from "./verticeStationRoutes";
 import crmApiV1Routes from "./crmApiV1Routes";
 import captureRoutes from "./captureRoutes";
 import conversasProRoutes from "./conversasProRoutes";
+import crmProRoutes from "./crmProRoutes";
 import freeTrialRoutes from "./freeTrialRoutes";
 import ticketListRoutes from "./ticketListRoutes";
 import registroGratisRoutes from "./registroGratisRoutes";
@@ -187,6 +188,7 @@ routes.use(apiCredentialRoutes);
 routes.use(verticeStationRoutes);
 routes.use(captureRoutes);
 routes.use(conversasProRoutes);
+routes.use(crmProRoutes);
 routes.use("/api/v1/crm", crmApiV1Routes);
 
 routes.post("/chats/backfill", ChatController.backfillChats);

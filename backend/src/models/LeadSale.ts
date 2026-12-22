@@ -95,6 +95,27 @@ class LeadSale extends Model<LeadSale> {
   @Column
   dateEnd: Date;
 
+  @Column({ allowNull: true })
+  lossReason: string | null;
+
+  @Column({ allowNull: true })
+  lossReasonId: number | null;
+
+  @Column({ allowNull: true })
+  expectedCloseDate: Date | null;
+
+  @Column({ type: DataType.INTEGER, allowNull: true })
+  winProbability: number | null;
+
+  @Column({ allowNull: true })
+  lostAt: Date | null;
+
+  @Column({ allowNull: true })
+  wonAt: Date | null;
+
+  @Column({ allowNull: true })
+  lastStageChangedAt: Date | null;
+
   @ForeignKey(() => Company)
   @Column
   companyId: number;

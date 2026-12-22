@@ -88,7 +88,11 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
     brand,
     description,
     buyLink,
-    replySettings
+    replySettings,
+    itemType,
+    costPrice,
+    billingRecurrence,
+    unitLabel
   } = req.body;
 
   const qty = Math.max(0, Number(quantity ?? 0) || 0);
@@ -115,6 +119,10 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
     buyLink: buyLink ? String(buyLink).trim() : null,
     replySettings: normalizeReplySettings(replySettings),
     status: computedStatus,
+    itemType: itemType || "product",
+    costPrice: costPrice != null && costPrice !== "" ? Number(costPrice) : null,
+    billingRecurrence: billingRecurrence || "one_time",
+    unitLabel: unitLabel || null,
     companyId
   });
 

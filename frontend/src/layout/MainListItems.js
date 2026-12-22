@@ -708,6 +708,11 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
             node: <ListItemLink to="/leads-sales" primary={translateUi("Leads e Vendas")} icon={<AppIcon icon={CircleDollarSign} name="leads" />} collapsed={collapsed} />,
           },
           {
+            key: "crm-pro",
+            visible: true,
+            node: <ListItemLink to="/crm-pro" primary={translateUi("CRM Pro")} icon={<AppIcon icon={Sparkles} name="crm-pro" />} collapsed={collapsed} />,
+          },
+          {
             key: "captacao",
             visible: true,
             node: <ListItemLink to="/captacao" primary={translateUi("Captação")} icon={<AppIcon icon={Magnet} name="captacao" />} collapsed={collapsed} />,

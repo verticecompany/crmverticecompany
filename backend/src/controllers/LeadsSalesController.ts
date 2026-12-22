@@ -112,7 +112,11 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
     attribution,
     document,
     birthDate,
-    address
+    address,
+    lossReason,
+    lossReasonId,
+    expectedCloseDate,
+    winProbability
   } = req.body;
 
   const record = await CreateService({
@@ -136,6 +140,10 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
     responsibleId,
     date,
     dateEnd,
+    lossReason,
+    lossReasonId,
+    expectedCloseDate,
+    winProbability,
     companyId
   });
 
@@ -177,7 +185,11 @@ export const update = async (req: Request, res: Response): Promise<Response> => 
     attribution,
     document,
     birthDate,
-    address
+    address,
+    lossReason,
+    lossReasonId,
+    expectedCloseDate,
+    winProbability
   } = req.body;
 
   const record = await UpdateService({
@@ -202,6 +214,10 @@ export const update = async (req: Request, res: Response): Promise<Response> => 
     responsibleId,
     date,
     dateEnd,
+    lossReason,
+    lossReasonId,
+    expectedCloseDate,
+    winProbability,
     companyId
   });
 

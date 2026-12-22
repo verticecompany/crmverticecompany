@@ -103,6 +103,26 @@ function startServer(portToUse: number) {
             error: metaErr?.message || String(metaErr)
           });
         }
+
+        // CRM Pro background jobs (cadências, regras por tempo parado, relatórios agendados)
+        setInterval(async () => {
+          try {
+            const { processDueCadenceSteps } = await import(
+              "./services/CrmProServices/CadenceAndRecoveryService"
+            );
+            const { runTimedCrmAutomationsJob } = await import(
+              "./services/LeadSalesServices/EvaluateCrmAutomationsService"
+            );
+            const { runDueScheduledReports } = await import(
+              "./services/CrmProServices/ReportsForecastAndCleanupService"
+            );
+            await processDueCadenceSteps();
+            await runTimedCrmAutomationsJob();
+            await runDueScheduledReports();
+          } catch (crmJobErr: any) {
+            logger.warn("[CRM PRO CRON] Tick ignorado:", crmJobErr?.message || crmJobErr);
+          }
+        }, 10 * 60 * 1000);
       } catch (err: any) {
         logger.error({ msg: "Erro na inicialização assíncrona", error: err?.message || String(err) });
       }

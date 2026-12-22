@@ -27,6 +27,10 @@ interface Request {
   responsibleId?: number;
   date?: string | Date;
   dateEnd?: string | Date;
+  lossReason?: string | null;
+  lossReasonId?: number | null;
+  expectedCloseDate?: string | Date | null;
+  winProbability?: number | null;
   companyId: number;
 }
 
@@ -66,6 +70,10 @@ const CreateService = async ({
   responsibleId,
   date,
   dateEnd,
+  lossReason,
+  lossReasonId,
+  expectedCloseDate,
+  winProbability,
   pipelineId,
   companyId
 }: Request): Promise<LeadSale> => {
@@ -117,6 +125,11 @@ const CreateService = async ({
       responsibleId,
       date: date ? new Date(date) : null,
       dateEnd: dateEnd ? new Date(dateEnd) : null,
+      lossReason: lossReason || null,
+      lossReasonId: lossReasonId || null,
+      expectedCloseDate: expectedCloseDate ? new Date(expectedCloseDate as any) : null,
+      winProbability: winProbability != null ? Number(winProbability) : null,
+      lastStageChangedAt: new Date(),
       companyId
     } as any);
   } catch (err) {

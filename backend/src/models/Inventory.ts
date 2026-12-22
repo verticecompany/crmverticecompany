@@ -45,6 +45,18 @@ class Inventory extends Model<Inventory> {
   @Column
   sku: string;
 
+  @Column({ defaultValue: "product" })
+  itemType: string;
+
+  @Column(DataType.DECIMAL)
+  costPrice: number | null;
+
+  @Column({ defaultValue: "one_time" })
+  billingRecurrence: string;
+
+  @Column
+  unitLabel: string | null;
+
   @Column
   category: string;
 

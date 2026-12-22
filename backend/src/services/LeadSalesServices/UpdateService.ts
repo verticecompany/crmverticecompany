@@ -27,6 +27,10 @@ interface Request {
   responsibleId?: number;
   date?: string | Date | null;
   dateEnd?: string | Date | null;
+  lossReason?: string | null;
+  lossReasonId?: number | null;
+  expectedCloseDate?: string | Date | null;
+  winProbability?: number | null;
   companyId?: number;
 }
 
@@ -68,6 +72,10 @@ const UpdateService = async ({
   pipelineId,
   date,
   dateEnd,
+  lossReason,
+  lossReasonId,
+  expectedCloseDate,
+  winProbability,
   companyId
 }: Request): Promise<LeadSale> => {
   const where: any = { id };
@@ -127,6 +135,22 @@ const UpdateService = async ({
   if (pipelineId !== undefined) patch.pipelineId = pipelineId;
   if (date !== undefined) patch.date = parsedDate;
   if (dateEnd !== undefined) patch.dateEnd = parsedDateEnd;
+  if (lossReason !== undefined) patch.lossReason = lossReason;
+  if (lossReasonId !== undefined) patch.lossReasonId = lossReasonId || null;
+  if (expectedCloseDate !== undefined) {
+    patch.expectedCloseDate =
+      typeof expectedCloseDate === "string"
+        ? expectedCloseDate.trim()
+          ? new Date(expectedCloseDate)
+          : null
+        : expectedCloseDate;
+  }
+  if (winProbability !== undefined && winProbability !== null) {
+    patch.winProbability = Number(winProbability);
+  }
+  if (status !== undefined && status !== prevStatus) {
+    patch.lastStageChangedAt = new Date();
+  }
 
   try {
     await record.update(patch);
@@ -167,10 +191,46 @@ const UpdateService = async ({
   }
 
   if (prevStatus !== String(record.status || "")) {
+    const lowerStatus = String(record.status || "").toLowerCase();
+    const isNowLost =
+      Boolean(lossReason) ||
+      lowerStatus.includes("perd") ||
+      lowerStatus.includes("lost");
+
+    if (!prevWon && nextWon) {
+      await record.update({ wonAt: new Date(), winProbability: 100 } as any).catch(() => {});
+      evaluateCrmAutomationsForEvent({
+        companyId: record.companyId,
+        triggerType: "won",
+        lead: record
+      }).catch(() => {});
+    } else if (isNowLost && !record.lostAt) {
+      await record.update({ lostAt: new Date(), winProbability: 0 } as any).catch(() => {});
+      evaluateCrmAutomationsForEvent({
+        companyId: record.companyId,
+        triggerType: "lost",
+        lead: record
+      }).catch(() => {});
+    }
+
     evaluateCrmAutomationsForEvent({
       companyId: record.companyId,
       triggerType: "stage_entered",
       lead: record
+    }).catch(() => {});
+
+    import("../CrmProServices/CadenceAndRecoveryService")
+      .then(({ enrollLeadInMatchingCadences }) => enrollLeadInMatchingCadences(record))
+      .catch(() => {});
+  }
+
+  const changedFields = Object.keys(patch).filter((k) => k !== "status" && k !== "lastStageChangedAt");
+  if (changedFields.length > 0) {
+    evaluateCrmAutomationsForEvent({
+      companyId: record.companyId,
+      triggerType: "field_changed",
+      lead: record,
+      changedFields
     }).catch(() => {});
   }
 

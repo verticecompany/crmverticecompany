@@ -5961,6 +5961,12 @@ const handleMessage = async (
           })
         )
         .catch(() => {});
+
+      import("../CrmProServices/CadenceAndRecoveryService")
+        .then(({ stopCadencesOnContactReply }) =>
+          stopCadencesOnContactReply(contact.id, companyId)
+        )
+        .catch(() => {});
     }
 
     const ticketTraking = await FindOrCreateATicketTrakingService({
