@@ -1,3 +1,4 @@
+import { noteBaileysInbound } from "./deafWatchdog";
 import { noteLateMessage, shouldSkipLateAgentReply } from "./lateMessageGate";
 import { getAgentInventoryConfig } from "../InventoryServices/inventoryAgentHelpers";
 import path, { join } from "path";
@@ -7616,7 +7617,10 @@ const wbotMessageListener = (wbot: Session, companyId: number): void => {
 
     if (!messages) return;
 
-    messages.forEach(message => noteLateMessage(wbot.id!, message));
+    messages.forEach(message => {
+      noteLateMessage(wbot.id!, message);
+      noteBaileysInbound(wbot.id!, message);
+    });
 
     // console.log("CIAAAAAAA WBOT " , companyId)
     messages.forEach(async (message: proto.IWebMessageInfo) => {

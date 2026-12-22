@@ -28,6 +28,7 @@ const queues = Object.values(jobs).reduce((acc, job) => {
     bull: new BullQueue(job.key, REDIS_URI_MSG_CONN, queueOptions),
     name: job.key,
     handle: job.handle,
+    concurrency: (job as { concurrency?: number }).concurrency || 1,
   });
   return acc;
 }, []);
@@ -45,7 +46,7 @@ export default {
   },
   process() {
     return this.queues.forEach(queue => {
-      queue.bull.process(queue.handle);
+      queue.bull.process(queue.concurrency, queue.handle);
 
       queue.bull.on('failed', (job, err) => {
         logger.error(`Job failed: ${queue.key} ${job.data}`);

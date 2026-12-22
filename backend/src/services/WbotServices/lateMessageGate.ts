@@ -52,6 +52,7 @@ export const shouldSkipLateAgentReply = async (wbotId: number, msg: any): Promis
     await new Promise(resolve => setTimeout(resolve, latest!.seenAt + LATE_QUIET_MS - Date.now()));
     latest = latestLate.get(key);
   }
-  if (!latest) return false;
+  /** Registro mais antigo que esta mensagem é de uma rajada anterior: não vale para ela. */
+  if (!latest || latest.timestampMs < timestampMs(msg)) return false;
   return latest.fromMe || latest.id !== String(msg?.key?.id);
 };

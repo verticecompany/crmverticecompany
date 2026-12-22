@@ -27,6 +27,12 @@ describe("lateMessageGate", () => {
     await expect(settle(burst.map(m => shouldSkipLateAgentReply(11, m)))).resolves.toEqual([true, true, false]);
   });
 
+  it("rajada antiga não cala mensagem nova que atrasou na fila", async () => {
+    noteLateMessage(11, msg("e1", "5@s", 900));
+    const later = msg("e2", "5@s", 130);
+    await expect(settle([shouldSkipLateAgentReply(11, later)])).resolves.toEqual([false]);
+  });
+
   it("reação no fim da rajada não cancela a resposta", async () => {
     const question = msg("d1", "4@s", 900);
     noteLateMessage(11, question);

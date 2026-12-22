@@ -1,3 +1,4 @@
+import { noteOfficialInbound } from "../WbotServices/deafWatchdog";
 import Whatsapp from "../../models/Whatsapp";
 import logger from "../../utils/logger";
 import MarkDeleteWhatsAppMessage from "../WbotServices/MarkDeleteWhatsAppMessage";
@@ -117,6 +118,17 @@ export const processWhatsAppOficialWebhookPayload = async (params: {
 
       if (!Array.isArray(inboundList) || inboundList.length === 0) {
         continue;
+      }
+
+      if (isMessagesField) {
+        for (const message of inboundList) {
+          noteOfficialInbound({
+            companyId: effectiveCompanyId,
+            businessNumber: value.metadata?.display_phone_number,
+            senderNumber: message?.from,
+            timestampMs: Number(message?.timestamp) * 1000
+          }).catch(e => logger.warn(`[WBOT-DEAF] ${e}`));
+        }
       }
 
       for (const message of inboundList) {
