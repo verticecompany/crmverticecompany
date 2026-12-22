@@ -67,6 +67,7 @@ import toastError from "../../errors/toastError";
 import api from "../../services/api";
 import { toast } from "react-toastify";
 import ContactKanbanSalesPanel from "../ContactKanbanSalesPanel";
+import ContactPanelProTab from "./ContactPanelProTab";
 import NewTicketModal from "../NewTicketModal";
 import ChatIcon from '@material-ui/icons/Chat';
 import { useHistory } from "react-router-dom";
@@ -1393,6 +1394,8 @@ const ContactDrawer = ({ open, handleDrawerClose, contact, ticket, loading }) =>
 						) : (
 							<>
 								<TabPanel value={tabValue} index={0} classes={classes}>
+									<ContactPanelProTab ticketId={ticket?.id} contactId={contact?.id} />
+
 									<ContactKanbanSalesPanel contact={contact} ticket={ticket} />
 
 									<Paper square variant="outlined" className={classes.contactDetails}>

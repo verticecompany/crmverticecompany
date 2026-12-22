@@ -210,12 +210,21 @@ const ListUserQueueImmediateService = async (
       }
     });
 
+    const maxConcurrent = (user as any).maxConcurrentTickets != null ? Number((user as any).maxConcurrentTickets) : null;
+    if (maxConcurrent != null && maxConcurrent > 0 && activeTickets >= maxConcurrent) {
+      console.log(
+        `[IMMEDIATE RANDOMIZATION][ticket:${ticketId ?? "-"}] Usuário atingiu limite simultâneo (${activeTickets}/${maxConcurrent})`,
+        { userId: user.id }
+      );
+      continue;
+    }
+
     eligibleUsers.push(user);
     userIdToActiveTicketsCount[user.id] = activeTickets;
 
     console.log(
       `[IMMEDIATE RANDOMIZATION][ticket:${ticketId ?? "-"}] Carga do usuário`,
-      { userId: user.id, activeTickets, online: (user as any).online }
+      { userId: user.id, activeTickets, online: (user as any).online, presenceStatus: (user as any).presenceStatus }
     );
   }
 
@@ -255,13 +264,19 @@ const ListUserQueueImmediateService = async (
     }
   }
 
+  // Preferir atendentes com presença "available" (se houver algum disponível)
+  const availablePool = eligibleUsers.filter(
+    (u) => String((u as any).presenceStatus || ((u as any).online ? "available" : "offline")) === "available"
+  );
+  const effectivePool = availablePool.length > 0 ? availablePool : eligibleUsers;
+
   // Primeiro, preferir quem tem 0 tickets. Se não houver, pegar menor carga
-  const usersWithZero = eligibleUsers.filter(u => userIdToActiveTicketsCount[u.id] === 0);
+  const usersWithZero = effectivePool.filter(u => userIdToActiveTicketsCount[u.id] === 0);
   let usersToChooseFrom = usersWithZero;
 
   if (usersToChooseFrom.length === 0) {
-    const minLoad = Math.min(...eligibleUsers.map(u => userIdToActiveTicketsCount[u.id]));
-    usersToChooseFrom = eligibleUsers.filter(u => userIdToActiveTicketsCount[u.id] === minLoad);
+    const minLoad = Math.min(...effectivePool.map(u => userIdToActiveTicketsCount[u.id]));
+    usersToChooseFrom = effectivePool.filter(u => userIdToActiveTicketsCount[u.id] === minLoad);
   }
 
   console.log(

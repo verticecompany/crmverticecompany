@@ -593,6 +593,18 @@ const UpdateTicketService = async ({
             : finalizadoComVenda
       });
 
+      import("../ConversasProServices/SlaAndMetricsService")
+        .then(({ finalizeTicketSlaAndMetrics }) =>
+          finalizeTicketSlaAndMetrics(ticket, ticketTraking)
+        )
+        .catch(() => {});
+
+      import("../ConversasProServices/SatisfactionSurveyService")
+        .then(({ triggerSurveyOnTicketClose }) =>
+          triggerSurveyOnTicketClose(ticket)
+        )
+        .catch(() => {});
+
       const refreshed = await ShowTicketService(ticket.id, companyId, requestUserId);
       // Remover da aba Atendendo/Aguardando imediatamente (sem F5).
       const nsp = io.of(`/${companyId}`);

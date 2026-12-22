@@ -10,6 +10,7 @@ import {
   PrimaryKey,
   AutoIncrement,
   Default,
+  AllowNull,
   HasMany,
   BelongsToMany,
   ForeignKey,
@@ -76,6 +77,14 @@ class User extends Model<User> {
 
   @Column
   online: boolean;
+
+  @Default("available")
+  @Column
+  presenceStatus: string;
+
+  @AllowNull(true)
+  @Column
+  maxConcurrentTickets: number | null;
 
   @Column
   lastSeen: Date;

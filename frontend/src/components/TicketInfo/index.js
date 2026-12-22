@@ -222,9 +222,9 @@ const TicketInfo = ({ contact, ticket, onClick }) => {
     };
 
     const displayName = contact?.name || "(sem contato)";
+    const proto = ticket?.protocol ? ` · ${ticket.protocol}` : ticket?.id != null ? ` · #${ticket.id}` : "";
     const titleText =
-        `${displayName.length > 42 ? `${displayName.slice(0, 42)}…` : displayName}` +
-        (ticket?.id != null ? ` · #${ticket.id}` : "");
+        `${displayName.length > 42 ? `${displayName.slice(0, 42)}…` : displayName}${proto}`;
 
     const walletName =
         contact?.contactWallets && contact.contactWallets.length > 0

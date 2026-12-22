@@ -883,6 +883,7 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
             count={ticketsCount}
           />
           <Collapse in={openVBZappySubmenu} timeout="auto" unmountOnExit className={classes.collapse}>
+            <ListItemLink to="/conversas-pro" primary={translateUi("Conversas Pro")} icon={<AppIcon icon={LayoutDashboard} name="conversas-pro" />} collapsed={collapsed} submenu />
             <ListItemLink to="/queues" primary={translateUi("Filas & Chatbot")} icon={<AppIcon icon={GitBranch} name="filtro" />} collapsed={collapsed} submenu />
             {showCampaigns && <ListItemLink to="/campaigns" primary={translateUi("Campanhas")} icon={<AppIcon icon={Megaphone} name="alerta" />} collapsed={collapsed} submenu />}
             <ListItemLink to="/quick-messages" primary={translateUi("Respostas Rápidas")} icon={<AppIcon icon={Zap} name="atualizar" />} collapsed={collapsed} submenu />

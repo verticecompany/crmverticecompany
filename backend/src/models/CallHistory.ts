@@ -7,7 +7,9 @@ import {
   ForeignKey,
   CreatedAt,
   Default,
-  BelongsTo
+  BelongsTo,
+  AllowNull,
+  DataType
 } from "sequelize-typescript";
 import User from "./User";
 import Whatsapp from "./Whatsapp";
@@ -57,6 +59,22 @@ class CallHistory extends Model<CallHistory> {
 
   @Column
   url: string;
+
+  @AllowNull(true)
+  @Column
+  durationSeconds: number | null;
+
+  @AllowNull(true)
+  @Column
+  callStatus: string | null;
+
+  @AllowNull(true)
+  @Column(DataType.TEXT)
+  transcription: string | null;
+
+  @AllowNull(true)
+  @Column(DataType.TEXT)
+  summary: string | null;
 
   @CreatedAt
   @Default(new Date())

@@ -519,6 +519,13 @@ export const store = async (req: Request, res: Response): Promise<Response> => {
         await sendLinkedInMessageFromTicket({ body, ticket });
       }
     }
+    if (isPrivate === "false") {
+      import("../services/ConversasProServices/SlaAndMetricsService")
+        .then(({ recordFirstHumanResponse }) =>
+          recordFirstHumanResponse(ticket.id, companyId)
+        )
+        .catch(() => {});
+    }
     return res.send();
   } catch (error) {
     console.error(

@@ -115,6 +115,12 @@ import {
   formatProductPriceLine,
 } from "./messageInputComposerUtils";
 import inventoryService from "../../services/inventoryService";
+import {
+  LocationComposerDialog,
+  MentionNoteComposerDialog,
+} from "./ComposerProModals";
+import LocationOnOutlined from "@material-ui/icons/LocationOnOutlined";
+import AlternateEmail from "@material-ui/icons/AlternateEmail";
 
 
 const createMp3Recorder = () =>
@@ -1180,6 +1186,8 @@ const MessageInput = ({
   const { setEditingMessage, editingMessage } = useContext(EditMessageContext);
   const { user } = useContext(AuthContext);
   const [appointmentModalOpen, setAppointmentModalOpen] = useState(false);
+  const [locationModalOpen, setLocationModalOpen] = useState(false);
+  const [mentionModalOpen, setMentionModalOpen] = useState(false);
   const { getPlanCompany } = usePlans();
 
   const [signMessagePar, setSignMessagePar] = useState(false);
@@ -3208,6 +3216,25 @@ const MessageInput = ({
         <Duo className={classes.composerExtrasMenuIcon} />
         {i18n.t("messageInput.type.meet")}
       </MenuItem>
+      <MenuItem
+        onClick={() => {
+          handleMenuItemClick();
+          setLocationModalOpen(true);
+        }}
+        disabled={disableOption()}
+      >
+        <LocationOnOutlined className={classes.composerExtrasMenuIcon} />
+        Localização
+      </MenuItem>
+      <MenuItem
+        onClick={() => {
+          handleMenuItemClick();
+          setMentionModalOpen(true);
+        }}
+      >
+        <AlternateEmail className={classes.composerExtrasMenuIcon} />
+        Nota interna com menção (@)
+      </MenuItem>
       <Divider light component="li" />
       {signMessagePar && (
         <MenuItem
@@ -3714,6 +3741,16 @@ const MessageInput = ({
                 user={user}
               />
             )}
+            <LocationComposerDialog
+              open={locationModalOpen}
+              ticketId={ticketId}
+              onClose={() => setLocationModalOpen(false)}
+            />
+            <MentionNoteComposerDialog
+              open={mentionModalOpen}
+              ticketId={ticketId}
+              onClose={() => setMentionModalOpen(false)}
+            />
 
             <Menu
               anchorEl={aiMenuAnchor}

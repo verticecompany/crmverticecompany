@@ -79,6 +79,14 @@ class Contact extends Model<Contact> {
   @Column(DataType.JSON)
   attribution: any;
 
+  @AllowNull(true)
+  @Column
+  sentiment: string | null;
+
+  @AllowNull(true)
+  @Column(DataType.JSONB)
+  aiMemory: Array<{ id?: string; fact: string; updatedAt?: string }> | null;
+
   //  NOVA COLUNA: Data de nascimento
   @Column(DataType.DATEONLY)
   birthDate: Date;

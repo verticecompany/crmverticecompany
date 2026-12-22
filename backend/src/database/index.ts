@@ -121,6 +121,11 @@ import MetaLeadMapping from "../models/MetaLeadMapping";
 import CapiEventLog from "../models/CapiEventLog";
 import TrackingLink from "../models/TrackingLink";
 import LandingPage from "../models/LandingPage";
+import AgentPresenceLog from "../models/AgentPresenceLog";
+import SlaPolicy from "../models/SlaPolicy";
+import SatisfactionSurvey from "../models/SatisfactionSurvey";
+import SatisfactionResponse from "../models/SatisfactionResponse";
+import ConversationKanbanConfig from "../models/ConversationKanbanConfig";
 
 // eslint-disable-next-line
 const dbConfig = require("../config/database");
@@ -310,7 +315,12 @@ const models = [
   MetaLeadMapping,
   CapiEventLog,
   TrackingLink,
-  LandingPage
+  LandingPage,
+  AgentPresenceLog,
+  SlaPolicy,
+  SatisfactionSurvey,
+  SatisfactionResponse,
+  ConversationKanbanConfig
 ];
 
 sequelize.addModels(models);

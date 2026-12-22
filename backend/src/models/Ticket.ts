@@ -122,6 +122,14 @@ class Ticket extends Model<Ticket> {
   @BeforeCreate
   static setUUID(ticket: Ticket) {
     ticket.uuid = randomUUID();
+    if (!ticket.protocol) {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
+      ticket.protocol = `VRT-${y}${m}${d}-${rand}`;
+    }
   }
 
   @Default(false)
@@ -233,6 +241,54 @@ class Ticket extends Model<Ticket> {
   @Default(false)
   @Column
   finalizadoComVenda: boolean;
+
+  @AllowNull(true)
+  @Column
+  protocol: string | null;
+
+  @Default("medium")
+  @Column
+  priority: string;
+
+  @AllowNull(true)
+  @Column
+  firstResponseAt: Date | null;
+
+  @AllowNull(true)
+  @Column
+  firstResponseSeconds: number | null;
+
+  @AllowNull(true)
+  @Column
+  resolutionSeconds: number | null;
+
+  @AllowNull(true)
+  @Column
+  slaFirstResponseMinutes: number | null;
+
+  @AllowNull(true)
+  @Column
+  slaResolutionMinutes: number | null;
+
+  @Default(false)
+  @Column
+  slaBreached: boolean;
+
+  @AllowNull(true)
+  @Column
+  aiHandoffAt: Date | null;
+
+  @AllowNull(true)
+  @Column
+  sentiment: string | null;
+
+  @AllowNull(true)
+  @Column(DataType.FLOAT)
+  sentimentScore: number | null;
+
+  @AllowNull(true)
+  @Column(DataType.TEXT)
+  aiSummary: string | null;
 }
 
 export default Ticket;
