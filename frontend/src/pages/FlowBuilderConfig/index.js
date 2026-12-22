@@ -123,6 +123,13 @@ import {
   TransferDepartmentNode,
   TagActionNode,
   EndNode,
+  SetVariableNode,
+  VariableConditionNode,
+  SwitchCaseNode,
+  WaitNode,
+  AiActionNode,
+  TransferHumanNode,
+  HttpRequestExtendedNode,
 } from "./nodes/extendedNodes";
 import {
   FlowBuilderButtonMessageModal,
@@ -133,6 +140,15 @@ import {
   FlowBuilderAiHandoffModal,
   FlowBuilderConditionModal,
   FlowBuilderQuestionModal,
+  FlowBuilderSetVariableModal,
+  FlowBuilderWaitModal,
+  FlowBuilderSwitchCaseModal,
+  FlowBuilderAiNodeModal,
+  FlowBuilderTransferHumanModal,
+  FlowBuilderHttpNodeModal,
+  FlowBuilderSettingsDialog,
+  FlowBuilderVariablesDialog,
+  FlowBuilderLogsDialog,
 } from "../../components/FlowBuilderExtendedModals";
 
 // Imports dos modais (mantendo os mesmos)
@@ -620,6 +636,24 @@ const nodeCategories = [
       },
       {
         icon: <CompareArrows />,
+        name: "Condição Variável",
+        type: "variable_condition",
+        description: "Regra avançada de variável"
+      },
+      {
+        icon: <CallSplit />,
+        name: "Switch / Case",
+        type: "switch_case",
+        description: "Múltiplas ramificações por valor"
+      },
+      {
+        icon: <AccessTime />,
+        name: "Aguardar",
+        type: "wait",
+        description: "Pausa em segundos entre nós"
+      },
+      {
+        icon: <CompareArrows />,
         name: "Comparação",
         type: "conditionCompare",
         description: "Comparar dois valores"
@@ -675,6 +709,12 @@ const nodeCategories = [
       },
       {
         icon: <Person />,
+        name: "Transferir Humano",
+        type: "transfer_human",
+        description: "Encerrar bot e passar ao atendente"
+      },
+      {
+        icon: <Person />,
         name: "Atendente",
         type: "attendant",
         description: "Transferir para atendente"
@@ -686,6 +726,24 @@ const nodeCategories = [
     color: theme => theme.palette.error.main,
     icon: <HttpIcon />,
     nodes: [
+      {
+        icon: <SmartToy />,
+        name: "Resposta IA",
+        type: "ai_response",
+        description: "Gerar resposta dinâmica com IA"
+      },
+      {
+        icon: <SmartToy />,
+        name: "Orquestrador IA",
+        type: "ai_orchestrator",
+        description: "Orquestrar contexto e especialistas IA"
+      },
+      {
+        icon: <SmartToy />,
+        name: "Resumir (IA)",
+        type: "ai_summarize",
+        description: "Resumir conversa em variável"
+      },
       {
         icon: <SmartToy />,
         name: "Classificar IA",
@@ -700,9 +758,21 @@ const nodeCategories = [
       },
       {
         icon: <HttpIcon />,
+        name: "HTTP Webhook / API",
+        type: "http_request",
+        description: "Chamar API externa com {{variaveis}}"
+      },
+      {
+        icon: <HttpIcon />,
         name: "HTTP Request",
         type: "httpRequest",
         description: "Requisição HTTP externa"
+      },
+      {
+        icon: <DataObjectIcon />,
+        name: "Definir Variável",
+        type: "set_variable",
+        description: "Atribuir valor persistente no ticket"
       },
       {
         icon: <DataObjectIcon />,
@@ -769,8 +839,19 @@ const nodeTypes = {
   switchFlow: switchFlowNode,
   attendant: attendantNode,
   httpRequest: HttpRequestNode,
+  http_request: HttpRequestExtendedNode,
   variable: VariableNode,
   variable_setter: VariableNode,
+  set_variable: SetVariableNode,
+  variable_set: SetVariableNode,
+  variable_condition: VariableConditionNode,
+  switch_case: SwitchCaseNode,
+  wait: WaitNode,
+  delay: WaitNode,
+  ai_response: AiActionNode,
+  ai_orchestrator: AiActionNode,
+  ai_summarize: AiActionNode,
+  transfer_human: TransferHumanNode,
   openai: openaiNode,
   input: inputNode,
 };
@@ -913,6 +994,19 @@ export const FlowBuilderConfig = () => {
   const [modalAddAiHandoff, setModalAddAiHandoff] = useState(null);
   const [modalAddCondition, setModalAddCondition] = useState(null);
   const [modalAddQuestion, setModalAddQuestion] = useState(null);
+  const [modalAddSetVar, setModalAddSetVar] = useState(null);
+  const [modalAddVarCond, setModalAddVarCond] = useState(null);
+  const [modalAddSwitchCase, setModalAddSwitchCase] = useState(null);
+  const [modalAddWait, setModalAddWait] = useState(null);
+  const [modalAddAiNode, setModalAddAiNode] = useState(null);
+  const [modalAddAiNodeType, setModalAddAiNodeType] = useState("ai_response");
+  const [modalAddTransferHuman, setModalAddTransferHuman] = useState(null);
+  const [modalAddHttpNode, setModalAddHttpNode] = useState(null);
+  const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
+  const [variablesDialogOpen, setVariablesDialogOpen] = useState(false);
+  const [logsDialogOpen, setLogsDialogOpen] = useState(false);
+  const [viewMode, setViewMode] = useState("canvas");
+  const [flowSettings, setFlowSettings] = useState({});
 
   // Estados ReactFlow (mantidos)
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
@@ -1240,6 +1334,17 @@ export const FlowBuilderConfig = () => {
         "condition",
         "conditionCompare",
         "question",
+        "set_variable",
+        "variable_set",
+        "variable_condition",
+        "switch_case",
+        "wait",
+        "delay",
+        "ai_response",
+        "ai_orchestrator",
+        "ai_summarize",
+        "transfer_human",
+        "http_request",
         "end"
       ].includes(type)
     ) {
@@ -1335,6 +1440,9 @@ export const FlowBuilderConfig = () => {
 
             setNodes(preparedNodes);
             setEdges(rawConnections);
+            if (flowContent.settings && typeof flowContent.settings === "object") {
+              setFlowSettings(flowContent.settings);
+            }
           } else {
             setNodes([]);
             setEdges([]);
@@ -1444,6 +1552,7 @@ export const FlowBuilderConfig = () => {
           idFlow: id,
           nodes: processedNodes,
           connections: edges,
+          settings: flowSettings,
         })
         .then((res) => {
           toast.success("Fluxo salvo com sucesso");
@@ -1507,6 +1616,16 @@ export const FlowBuilderConfig = () => {
     if (node.type === "condition") setModalAddCondition("edit");
     if (node.type === "conditionCompare") setModalAddConditionCompare("edit");
     if (node.type === "question") setModalAddQuestion("edit");
+    if (node.type === "set_variable" || node.type === "variable_set") setModalAddSetVar("edit");
+    if (node.type === "variable_condition") setModalAddVarCond("edit");
+    if (node.type === "switch_case") setModalAddSwitchCase("edit");
+    if (node.type === "wait" || node.type === "delay") setModalAddWait("edit");
+    if (["ai_response", "ai_orchestrator", "ai_summarize"].includes(node.type)) {
+      setModalAddAiNodeType(node.type);
+      setModalAddAiNode("edit");
+    }
+    if (node.type === "transfer_human") setModalAddTransferHuman("edit");
+    if (node.type === "http_request") setModalAddHttpNode("edit");
   };
 
   const clickNode = (event, node) => {
@@ -1686,6 +1805,30 @@ export const FlowBuilderConfig = () => {
         break;
       case "question":
         setModalAddQuestion("create");
+        break;
+      case "set_variable":
+        setModalAddSetVar("create");
+        break;
+      case "variable_condition":
+        setModalAddVarCond("create");
+        break;
+      case "switch_case":
+        setModalAddSwitchCase("create");
+        break;
+      case "wait":
+        setModalAddWait("create");
+        break;
+      case "ai_response":
+      case "ai_orchestrator":
+      case "ai_summarize":
+        setModalAddAiNodeType(type);
+        setModalAddAiNode("create");
+        break;
+      case "transfer_human":
+        setModalAddTransferHuman("create");
+        break;
+      case "http_request":
+        setModalAddHttpNode("create");
         break;
       case "end":
         addNode("end", { label: "Fim" });
@@ -1868,14 +2011,50 @@ export const FlowBuilderConfig = () => {
             <ArrowBackIcon style={{ fontSize: 20 }} />
           </IconButton>
         </div>
-        <div className={classes.headerRight} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div className={classes.headerRight} style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <Button
+            variant="outlined"
+            color="default"
+            className={classes.headerSaveBtn}
+            onClick={() => setViewMode(viewMode === "canvas" ? "list" : "canvas")}
+            size="small"
+          >
+            {viewMode === "canvas" ? "Visualização Lista" : "Visualização Canvas"}
+          </Button>
+          <Button
+            variant="outlined"
+            color="default"
+            className={classes.headerSaveBtn}
+            onClick={() => setVariablesDialogOpen(true)}
+            size="small"
+          >
+            Variáveis
+          </Button>
+          <Button
+            variant="outlined"
+            color="default"
+            className={classes.headerSaveBtn}
+            onClick={() => setSettingsDialogOpen(true)}
+            size="small"
+          >
+            Configurações
+          </Button>
+          <Button
+            variant="outlined"
+            color="default"
+            className={classes.headerSaveBtn}
+            onClick={() => setLogsDialogOpen(true)}
+            size="small"
+          >
+            Logs
+          </Button>
           <Button
             variant="outlined"
             color="default"
             className={classes.headerSaveBtn}
             onClick={() => {
               const payload = JSON.stringify(
-                { version: "1.0", flow: { nodes, connections: edges } },
+                { version: "1.0", flow: { nodes, connections: edges, settings: flowSettings } },
                 null,
                 2
               );
@@ -1950,7 +2129,46 @@ export const FlowBuilderConfig = () => {
 
         {/* Flow Container */}
         <div className={classes.flowContainer}>
-          <ReactFlow
+          {viewMode === "list" ? (
+            <div style={{ padding: 24, overflowY: "auto", height: "100%", backgroundColor: theme.palette.type === "dark" ? "#0f0f0f" : "#fafbfc" }}>
+              <Typography variant="subtitle1" style={{ fontWeight: 600, marginBottom: 12 }}>
+                Etapas do Fluxo ({nodes.length} nós, {edges.length} conexões)
+              </Typography>
+              <Box display="flex" flexDirection="column" style={{ gap: 8, maxWidth: 880 }}>
+                {nodes.map((node, idx) => (
+                  <Paper
+                    key={node.id}
+                    variant="outlined"
+                    style={{
+                      padding: 12,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      borderRadius: 10
+                    }}
+                  >
+                    <div>
+                      <Typography variant="body2" style={{ fontWeight: 600 }}>
+                        {idx + 1}. {node.data?.label || node.type}
+                      </Typography>
+                      <Typography variant="caption" color="textSecondary">
+                        Tipo: {node.type} • Conexões de saída: {edges.filter((e) => e.source === node.id).length}
+                      </Typography>
+                    </div>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      onClick={() => doubleClick(null, node)}
+                      style={{ textTransform: "none" }}
+                    >
+                      Editar nó
+                    </Button>
+                  </Paper>
+                ))}
+              </Box>
+            </div>
+          ) : (
+            <ReactFlow
             nodes={nodes}
             edges={edges}
             deleteKeyCode={["Backspace", "Delete"]}
@@ -1985,6 +2203,7 @@ export const FlowBuilderConfig = () => {
               color={theme.palette.type === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)'}
             />
           </ReactFlow>
+          )}
 
         </div>
       </div>
@@ -2201,6 +2420,72 @@ export const FlowBuilderConfig = () => {
         data={dataNode}
         onUpdate={updateNode}
         close={setModalAddQuestion}
+      />
+      <FlowBuilderSetVariableModal
+        open={modalAddSetVar}
+        onSave={(d) => addNode("set_variable", d)}
+        data={dataNode}
+        onUpdate={updateNode}
+        close={setModalAddSetVar}
+      />
+      <FlowBuilderConditionModal
+        open={modalAddVarCond}
+        onSave={(d) => addNode("variable_condition", d)}
+        data={dataNode}
+        onUpdate={updateNode}
+        close={setModalAddVarCond}
+      />
+      <FlowBuilderSwitchCaseModal
+        open={modalAddSwitchCase}
+        onSave={(d) => addNode("switch_case", d)}
+        data={dataNode}
+        onUpdate={updateNode}
+        close={setModalAddSwitchCase}
+      />
+      <FlowBuilderWaitModal
+        open={modalAddWait}
+        onSave={(d) => addNode("wait", d)}
+        data={dataNode}
+        onUpdate={updateNode}
+        close={setModalAddWait}
+      />
+      <FlowBuilderAiNodeModal
+        open={modalAddAiNode}
+        nodeType={modalAddAiNodeType}
+        onSave={(d) => addNode(modalAddAiNodeType, d)}
+        data={dataNode}
+        onUpdate={updateNode}
+        close={setModalAddAiNode}
+      />
+      <FlowBuilderTransferHumanModal
+        open={modalAddTransferHuman}
+        onSave={(d) => addNode("transfer_human", d)}
+        data={dataNode}
+        onUpdate={updateNode}
+        close={setModalAddTransferHuman}
+      />
+      <FlowBuilderHttpNodeModal
+        open={modalAddHttpNode}
+        onSave={(d) => addNode("http_request", d)}
+        data={dataNode}
+        onUpdate={updateNode}
+        close={setModalAddHttpNode}
+      />
+      <FlowBuilderSettingsDialog
+        open={settingsDialogOpen}
+        onClose={() => setSettingsDialogOpen(false)}
+        flowId={id}
+        settings={flowSettings}
+        onSaveSettings={setFlowSettings}
+      />
+      <FlowBuilderVariablesDialog
+        open={variablesDialogOpen}
+        onClose={() => setVariablesDialogOpen(false)}
+      />
+      <FlowBuilderLogsDialog
+        open={logsDialogOpen}
+        onClose={() => setLogsDialogOpen(false)}
+        flowId={id}
       />
       <FlowBuilderSimulatorModal
         open={simulatorOpen}

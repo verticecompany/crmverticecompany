@@ -63,15 +63,23 @@ import {
 import {
   handleAiAgentHandoffFlowNode,
   handleAiClassifyFlowNode,
+  handleAiFlowNode,
   handleCrmFlowNode,
   handleEndFlowNode,
+  handleHttpRequestFlowNode,
   handleInteractiveChoiceFlowNode,
   handleQuestionFlowNode,
+  handleSetVariableFlowNode,
   handleSimpleConditionFlowNode,
+  handleSwitchCaseFlowNode,
   handleTagActionFlowNode,
   handleTransferDepartmentFlowNode,
-  handleUpdateContactFlowNode
+  handleTransferHumanFlowNode,
+  handleUpdateContactFlowNode,
+  handleVariableConditionFlowNode,
+  handleWaitFlowNode
 } from "./flowNodeHandlers";
+import { appendFlowExecutionLog } from "../FlowBuilderService/FlowCatalogAndSimulationService";
 
 
 declare global {
@@ -509,11 +517,22 @@ export const ActionsWebhookService = async (
           "update_contact",
           "ai_classify",
           "ai_agent_handoff",
+          "ai_response",
+          "ai_orchestrator",
+          "ai_summarize",
           "button_message",
           "list_message",
           "question",
           "condition",
+          "variable_condition",
+          "set_variable",
+          "variable_set",
+          "switch_case",
+          "wait",
+          "delay",
+          "http_request",
           "transfer_department",
+          "transfer_human",
           "action",
           "end"
         ].includes(nodeSelected.type)
@@ -607,8 +626,75 @@ export const ActionsWebhookService = async (
             connects: connectStatic,
             compareValuesFn: compareValues
           });
+        } else if (nodeSelected.type === "variable_condition") {
+          handlerResult = await handleVariableConditionFlowNode({
+            nodeSelected,
+            varCtx: flowVarCtx,
+            connects: connectStatic,
+            compareValuesFn: compareValues
+          });
+        } else if (
+          nodeSelected.type === "set_variable" ||
+          nodeSelected.type === "variable_set"
+        ) {
+          handlerResult = await handleSetVariableFlowNode({
+            nodeSelected,
+            ticket,
+            varCtx: flowVarCtx
+          });
+        } else if (
+          nodeSelected.type === "wait" ||
+          nodeSelected.type === "delay"
+        ) {
+          handlerResult = await handleWaitFlowNode({ nodeSelected });
+        } else if (nodeSelected.type === "switch_case") {
+          handlerResult = await handleSwitchCaseFlowNode({
+            nodeSelected,
+            varCtx: flowVarCtx,
+            connects: connectStatic
+          });
+        } else if (nodeSelected.type === "transfer_human") {
+          handlerResult = await handleTransferHumanFlowNode({
+            nodeSelected,
+            ticket,
+            whatsapp,
+            companyId,
+            varCtx: flowVarCtx,
+            numberClient
+          });
+        } else if (nodeSelected.type === "http_request") {
+          handlerResult = await handleHttpRequestFlowNode({
+            nodeSelected,
+            ticket,
+            varCtx: flowVarCtx
+          });
+        } else if (
+          nodeSelected.type === "ai_response" ||
+          nodeSelected.type === "ai_orchestrator" ||
+          nodeSelected.type === "ai_summarize"
+        ) {
+          handlerResult = await handleAiFlowNode({
+            nodeSelected,
+            ticket,
+            whatsapp,
+            companyId,
+            varCtx: flowVarCtx,
+            pressKey,
+            numberClient
+          });
         } else if (nodeSelected.type === "end") {
           handlerResult = await handleEndFlowNode({ ticket });
+        }
+
+        if (idFlowDb) {
+          appendFlowExecutionLog(companyId, idFlowDb, {
+            ticketId: ticket?.id,
+            contactName: createFieldJsonName,
+            nodeId: nodeSelected.id,
+            nodeType: nodeSelected.type,
+            nodeLabel: nodeSelected?.data?.label || nodeSelected.type,
+            status: handlerResult.stopFlow ? "waiting" : "ok"
+          }).catch(() => {});
         }
 
         if (handlerResult.stopFlow) {

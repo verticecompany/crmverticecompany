@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Grid,
   FormControl,
@@ -11,10 +11,13 @@ import {
   Typography,
   Box,
   Button,
+  Chip,
   Divider,
   CircularProgress,
   IconButton,
 } from "@material-ui/core";
+import { toast } from "react-toastify";
+import api from "../../services/api";
 import { Field } from "formik";
 import moment from "moment";
 import { makeStyles } from "@material-ui/core/styles";
@@ -655,6 +658,154 @@ const ConnectionTutorialBlock = ({ isOfficialChannel }) => {
   );
 };
 
+const OfficialHostModePanel = ({ whatsAppId, ws }) => {
+  const [opts, setOpts] = useState({
+    metaConnectionMode: "coexistence",
+    mediaAutoDownload: true,
+    healthMonitoringEnabled: true,
+    flowEnabled: true,
+    coexPauseAutomationsOffline: false,
+  });
+  const [stats, setStats] = useState(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!whatsAppId) return;
+    api
+      .get(`/whatsapp/${whatsAppId}/connection-options`)
+      .then((r) => {
+        if (r.data?.options) setOpts((prev) => ({ ...prev, ...r.data.options }));
+      })
+      .catch(() => {});
+    api
+      .get(`/whatsapp/${whatsAppId}/coex-stats`)
+      .then((r) => setStats(r.data || null))
+      .catch(() => {});
+  }, [whatsAppId]);
+
+  const updateOpts = async (patch) => {
+    const next = { ...opts, ...patch };
+    setOpts(next);
+    if (!whatsAppId) return;
+    setSaving(true);
+    try {
+      await api.put(`/whatsapp/${whatsAppId}/connection-options`, next);
+      toast.success("Modo de hospedagem / opções atualizadas.");
+    } catch {
+      toast.error("Não foi possível salvar opções da conexão.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Box className={ws.sectionWrap} style={{ marginTop: 8 }}>
+      <Typography className={ws.sectionCompact}>
+        Modo de Hospedagem &amp; Coexistência
+      </Typography>
+      <Grid container spacing={1} style={{ marginBottom: 8 }}>
+        <Grid item xs={12} sm={6}>
+          <Box
+            p={1.2}
+            onClick={() => updateOpts({ metaConnectionMode: "coexistence" })}
+            style={{
+              cursor: "pointer",
+              borderRadius: 8,
+              border:
+                opts.metaConnectionMode === "coexistence"
+                  ? "1.5px solid #111827"
+                  : "1px solid #e5e7eb",
+              background:
+                opts.metaConnectionMode === "coexistence"
+                  ? "rgba(17,24,39,0.03)"
+                  : "transparent",
+            }}
+          >
+            <Box display="flex" alignItems="center" justifyContent="space-between">
+              <Typography style={{ fontSize: 12, fontWeight: 600 }}>
+                Manter no celular
+              </Typography>
+              <Chip
+                size="small"
+                label="Coexistência"
+                style={{ height: 18, fontSize: 10 }}
+              />
+            </Box>
+            <Typography variant="caption" color="textSecondary" style={{ display: "block", marginTop: 4 }}>
+              WhatsApp Business continua no aparelho e sincroniza ecos com pausa automática da IA.
+            </Typography>
+          </Box>
+        </Grid>
+        <Grid item xs={12} sm={6}>
+          <Box
+            p={1.2}
+            onClick={() => updateOpts({ metaConnectionMode: "cloud_only" })}
+            style={{
+              cursor: "pointer",
+              borderRadius: 8,
+              border:
+                opts.metaConnectionMode === "cloud_only"
+                  ? "1.5px solid #111827"
+                  : "1px solid #e5e7eb",
+              background:
+                opts.metaConnectionMode === "cloud_only"
+                  ? "rgba(17,24,39,0.03)"
+                  : "transparent",
+            }}
+          >
+            <Typography style={{ fontSize: 12, fontWeight: 600 }}>
+              100% Meta Cloud API
+            </Typography>
+            <Typography variant="caption" color="textSecondary" style={{ display: "block", marginTop: 4 }}>
+              O número opera exclusivamente pela API oficial em nuvem sem aparelho.
+            </Typography>
+          </Box>
+        </Grid>
+      </Grid>
+      <Box display="flex" flexDirection="column" style={{ gap: 2 }}>
+        <FormControlLabel
+          control={
+            <Switch
+              size="small"
+              color="primary"
+              checked={Boolean(opts.healthMonitoringEnabled)}
+              onChange={(e) => updateOpts({ healthMonitoringEnabled: e.target.checked })}
+            />
+          }
+          label={<Typography style={{ fontSize: 12 }}>Ativar monitoramento de saúde</Typography>}
+        />
+        <FormControlLabel
+          control={
+            <Switch
+              size="small"
+              color="primary"
+              checked={Boolean(opts.mediaAutoDownload)}
+              onChange={(e) => updateOpts({ mediaAutoDownload: e.target.checked })}
+            />
+          }
+          label={<Typography style={{ fontSize: 12 }}>Baixar mídias recebidas automaticamente</Typography>}
+        />
+        <FormControlLabel
+          control={
+            <Switch
+              size="small"
+              color="primary"
+              checked={opts.flowEnabled !== false}
+              onChange={(e) => updateOpts({ flowEnabled: e.target.checked })}
+            />
+          }
+          label={<Typography style={{ fontSize: 12 }}>Fluxo ativo nesta instância</Typography>}
+        />
+      </Box>
+      {stats && (
+        <Typography variant="caption" color="textSecondary" style={{ display: "block", marginTop: 6 }}>
+          Coexistência detectada: {stats.phoneRepliedTickets} conversa(s) atendida(s) pelo celular ({stats.activePausedTickets} pausa(s) ativas){saving ? " • Salvando..." : ""}
+        </Typography>
+      )}
+    </Box>
+  );
+};
+
 export const WizardStep1 = ({
   classes,
   values,
@@ -873,6 +1024,7 @@ export const WizardStep1 = ({
             </Grid>
           </Grid>
           </Box>
+          <OfficialHostModePanel whatsAppId={whatsAppId} ws={ws} />
         </>
       ) : (
         <>

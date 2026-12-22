@@ -2,6 +2,7 @@ import { Op } from "sequelize";
 import { subHours, subMinutes } from "date-fns";
 
 import CrmAutomationRule from "../../models/CrmAutomationRule";
+import Setting from "../../models/Setting";
 import LeadSale from "../../models/LeadSale";
 import Activity from "../../models/Activity";
 import Ticket from "../../models/Ticket";
@@ -22,7 +23,131 @@ export type CrmAutomationTriggerType =
   | "ticket_closed"
   | "time_in_stage"
   | "time_without_activity"
-  | "tag_added";
+  | "tag_added"
+  | "message_keyword"
+  | "message_received"
+  | "heat_score_reached"
+  | "cadence_ended"
+  | "appointment_created";
+
+export interface CrmAutomationSettings {
+  autoCalculateHeatScore: boolean;
+  heatScoreHighThreshold: number;
+  heatScoreLowThreshold: number;
+  sendInactivityAlerts: boolean;
+  inactivityThresholdDays: number;
+  sendCloseDateAlerts: boolean;
+  closeDateAlertDays: number;
+  sendSlaAlerts: boolean;
+  sendHotLeadAlerts: boolean;
+  sendOverdueActionAlerts: boolean;
+  overdueActionHours: number;
+  syncNotesToOpportunityComments: boolean;
+  alertNotifyOwner: boolean;
+  alertNotifyPipelineManager: boolean;
+  alertNotifyViaWhatsapp: boolean;
+}
+
+export const DEFAULT_CRM_AUTOMATION_SETTINGS: CrmAutomationSettings = {
+  autoCalculateHeatScore: true,
+  heatScoreHighThreshold: 80,
+  heatScoreLowThreshold: 30,
+  sendInactivityAlerts: true,
+  inactivityThresholdDays: 5,
+  sendCloseDateAlerts: true,
+  closeDateAlertDays: 3,
+  sendSlaAlerts: true,
+  sendHotLeadAlerts: true,
+  sendOverdueActionAlerts: true,
+  overdueActionHours: 24,
+  syncNotesToOpportunityComments: true,
+  alertNotifyOwner: true,
+  alertNotifyPipelineManager: true,
+  alertNotifyViaWhatsapp: false
+};
+
+const CRM_SETTINGS_KEY = "crm_automation_settings";
+const CRM_LOGS_KEY = "crm_automation_logs";
+
+export const getCrmAutomationSettings = async (
+  companyId: number
+): Promise<CrmAutomationSettings> => {
+  try {
+    const row = await Setting.findOne({
+      where: { companyId, key: CRM_SETTINGS_KEY }
+    });
+    if (!row?.value) return { ...DEFAULT_CRM_AUTOMATION_SETTINGS };
+    return {
+      ...DEFAULT_CRM_AUTOMATION_SETTINGS,
+      ...JSON.parse(row.value)
+    };
+  } catch {
+    return { ...DEFAULT_CRM_AUTOMATION_SETTINGS };
+  }
+};
+
+export const saveCrmAutomationSettings = async (
+  companyId: number,
+  patch: Partial<CrmAutomationSettings>
+): Promise<CrmAutomationSettings> => {
+  const current = await getCrmAutomationSettings(companyId);
+  const next: CrmAutomationSettings = {
+    ...current,
+    ...(patch && typeof patch === "object" ? patch : {})
+  };
+  const serialized = JSON.stringify(next);
+  const existing = await Setting.findOne({
+    where: { companyId, key: CRM_SETTINGS_KEY }
+  });
+  if (existing) await existing.update({ value: serialized });
+  else await Setting.create({ companyId, key: CRM_SETTINGS_KEY, value: serialized } as any);
+  return next;
+};
+
+export const getCrmAutomationLogs = async (companyId: number): Promise<any[]> => {
+  try {
+    const row = await Setting.findOne({
+      where: { companyId, key: CRM_LOGS_KEY }
+    });
+    if (!row?.value) return [];
+    const parsed = JSON.parse(row.value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const appendCrmAutomationLog = async (
+  companyId: number,
+  entry: {
+    ruleId: number;
+    ruleName: string;
+    triggerType: string;
+    actionType: string;
+    status: "ok" | "error";
+    detail?: string;
+  }
+): Promise<void> => {
+  try {
+    const current = await getCrmAutomationLogs(companyId);
+    const next = [
+      {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: new Date().toISOString(),
+        ...entry
+      },
+      ...current
+    ].slice(0, 80);
+    const serialized = JSON.stringify(next);
+    const existing = await Setting.findOne({
+      where: { companyId, key: CRM_LOGS_KEY }
+    });
+    if (existing) await existing.update({ value: serialized });
+    else await Setting.create({ companyId, key: CRM_LOGS_KEY, value: serialized } as any);
+  } catch {
+    // non-fatal
+  }
+};
 
 interface EvaluateEventInput {
   companyId: number;
@@ -234,10 +359,25 @@ export const evaluateCrmAutomationsForEvent = async (
       if (!matchesTriggerConfig(rule, ctx)) continue;
       try {
         await executeRuleAction(rule, ctx);
+        await appendCrmAutomationLog(ctx.companyId, {
+          ruleId: rule.id,
+          ruleName: rule.name,
+          triggerType: ctx.triggerType,
+          actionType: rule.actionType,
+          status: "ok"
+        });
         logger.info(
           `[CRM AUTO] Regra #${rule.id} (${rule.name}) executada para ${ctx.triggerType}`
         );
       } catch (ruleErr: any) {
+        await appendCrmAutomationLog(ctx.companyId, {
+          ruleId: rule.id,
+          ruleName: rule.name,
+          triggerType: ctx.triggerType,
+          actionType: rule.actionType,
+          status: "error",
+          detail: ruleErr?.message || String(ruleErr)
+        });
         logger.warn(
           `[CRM AUTO] Falha na regra #${rule.id}: ${ruleErr?.message || ruleErr}`
         );
@@ -249,14 +389,20 @@ export const evaluateCrmAutomationsForEvent = async (
   }
 };
 
-export const runTimedCrmAutomationsJob = async (): Promise<void> => {
+export const runTimedCrmAutomationsJob = async (
+  companyIdFilter?: number
+): Promise<{ rulesEvaluated: number; executedCount: number }> => {
+  let rulesEvaluated = 0;
+  let executedCount = 0;
   try {
-    const rules = await CrmAutomationRule.findAll({
-      where: {
-        active: true,
-        triggerType: { [Op.in]: ["time_in_stage", "time_without_activity"] }
-      }
-    });
+    const whereRule: any = {
+      active: true,
+      triggerType: { [Op.in]: ["time_in_stage", "time_without_activity"] }
+    };
+    if (companyIdFilter) whereRule.companyId = Number(companyIdFilter);
+
+    const rules = await CrmAutomationRule.findAll({ where: whereRule });
+    rulesEvaluated = rules.length;
 
     for (const rule of rules) {
       const cfg = rule.triggerConfig || {};
@@ -292,9 +438,19 @@ export const runTimedCrmAutomationsJob = async (): Promise<void> => {
           triggerType: rule.triggerType as CrmAutomationTriggerType,
           lead
         });
+        executedCount += 1;
+        await appendCrmAutomationLog(rule.companyId, {
+          ruleId: rule.id,
+          ruleName: rule.name,
+          triggerType: rule.triggerType,
+          actionType: rule.actionType,
+          status: "ok",
+          detail: `Lead #${lead.id}`
+        });
       }
     }
   } catch (err: any) {
     logger.warn(`[CRM AUTO TIMED] Execução ignorada: ${err?.message || err}`);
   }
+  return { rulesEvaluated, executedCount };
 };

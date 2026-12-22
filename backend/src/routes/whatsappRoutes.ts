@@ -20,6 +20,9 @@ whatsappRoutes.get("/whatsapp/all", isAuth, WhatsAppController.listAll);
 whatsappRoutes.get("/whatsapp/sync-templates/:whatsappId", isAuth, WhatsAppController.syncTemplatesOficial);
 whatsappRoutes.get("/whatsapp/:whatsappId/meta-health", isAuth, WhatsAppController.metaHealth);
 whatsappRoutes.get("/whatsapp/:whatsappId/groups", isAuth, WhatsAppController.listGroups);
+whatsappRoutes.get("/whatsapp/:whatsappId/connection-options", isAuth, WhatsAppController.getConnectionOptions);
+whatsappRoutes.put("/whatsapp/:whatsappId/connection-options", isAuth, WhatsAppController.updateConnectionOptions);
+whatsappRoutes.get("/whatsapp/:whatsappId/coex-stats", isAuth, WhatsAppController.getCoexistenceStats);
 whatsappRoutes.post("/whatsapp/:whatsappId/repair-oficial", isAuth, WhatsAppController.repairOficial);
 whatsappRoutes.post(
   "/whatsapp/:whatsappId/repair-meta-messenger",

@@ -66,6 +66,8 @@ import QuickMessageComponent from "../models/QuickMessageComponent";
 import CreateService from "../services/QuickMessageService/CreateService";
 import QuickMessage from "../models/QuickMessage";
 import ListWhatsAppGroupsService from "../services/WhatsappService/ListWhatsAppGroupsService";
+import Setting from "../models/Setting";
+import Ticket from "../models/Ticket";
 
 interface WhatsappData {
   name: string;
@@ -1908,5 +1910,95 @@ export const updateEmbeddedSignupConfig = async (
     hasAppSecret: config.hasAppSecret,
     source: config.source,
     message: "Configuração Meta Embedded Signup salva para esta organização."
+  });
+};
+
+const DEFAULT_CONNECTION_OPTIONS = {
+  metaConnectionMode: "coexistence",
+  mediaAutoDownload: true,
+  healthMonitoringEnabled: true,
+  flowEnabled: true,
+  coexPauseAutomationsOffline: false
+};
+
+export const getConnectionOptions = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { companyId } = req.user;
+  const whatsappId = Number(req.params.whatsappId);
+  const key = `whatsapp_meta_opts_${whatsappId}`;
+  const row = await Setting.findOne({ where: { companyId, key } });
+  let parsed: Record<string, any> = {};
+  try {
+    if (row?.value) parsed = JSON.parse(row.value);
+  } catch {
+    parsed = {};
+  }
+  return res.status(200).json({
+    options: { ...DEFAULT_CONNECTION_OPTIONS, ...parsed }
+  });
+};
+
+export const updateConnectionOptions = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { companyId } = req.user;
+  const whatsappId = Number(req.params.whatsappId);
+  const whatsapp = await Whatsapp.findOne({
+    where: { id: whatsappId, companyId }
+  });
+  if (!whatsapp) {
+    throw new AppError("Conexão não encontrada.", 404);
+  }
+  const key = `whatsapp_meta_opts_${whatsappId}`;
+  const row = await Setting.findOne({ where: { companyId, key } });
+  let current: Record<string, any> = {};
+  try {
+    if (row?.value) current = JSON.parse(row.value);
+  } catch {
+    current = {};
+  }
+  const next = {
+    ...DEFAULT_CONNECTION_OPTIONS,
+    ...current,
+    ...(req.body && typeof req.body === "object" ? req.body : {})
+  };
+  const serialized = JSON.stringify(next);
+  if (row) await row.update({ value: serialized });
+  else await Setting.create({ companyId, key, value: serialized } as any);
+
+  return res.status(200).json({ options: next });
+};
+
+export const getCoexistenceStats = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { companyId } = req.user;
+  const whatsappId = Number(req.params.whatsappId);
+  const tickets = await Ticket.findAll({
+    where: { companyId, whatsappId },
+    attributes: ["id", "status", "dataWebhook"],
+    limit: 500,
+    order: [["updatedAt", "DESC"]]
+  });
+
+  let phoneRepliedTickets = 0;
+  let activePausedTickets = 0;
+  for (const t of tickets) {
+    const dw: any = t.dataWebhook || {};
+    if (dw.coexistencePhoneReplied) {
+      phoneRepliedTickets += 1;
+      if (t.status !== "closed") activePausedTickets += 1;
+    }
+  }
+
+  return res.status(200).json({
+    whatsappId,
+    totalScannedTickets: tickets.length,
+    phoneRepliedTickets,
+    activePausedTickets
   });
 };

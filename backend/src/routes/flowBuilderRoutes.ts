@@ -15,6 +15,12 @@ flowBuilder.post("/flowbuilder", isAuth, FlowBuilderController.createFlow);
 
 flowBuilder.get("/flowbuilder/templates", isAuth, isAdminEmailOnly, FlowBuilderController.listTemplates);
 
+flowBuilder.get("/flowbuilder/system-variables", isAuth, FlowBuilderController.listSystemVariables);
+
+flowBuilder.get("/flowbuilder/rich-templates", isAuth, FlowBuilderController.listRichTemplates);
+
+flowBuilder.post("/flowbuilder/from-rich-template", isAuth, FlowBuilderController.createFromRichTemplate);
+
 flowBuilder.post("/flowbuilder/template", isAuth, isAdminEmailOnly, FlowBuilderController.createFromTemplate);
 
 flowBuilder.put("/flowbuilder", isAuth, FlowBuilderController.updateFlow);
@@ -22,6 +28,12 @@ flowBuilder.put("/flowbuilder", isAuth, FlowBuilderController.updateFlow);
 flowBuilder.delete("/flowbuilder/:idFlow", isAuth, FlowBuilderController.deleteFlow);
 
 flowBuilder.get("/flowbuilder", isAuth, FlowBuilderController.myFlows);
+
+flowBuilder.get("/flowbuilder/:idFlow/logs", isAuth, FlowBuilderController.getFlowLogs);
+
+flowBuilder.put("/flowbuilder/:idFlow/settings", isAuth, FlowBuilderController.updateFlowSettings);
+
+flowBuilder.post("/flowbuilder/:idFlow/simulate", isAuth, FlowBuilderController.simulateFlow);
 
 flowBuilder.get("/flowbuilder/:idFlow", isAuth, FlowBuilderController.flowOne);
 

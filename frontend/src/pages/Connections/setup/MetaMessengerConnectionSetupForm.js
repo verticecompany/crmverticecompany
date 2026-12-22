@@ -1,5 +1,16 @@
 import React, { useContext, useEffect, useState } from "react";
-import { Box, Button, Typography, makeStyles } from "@material-ui/core";
+import {
+  Box,
+  Button,
+  Divider,
+  Tab,
+  Tabs,
+  TextField,
+  Typography,
+  makeStyles
+} from "@material-ui/core";
+import { toast } from "react-toastify";
+import api from "../../../services/api";
 import { AuthContext } from "../../../context/Auth/AuthContext";
 import usePlans from "../../../hooks/usePlans";
 import ConnectionSetupFluid from "../ConnectionSetupFluid";
@@ -67,6 +78,11 @@ export default function MetaMessengerConnectionSetupForm({
   const { user } = useContext(AuthContext);
   const { getPlanCompany } = usePlans();
   const [planConfig, setPlanConfig] = useState({});
+  const [connectTab, setConnectTab] = useState(0);
+  const [manualName, setManualName] = useState("");
+  const [manualAccountId, setManualAccountId] = useState("");
+  const [manualToken, setManualToken] = useState("");
+  const [savingManual, setSavingManual] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -123,12 +139,81 @@ export default function MetaMessengerConnectionSetupForm({
         </Box>
         <Typography className={classes.title}>Conectar {label}</Typography>
         <Typography className={classes.hint}>{integration?.description}</Typography>
-        <MetaMessengerOAuthConnect
-          channel={channel}
-          disabled={planLocked}
-          onSuccess={onSaved}
-          className={classes.oauthBtn}
-        />
+        <Tabs
+          value={connectTab}
+          onChange={(_, v) => setConnectTab(v)}
+          indicatorColor="primary"
+          textColor="primary"
+          style={{ marginBottom: 16 }}
+        >
+          <Tab label={channel === "instagram" ? "Via Instagram" : "Via Facebook"} style={{ textTransform: "none" }} />
+          <Tab label="Manual (ID + Token)" style={{ textTransform: "none" }} />
+        </Tabs>
+
+        {connectTab === 0 ? (
+          <MetaMessengerOAuthConnect
+            channel={channel}
+            disabled={planLocked}
+            onSuccess={onSaved}
+            className={classes.oauthBtn}
+          />
+        ) : (
+          <Box display="flex" flexDirection="column" style={{ gap: 10, width: "100%", maxWidth: 420, textAlign: "left" }}>
+            <TextField
+              size="small"
+              variant="outlined"
+              label={channel === "instagram" ? "Instagram User ID *" : "Facebook Page ID *"}
+              value={manualAccountId}
+              onChange={(e) => setManualAccountId(e.target.value)}
+            />
+            <TextField
+              size="small"
+              variant="outlined"
+              label="Nome da conexão (opcional)"
+              value={manualName}
+              onChange={(e) => setManualName(e.target.value)}
+            />
+            <TextField
+              size="small"
+              variant="outlined"
+              label="Access Token (long-lived)"
+              value={manualToken}
+              onChange={(e) => setManualToken(e.target.value)}
+            />
+            <Button
+              variant="contained"
+              color="primary"
+              disabled={savingManual || planLocked || !manualAccountId.trim() || !manualToken.trim()}
+              onClick={async () => {
+                setSavingManual(true);
+                try {
+                  await api.post("/whatsapp/", {
+                    name: manualName.trim() || `${label} ${manualAccountId.slice(-4)}`,
+                    channel,
+                    status: "CONNECTED",
+                    facebookPageUserId: manualAccountId.trim(),
+                    facebookUserId: manualAccountId.trim(),
+                    tokenMeta: manualToken.trim(),
+                    facebookUserToken: manualToken.trim(),
+                  });
+                  toast.success(`Conexão ${label} salva!`);
+                  onSaved?.();
+                } catch (err) {
+                  toast.error(err?.response?.data?.message || "Erro ao salvar conexão manual.");
+                } finally {
+                  setSavingManual(false);
+                }
+              }}
+              style={{ textTransform: "none" }}
+            >
+              {savingManual ? "Conectando..." : "Salvar conexão manual"}
+            </Button>
+          </Box>
+        )}
+        <Divider style={{ width: "100%", maxWidth: 420, margin: "18px 0 8px" }} />
+        <Typography variant="caption" color="textSecondary" style={{ maxWidth: 420 }}>
+          Webhook Meta configurado em `/v1/meta/webhook` (WhatsApp Oficial, Instagram DM e Messenger).
+        </Typography>
         {planLocked ? (
           <Typography className={classes.note}>
             Seu plano não inclui {label}. Atualize o plano para conectar.

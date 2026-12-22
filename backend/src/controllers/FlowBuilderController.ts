@@ -19,6 +19,13 @@ import CreateFlowFromTemplateService from "../services/FlowBuilderService/Create
 import { AUTOMATION_TEMPLATES } from "../services/FlowBuilderService/automationTemplates";
 import { testPromptSandboxChat } from "../services/PromptServices/PromptCapacityAndKeyService";
 import ImportExternalFlowService from "../services/FlowBuilderService/ImportExternalFlowService";
+import {
+  RICH_FLOW_TEMPLATES,
+  SYSTEM_FLOW_VARIABLES,
+  createRichFlowFromTemplate,
+  simulateFlowExecution
+} from "../services/FlowBuilderService/FlowCatalogAndSimulationService";
+import { FlowBuilderModel } from "../models/FlowBuilder";
 import AppError from "../errors/AppError";
 
 export const createFlow = async (
@@ -326,4 +333,108 @@ export const importFlow = async (
   });
 
   return res.status(200).json(imported);
+};
+
+export const listSystemVariables = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  return res.status(200).json({ variables: SYSTEM_FLOW_VARIABLES });
+};
+
+export const listRichTemplates = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  return res.status(200).json({ templates: RICH_FLOW_TEMPLATES });
+};
+
+export const createFromRichTemplate = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { companyId } = req.user;
+  const userId = parseInt(req.user.id, 10);
+  const { templateId, name } = req.body || {};
+  if (!templateId) {
+    throw new AppError("Informe o templateId para criar o fluxo.", 400);
+  }
+  const flow = await createRichFlowFromTemplate({
+    companyId,
+    userId,
+    templateId: String(templateId),
+    customName: name ? String(name) : undefined
+  });
+  return res.status(201).json(flow);
+};
+
+export const updateFlowSettings = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { companyId } = req.user;
+  const idFlow = Number(req.params.idFlow);
+  const flow = await FlowBuilderModel.findOne({
+    where: { id: idFlow, company_id: companyId }
+  });
+  if (!flow) {
+    throw new AppError("Fluxo não encontrado.", 404);
+  }
+  const { active, name, settings } = req.body || {};
+  const currentFlow: any =
+    typeof flow.flow === "string" ? JSON.parse(flow.flow) : flow.flow || {};
+  await flow.update({
+    ...(active !== undefined ? { active: Boolean(active) } : {}),
+    ...(name ? { name: String(name).trim() } : {}),
+    ...(settings && typeof settings === "object"
+      ? {
+          flow: {
+            ...currentFlow,
+            settings: {
+              ...(currentFlow.settings || {}),
+              ...settings
+            }
+          }
+        }
+      : {})
+  });
+  return res.status(200).json(flow);
+};
+
+export const getFlowLogs = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { companyId } = req.user;
+  const idFlow = Number(req.params.idFlow);
+  const flow = await FlowBuilderModel.findOne({
+    where: { id: idFlow, company_id: companyId }
+  });
+  if (!flow) {
+    throw new AppError("Fluxo não encontrado.", 404);
+  }
+  const currentFlow: any =
+    typeof flow.flow === "string" ? JSON.parse(flow.flow) : flow.flow || {};
+  return res.status(200).json({
+    logs: Array.isArray(currentFlow.executionLogs)
+      ? currentFlow.executionLogs
+      : []
+  });
+};
+
+export const simulateFlow = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { companyId } = req.user;
+  const idFlow = Number(req.params.idFlow);
+  const { userMessage, initialVariables, startNodeId } = req.body || {};
+  const result = await simulateFlowExecution({
+    companyId,
+    flowId: idFlow,
+    userMessage,
+    initialVariables,
+    startNodeId
+  });
+  return res.status(200).json(result);
 };

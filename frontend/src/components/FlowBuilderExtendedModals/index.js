@@ -3,17 +3,23 @@ import {
   Box,
   Button,
   Checkbox,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
   FormControlLabel,
   IconButton,
   MenuItem,
+  Switch,
+  Tab,
+  Tabs,
   TextField,
   Typography
 } from "@material-ui/core";
-import { Add, Delete } from "@material-ui/icons";
+import { Add, Delete, FileCopy } from "@material-ui/icons";
+import { toast } from "react-toastify";
 import api from "../../services/api";
 
 const isEditOpen = (open) => open === "edit";
@@ -958,6 +964,688 @@ export const FlowBuilderQuestionModal = ({
         <Button color="primary" variant="contained" onClick={handleSubmit}>
           Salvar
         </Button>
+      </DialogActions>
+    </Dialog>
+  );
+};
+
+export const FlowBuilderSetVariableModal = ({
+  open,
+  onSave,
+  onUpdate,
+  data,
+  close
+}) => {
+  const [variableName, setVariableName] = useState("");
+  const [value, setValue] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+    if (isEditOpen(open) && data?.data) {
+      setVariableName(data.data.variableName || data.data.variable || "");
+      setValue(data.data.value ?? data.data.expression ?? "");
+    } else {
+      setVariableName("");
+      setValue("");
+    }
+  }, [open, data]);
+
+  const handleSubmit = () => {
+    const payload = { variableName: variableName.trim(), value };
+    if (isEditOpen(open) && data) onUpdate({ ...data, data: { ...data.data, ...payload } });
+    else onSave(payload);
+    close(null);
+  };
+
+  return (
+    <Dialog open={Boolean(open)} onClose={() => close(null)} maxWidth="sm" fullWidth>
+      <DialogTitle>Definir Variável</DialogTitle>
+      <DialogContent dividers>
+        <TextField
+          fullWidth
+          size="small"
+          variant="outlined"
+          label="Nome da variável"
+          placeholder="Ex: etapa_lead ou cidade"
+          value={variableName}
+          onChange={(e) => setVariableName(e.target.value)}
+          style={{ marginBottom: 12 }}
+        />
+        <TextField
+          fullWidth
+          multiline
+          minRows={2}
+          variant="outlined"
+          label="Valor ou template ({{contact.name}}, {{last_input}}, texto fixo)"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={() => close(null)}>Cancelar</Button>
+        <Button color="primary" variant="contained" onClick={handleSubmit}>
+          Salvar
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+};
+
+export const FlowBuilderWaitModal = ({
+  open,
+  onSave,
+  onUpdate,
+  data,
+  close
+}) => {
+  const [seconds, setSeconds] = useState("3");
+
+  useEffect(() => {
+    if (!open) return;
+    setSeconds(String(isEditOpen(open) && data?.data ? data.data.seconds || 3 : 3));
+  }, [open, data]);
+
+  const handleSubmit = () => {
+    const payload = { seconds: Math.min(30, Math.max(1, Number(seconds) || 2)) };
+    if (isEditOpen(open) && data) onUpdate({ ...data, data: { ...data.data, ...payload } });
+    else onSave(payload);
+    close(null);
+  };
+
+  return (
+    <Dialog open={Boolean(open)} onClose={() => close(null)} maxWidth="xs" fullWidth>
+      <DialogTitle>Aguardar (Delay)</DialogTitle>
+      <DialogContent dividers>
+        <TextField
+          fullWidth
+          type="number"
+          size="small"
+          variant="outlined"
+          label="Segundos de espera (1 a 30)"
+          value={seconds}
+          onChange={(e) => setSeconds(e.target.value)}
+        />
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={() => close(null)}>Cancelar</Button>
+        <Button color="primary" variant="contained" onClick={handleSubmit}>
+          Salvar
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+};
+
+export const FlowBuilderSwitchCaseModal = ({
+  open,
+  onSave,
+  onUpdate,
+  data,
+  close
+}) => {
+  const [variableName, setVariableName] = useState("last_input");
+  const [cases, setCases] = useState([{ id: "case-0", value: "", label: "" }]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (isEditOpen(open) && data?.data) {
+      setVariableName(data.data.variableName || "last_input");
+      const list = Array.isArray(data.data.cases) ? data.data.cases : [];
+      setCases(list.length ? list : [{ id: "case-0", value: "", label: "" }]);
+    } else {
+      setVariableName("last_input");
+      setCases([{ id: "case-0", value: "", label: "" }]);
+    }
+  }, [open, data]);
+
+  const handleSubmit = () => {
+    const clean = cases
+      .map((c, idx) => ({
+        id: c.id || `case-${idx}`,
+        value: String(c.value || "").trim(),
+        label: String(c.label || c.value || "").trim()
+      }))
+      .filter((c) => c.value);
+    const payload = { variableName: variableName.trim() || "last_input", cases: clean };
+    if (isEditOpen(open) && data) onUpdate({ ...data, data: { ...data.data, ...payload } });
+    else onSave(payload);
+    close(null);
+  };
+
+  return (
+    <Dialog open={Boolean(open)} onClose={() => close(null)} maxWidth="sm" fullWidth>
+      <DialogTitle>Switch / Case</DialogTitle>
+      <DialogContent dividers>
+        <TextField
+          fullWidth
+          size="small"
+          variant="outlined"
+          label="Variável avaliada"
+          value={variableName}
+          onChange={(e) => setVariableName(e.target.value)}
+          style={{ marginBottom: 12 }}
+        />
+        {cases.map((c, idx) => (
+          <Box key={idx} display="flex" alignItems="center" style={{ gap: 8, marginBottom: 8 }}>
+            <TextField
+              size="small"
+              variant="outlined"
+              fullWidth
+              label={`Valor esperado #${idx + 1}`}
+              value={c.value}
+              onChange={(e) => {
+                const next = [...cases];
+                next[idx] = { ...next[idx], value: e.target.value, label: e.target.value };
+                setCases(next);
+              }}
+            />
+            <IconButton size="small" onClick={() => setCases(cases.filter((_, i) => i !== idx))}>
+              <Delete fontSize="small" />
+            </IconButton>
+          </Box>
+        ))}
+        <Button
+          size="small"
+          startIcon={<Add />}
+          onClick={() => setCases([...cases, { id: `case-${cases.length}`, value: "", label: "" }])}
+        >
+          Adicionar caso
+        </Button>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={() => close(null)}>Cancelar</Button>
+        <Button color="primary" variant="contained" onClick={handleSubmit}>
+          Salvar
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+};
+
+export const FlowBuilderAiNodeModal = ({
+  open,
+  nodeType,
+  onSave,
+  onUpdate,
+  data,
+  close
+}) => {
+  const [prompt, setPrompt] = useState("");
+  const [variableName, setVariableName] = useState("");
+  const [sendMessage, setSendMessage] = useState(true);
+
+  useEffect(() => {
+    if (!open) return;
+    if (isEditOpen(open) && data?.data) {
+      setPrompt(data.data.prompt || data.data.systemPrompt || "");
+      setVariableName(data.data.variableName || "");
+      setSendMessage(data.data.sendMessage !== false);
+    } else {
+      setPrompt("");
+      setVariableName("");
+      setSendMessage(nodeType !== "ai_summarize");
+    }
+  }, [open, data, nodeType]);
+
+  const handleSubmit = () => {
+    const payload = { prompt, variableName: variableName.trim(), sendMessage };
+    if (isEditOpen(open) && data) onUpdate({ ...data, data: { ...data.data, ...payload } });
+    else onSave(payload);
+    close(null);
+  };
+
+  return (
+    <Dialog open={Boolean(open)} onClose={() => close(null)} maxWidth="sm" fullWidth>
+      <DialogTitle>Configurar Nó de IA</DialogTitle>
+      <DialogContent dividers>
+        <TextField
+          fullWidth
+          multiline
+          minRows={4}
+          variant="outlined"
+          label="Instrução / Prompt"
+          placeholder="Ex: Responda considerando {{contact.name}} e o interesse {{interesse_lead}}..."
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          style={{ marginBottom: 12 }}
+        />
+        <TextField
+          fullWidth
+          size="small"
+          variant="outlined"
+          label="Salvar resultado na variável (opcional)"
+          value={variableName}
+          onChange={(e) => setVariableName(e.target.value)}
+          style={{ marginBottom: 8 }}
+        />
+        <FormControlLabel
+          control={<Checkbox checked={sendMessage} onChange={(e) => setSendMessage(e.target.checked)} color="primary" />}
+          label="Enviar resposta gerada automaticamente para o cliente"
+        />
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={() => close(null)}>Cancelar</Button>
+        <Button color="primary" variant="contained" onClick={handleSubmit}>
+          Salvar
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+};
+
+export const FlowBuilderTransferHumanModal = ({
+  open,
+  onSave,
+  onUpdate,
+  data,
+  close
+}) => {
+  const [queues, setQueues] = useState([]);
+  const [queueId, setQueueId] = useState("");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+    api.get("/queue").then((r) => setQueues(Array.isArray(r.data) ? r.data : [])).catch(() => {});
+    if (isEditOpen(open) && data?.data) {
+      setQueueId(data.data.queueId ? String(data.data.queueId) : "");
+      setMessage(data.data.message || "");
+    } else {
+      setQueueId("");
+      setMessage("Estou transferindo você para um atendente humano. Aguarde um instante!");
+    }
+  }, [open, data]);
+
+  const handleSubmit = () => {
+    const payload = { queueId: queueId ? Number(queueId) : undefined, message };
+    if (isEditOpen(open) && data) onUpdate({ ...data, data: { ...data.data, ...payload } });
+    else onSave(payload);
+    close(null);
+  };
+
+  return (
+    <Dialog open={Boolean(open)} onClose={() => close(null)} maxWidth="sm" fullWidth>
+      <DialogTitle>Transferir para Humano</DialogTitle>
+      <DialogContent dividers>
+        <TextField
+          select
+          fullWidth
+          size="small"
+          variant="outlined"
+          label="Fila de destino (opcional)"
+          value={queueId}
+          onChange={(e) => setQueueId(e.target.value)}
+          style={{ marginBottom: 12 }}
+        >
+          <MenuItem value="">Manter fila atual</MenuItem>
+          {queues.map((q) => (
+            <MenuItem key={q.id} value={String(q.id)}>{q.name}</MenuItem>
+          ))}
+        </TextField>
+        <TextField
+          fullWidth
+          multiline
+          minRows={2}
+          variant="outlined"
+          label="Mensagem de transferência (opcional)"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+        />
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={() => close(null)}>Cancelar</Button>
+        <Button color="primary" variant="contained" onClick={handleSubmit}>
+          Salvar
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+};
+
+export const FlowBuilderHttpNodeModal = ({
+  open,
+  onSave,
+  onUpdate,
+  data,
+  close
+}) => {
+  const [method, setMethod] = useState("GET");
+  const [url, setUrl] = useState("");
+  const [responseVariable, setResponseVariable] = useState("http_response");
+  const [body, setBody] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+    if (isEditOpen(open) && data?.data) {
+      setMethod(data.data.method || "GET");
+      setUrl(data.data.url || "");
+      setResponseVariable(data.data.responseVariable || "http_response");
+      setBody(typeof data.data.body === "string" ? data.data.body : "");
+    } else {
+      setMethod("GET");
+      setUrl("");
+      setResponseVariable("http_response");
+      setBody("");
+    }
+  }, [open, data]);
+
+  const handleSubmit = () => {
+    const payload = { method, url: url.trim(), responseVariable: responseVariable.trim(), body };
+    if (isEditOpen(open) && data) onUpdate({ ...data, data: { ...data.data, ...payload } });
+    else onSave(payload);
+    close(null);
+  };
+
+  return (
+    <Dialog open={Boolean(open)} onClose={() => close(null)} maxWidth="sm" fullWidth>
+      <DialogTitle>HTTP Request (Webhook / API)</DialogTitle>
+      <DialogContent dividers>
+        <Box display="flex" style={{ gap: 8, marginBottom: 12 }}>
+          <TextField
+            select
+            size="small"
+            variant="outlined"
+            label="Método"
+            value={method}
+            onChange={(e) => setMethod(e.target.value)}
+            style={{ width: 130 }}
+          >
+            {["GET", "POST", "PUT", "PATCH"].map((m) => (
+              <MenuItem key={m} value={m}>{m}</MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            fullWidth
+            size="small"
+            variant="outlined"
+            label="URL (aceita {{variaveis}})"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+          />
+        </Box>
+        <TextField
+          fullWidth
+          size="small"
+          variant="outlined"
+          label="Salvar JSON retornado na variável"
+          value={responseVariable}
+          onChange={(e) => setResponseVariable(e.target.value)}
+          style={{ marginBottom: 12 }}
+        />
+        {method !== "GET" && (
+          <TextField
+            fullWidth
+            multiline
+            minRows={3}
+            variant="outlined"
+            label="Body JSON (opcional)"
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+          />
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={() => close(null)}>Cancelar</Button>
+        <Button color="primary" variant="contained" onClick={handleSubmit}>
+          Salvar
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+};
+
+export const FlowBuilderSettingsDialog = ({
+  open,
+  onClose,
+  flowId,
+  settings,
+  onSaveSettings
+}) => {
+  const [form, setForm] = useState({
+    triggerType: "all_messages",
+    activationKeyword: "",
+    terminationKeyword: "",
+    terminationMessage: "",
+    inactivityTimeoutEnabled: false,
+    inactivityTimeoutMinutes: 15,
+    inactivityTimeoutMessage: "",
+    typingIndicator: true
+  });
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setForm((prev) => ({ ...prev, ...(settings || {}) }));
+    }
+  }, [open, settings]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await api.put(`/flowbuilder/${flowId}/settings`, { settings: form });
+      onSaveSettings?.(form);
+      toast.success("Configurações do fluxo salvas.");
+      onClose();
+    } catch {
+      toast.error("Erro ao salvar configurações do fluxo.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
+      <DialogTitle>Configurações do Fluxo</DialogTitle>
+      <DialogContent dividers>
+        <Box display="flex" flexDirection="column" style={{ gap: 12 }}>
+          <TextField
+            select
+            size="small"
+            variant="outlined"
+            label="Tipo de ativação"
+            value={form.triggerType}
+            onChange={(e) => setForm({ ...form, triggerType: e.target.value })}
+          >
+            <MenuItem value="all_messages">Todas as mensagens da instância</MenuItem>
+            <MenuItem value="keyword">Por palavra-chave</MenuItem>
+            <MenuItem value="webhook">Somente via Webhook / Automação CRM</MenuItem>
+          </TextField>
+          <TextField
+            size="small"
+            variant="outlined"
+            label="Palavra-chave de ativação (opcional)"
+            value={form.activationKeyword || ""}
+            onChange={(e) => setForm({ ...form, activationKeyword: e.target.value })}
+          />
+          <Divider />
+          <TextField
+            size="small"
+            variant="outlined"
+            label="Palavra-chave de encerramento (opcional)"
+            value={form.terminationKeyword || ""}
+            onChange={(e) => setForm({ ...form, terminationKeyword: e.target.value })}
+          />
+          <TextField
+            size="small"
+            variant="outlined"
+            label="Mensagem ao encerrar"
+            value={form.terminationMessage || ""}
+            onChange={(e) => setForm({ ...form, terminationMessage: e.target.value })}
+          />
+          <Divider />
+          <FormControlLabel
+            control={
+              <Switch
+                checked={Boolean(form.inactivityTimeoutEnabled)}
+                onChange={(e) => setForm({ ...form, inactivityTimeoutEnabled: e.target.checked })}
+                color="primary"
+              />
+            }
+            label="Encerrar / avisar por inatividade do contato"
+          />
+          {form.inactivityTimeoutEnabled && (
+            <Box display="flex" style={{ gap: 8 }}>
+              <TextField
+                type="number"
+                size="small"
+                variant="outlined"
+                label="Minutos"
+                style={{ width: 120 }}
+                value={form.inactivityTimeoutMinutes || 15}
+                onChange={(e) => setForm({ ...form, inactivityTimeoutMinutes: Number(e.target.value) })}
+              />
+              <TextField
+                fullWidth
+                size="small"
+                variant="outlined"
+                label="Mensagem de inatividade"
+                value={form.inactivityTimeoutMessage || ""}
+                onChange={(e) => setForm({ ...form, inactivityTimeoutMessage: e.target.value })}
+              />
+            </Box>
+          )}
+          <FormControlLabel
+            control={
+              <Switch
+                checked={form.typingIndicator !== false}
+                onChange={(e) => setForm({ ...form, typingIndicator: e.target.checked })}
+                color="primary"
+              />
+            }
+            label="Simular indicador de digitação antes das respostas"
+          />
+        </Box>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Cancelar</Button>
+        <Button color="primary" variant="contained" disabled={saving} onClick={handleSave}>
+          {saving ? "Salvando..." : "Salvar"}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+};
+
+export const FlowBuilderVariablesDialog = ({ open, onClose }) => {
+  const [vars, setVars] = useState([]);
+  const [search, setSearch] = useState("");
+  const [tab, setTab] = useState(0);
+
+  useEffect(() => {
+    if (!open) return;
+    api
+      .get("/flowbuilder/system-variables")
+      .then((r) => setVars(Array.isArray(r.data?.variables) ? r.data.variables : []))
+      .catch(() => {});
+  }, [open]);
+
+  const filtered = vars.filter((v) =>
+    `${v.key} ${v.label} ${v.category}`.toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
+      <DialogTitle>Gerenciar Variáveis do Fluxo</DialogTitle>
+      <DialogContent dividers>
+        <Tabs value={tab} onChange={(_, v) => setTab(v)} style={{ marginBottom: 12 }}>
+          <Tab label={`Variáveis do Sistema (${vars.length})`} />
+        </Tabs>
+        <TextField
+          fullWidth
+          size="small"
+          variant="outlined"
+          placeholder="Buscar variável por nome ou categoria..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          style={{ marginBottom: 12 }}
+        />
+        <Box display="grid" style={{ gridTemplateColumns: "1fr 1fr", gap: 8, maxHeight: 360, overflowY: "auto" }}>
+          {filtered.map((v) => (
+            <Box
+              key={v.key}
+              display="flex"
+              alignItems="center"
+              justifyContent="space-between"
+              p={1}
+              style={{ border: "1px solid #e5e7eb", borderRadius: 8 }}
+            >
+              <div>
+                <Typography variant="body2" style={{ fontWeight: 600 }}>
+                  {`{{${v.key}}}`}
+                </Typography>
+                <Typography variant="caption" color="textSecondary">
+                  {v.category} • {v.label} (ex: {v.example})
+                </Typography>
+              </div>
+              <IconButton
+                size="small"
+                title="Copiar variável"
+                onClick={() => {
+                  navigator.clipboard?.writeText(`{{${v.key}}}`);
+                  toast.success(`Copiado: {{${v.key}}}`);
+                }}
+              >
+                <FileCopy fontSize="small" />
+              </IconButton>
+            </Box>
+          ))}
+        </Box>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Fechar</Button>
+      </DialogActions>
+    </Dialog>
+  );
+};
+
+export const FlowBuilderLogsDialog = ({ open, onClose, flowId }) => {
+  const [logs, setLogs] = useState([]);
+
+  useEffect(() => {
+    if (!open || !flowId) return;
+    api
+      .get(`/flowbuilder/${flowId}/logs`)
+      .then((r) => setLogs(Array.isArray(r.data?.logs) ? r.data.logs : []))
+      .catch(() => setLogs([]));
+  }, [open, flowId]);
+
+  return (
+    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
+      <DialogTitle>Logs de Execução do Fluxo</DialogTitle>
+      <DialogContent dividers>
+        {logs.length === 0 ? (
+          <Typography variant="body2" color="textSecondary">
+            Nenhuma execução registrada para este fluxo ainda.
+          </Typography>
+        ) : (
+          <Box display="flex" flexDirection="column" style={{ gap: 8, maxHeight: 400, overflowY: "auto" }}>
+            {logs.map((log) => (
+              <Box
+                key={log.id}
+                display="flex"
+                alignItems="center"
+                justifyContent="space-between"
+                p={1}
+                style={{ border: "1px solid #e5e7eb", borderRadius: 8 }}
+              >
+                <div>
+                  <Typography variant="body2" style={{ fontWeight: 600 }}>
+                    {log.nodeLabel || log.nodeType} ({log.nodeType})
+                  </Typography>
+                  <Typography variant="caption" color="textSecondary">
+                    {log.contactName ? `${log.contactName} • ` : ""}
+                    {log.ticketId ? `Ticket #${log.ticketId} • ` : ""}
+                    {log.timestamp ? new Date(log.timestamp).toLocaleString("pt-BR") : ""}
+                  </Typography>
+                </div>
+                <Chip size="small" label={log.status || "ok"} />
+              </Box>
+            ))}
+          </Box>
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Fechar</Button>
       </DialogActions>
     </Dialog>
   );

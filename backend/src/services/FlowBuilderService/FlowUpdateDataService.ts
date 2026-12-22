@@ -19,6 +19,7 @@ interface body {
     nodes : node
     idFlow: number
     connections: any
+    settings?: Record<string, any>
 }
 
 
@@ -32,12 +33,31 @@ const FlowUpdateDataService = async ({
   bodyData
 }: Request): Promise<String> => {
   try {
+    const existing =
+      (await FlowBuilderModel.findOne({
+        where: { id: bodyData.idFlow, company_id: companyId }
+      })) ||
+      (await FlowBuilderModel.findOne({
+        where: { id: bodyData.idFlow }
+      }));
+
+    const prevFlow: any =
+      existing && typeof existing.flow === "string"
+        ? JSON.parse(existing.flow)
+        : (existing?.flow as any) || {};
+
+    const nextFlowPayload = {
+      ...prevFlow,
+      nodes: bodyData.nodes,
+      connections: bodyData.connections,
+      ...(bodyData.settings !== undefined
+        ? { settings: { ...(prevFlow.settings || {}), ...bodyData.settings } }
+        : {})
+    };
+
     const [updated] = await FlowBuilderModel.update(
       {
-        flow: {
-          nodes: bodyData.nodes,
-          connections: bodyData.connections
-        }
+        flow: nextFlowPayload
       },
       {
         where: { id: bodyData.idFlow, company_id: companyId }
@@ -47,10 +67,7 @@ const FlowUpdateDataService = async ({
     if (updated === 0) {
       await FlowBuilderModel.update(
         {
-          flow: {
-            nodes: bodyData.nodes,
-            connections: bodyData.connections
-          }
+          flow: nextFlowPayload
         },
         {
           where: { id: bodyData.idFlow }

@@ -7,10 +7,14 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Divider,
   Fab,
+  FormControlLabel,
   IconButton,
   List,
   ListItem,
+  Switch,
+  TextField,
   Typography
 } from "@material-ui/core";
 import { makeStyles, useTheme } from "@material-ui/core/styles";
@@ -241,6 +245,23 @@ export default function PromptsHub() {
   const [createChoiceOpen, setCreateChoiceOpen] = useState(false);
   const [architectOpen, setArchitectOpen] = useState(false);
   const [importJsonOpen, setImportJsonOpen] = useState(false);
+  const [globalRulesOpen, setGlobalRulesOpen] = useState(false);
+  const [globalRules, setGlobalRules] = useState({
+    conversationContinuity: true,
+    continuityWindowHours: 24,
+    noDuplicateGreeting: true,
+    noRepeatAnsweredQuestions: true,
+    recurringContactCrossAgent: true,
+    firstNameOnly: true,
+    respectHumanHandoff: true,
+    handoffPauseMinutes: 30,
+    schedulingRequireExplicitDateService: true,
+    consistentPersonaAcrossChannels: true
+  });
+  const [savingGlobalRules, setSavingGlobalRules] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [agentTemplates, setAgentTemplates] = useState([]);
+  const [creatingTemplate, setCreatingTemplate] = useState(false);
   const [hubTab, setHubTab] = useState(HUB_TAB_AGENTES);
   const importJsonInputRef = useRef(null);
   const companyId = user?.companyId;
@@ -420,13 +441,45 @@ export default function PromptsHub() {
     >
       <Box className={classes.page}>
           <Box style={{ border: "none", background: "transparent", padding: 0 }}>
-            <Typography
-              variant="caption"
-              color="textSecondary"
-              style={{ marginBottom: 16, display: "block", maxWidth: 720 }}
-            >
-              {t("modules.prompts.intro")}
-            </Typography>
+            <Box display="flex" alignItems="center" justifyContent="space-between" flexWrap="wrap" style={{ gap: 8, marginBottom: 16 }}>
+              <Typography
+                variant="caption"
+                color="textSecondary"
+                style={{ display: "block", maxWidth: 620 }}
+              >
+                {t("modules.prompts.intro")}
+              </Typography>
+              <Box display="flex" alignItems="center" style={{ gap: 8 }}>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={async () => {
+                    setGlobalRulesOpen(true);
+                    try {
+                      const { data } = await api.get("/prompt-global-rules");
+                      if (data?.rules) setGlobalRules((prev) => ({ ...prev, ...data.rules }));
+                    } catch {}
+                  }}
+                  style={{ textTransform: "none", borderRadius: 8 }}
+                >
+                  Regras Globais
+                </Button>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={async () => {
+                    setTemplatesOpen(true);
+                    try {
+                      const { data } = await api.get("/prompt-templates");
+                      setAgentTemplates(Array.isArray(data?.templates) ? data.templates : []);
+                    } catch {}
+                  }}
+                  style={{ textTransform: "none", borderRadius: 8 }}
+                >
+                  Templates de Agente
+                </Button>
+              </Box>
+            </Box>
             <Box className={classes.agentsGrid}>
               {unifiedAgents.length === 0 ? (
                 <Typography variant="body2" color="textSecondary">
@@ -681,6 +734,202 @@ export default function PromptsHub() {
         <DialogActions>
           <Button onClick={() => setImportJsonOpen(false)} style={{ textTransform: "none" }}>
             Cancelar
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={globalRulesOpen}
+        onClose={() => setGlobalRulesOpen(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>Regras Globais de Comportamento da IA</DialogTitle>
+        <DialogContent dividers>
+          <Box display="flex" flexDirection="column" style={{ gap: 10 }}>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={Boolean(globalRules.conversationContinuity)}
+                  onChange={(e) => setGlobalRules({ ...globalRules, conversationContinuity: e.target.checked })}
+                  color="primary"
+                />
+              }
+              label="Continuidade de conversa (considerar histórico recente)"
+            />
+            <TextField
+              type="number"
+              size="small"
+              variant="outlined"
+              label="Janela de continuidade (horas, 1 a 168)"
+              value={globalRules.continuityWindowHours}
+              onChange={(e) => setGlobalRules({ ...globalRules, continuityWindowHours: Number(e.target.value) })}
+            />
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={Boolean(globalRules.noDuplicateGreeting)}
+                  onChange={(e) => setGlobalRules({ ...globalRules, noDuplicateGreeting: e.target.checked })}
+                  color="primary"
+                />
+              }
+              label="Não duplicar saudação"
+            />
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={Boolean(globalRules.noRepeatAnsweredQuestions)}
+                  onChange={(e) => setGlobalRules({ ...globalRules, noRepeatAnsweredQuestions: e.target.checked })}
+                  color="primary"
+                />
+              }
+              label="Não repetir perguntas já respondidas no atendimento"
+            />
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={Boolean(globalRules.recurringContactCrossAgent)}
+                  onChange={(e) => setGlobalRules({ ...globalRules, recurringContactCrossAgent: e.target.checked })}
+                  color="primary"
+                />
+              }
+              label="Contato recorrente (compartilhar contexto entre agentes)"
+            />
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={Boolean(globalRules.firstNameOnly)}
+                  onChange={(e) => setGlobalRules({ ...globalRules, firstNameOnly: e.target.checked })}
+                  color="primary"
+                />
+              }
+              label="Tratar contato apenas pelo primeiro nome"
+            />
+            <Divider />
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={Boolean(globalRules.respectHumanHandoff)}
+                  onChange={(e) => setGlobalRules({ ...globalRules, respectHumanHandoff: e.target.checked })}
+                  color="primary"
+                />
+              }
+              label="Respeitar intervenção humana / atendimento pelo celular"
+            />
+            <TextField
+              type="number"
+              size="small"
+              variant="outlined"
+              label="Tempo de pausa após intervenção humana (min)"
+              value={globalRules.handoffPauseMinutes}
+              onChange={(e) => setGlobalRules({ ...globalRules, handoffPauseMinutes: Number(e.target.value) })}
+            />
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={Boolean(globalRules.schedulingRequireExplicitDateService)}
+                  onChange={(e) =>
+                    setGlobalRules({ ...globalRules, schedulingRequireExplicitDateService: e.target.checked })
+                  }
+                  color="primary"
+                />
+              }
+              label="Agendamento — exigir data e serviço explícitos"
+            />
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={Boolean(globalRules.consistentPersonaAcrossChannels)}
+                  onChange={(e) =>
+                    setGlobalRules({ ...globalRules, consistentPersonaAcrossChannels: e.target.checked })
+                  }
+                  color="primary"
+                />
+              }
+              label="Persona consistente entre canais"
+            />
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setGlobalRulesOpen(false)} style={{ textTransform: "none" }}>
+            Cancelar
+          </Button>
+          <Button
+            variant="contained"
+            color="primary"
+            disabled={savingGlobalRules}
+            onClick={async () => {
+              setSavingGlobalRules(true);
+              try {
+                await api.put("/prompt-global-rules", globalRules);
+                toast.success("Regras globais de IA salvas!");
+                setGlobalRulesOpen(false);
+              } catch (err) {
+                toastError(err);
+              } finally {
+                setSavingGlobalRules(false);
+              }
+            }}
+            style={{ textTransform: "none" }}
+          >
+            {savingGlobalRules ? "Salvando..." : "Salvar regras globais"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={templatesOpen}
+        onClose={() => setTemplatesOpen(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>Criar Agente a partir de Template</DialogTitle>
+        <DialogContent dividers>
+          <Box display="flex" flexDirection="column" style={{ gap: 10 }}>
+            {agentTemplates.map((tpl) => (
+              <Box
+                key={tpl.id}
+                p={1.5}
+                style={{ border: "1px solid #e5e7eb", borderRadius: 10 }}
+              >
+                <Typography variant="subtitle2" style={{ fontWeight: 600 }}>
+                  {tpl.name}
+                </Typography>
+                <Typography variant="caption" color="textSecondary" display="block" style={{ margin: "4px 0 10px" }}>
+                  {tpl.category} • {tpl.description}
+                </Typography>
+                <Button
+                  size="small"
+                  variant="contained"
+                  color="primary"
+                  disabled={creatingTemplate}
+                  onClick={async () => {
+                    setCreatingTemplate(true);
+                    try {
+                      const { data } = await api.post("/prompt/from-template", {
+                        templateId: tpl.id
+                      });
+                      toast.success("Agente criado a partir do template!");
+                      setTemplatesOpen(false);
+                      await refreshAgents();
+                      if (data?.id) history.push(`/prompts/create/${data.id}`);
+                    } catch (err) {
+                      toastError(err);
+                    } finally {
+                      setCreatingTemplate(false);
+                    }
+                  }}
+                  style={{ textTransform: "none" }}
+                >
+                  Usar template
+                </Button>
+              </Box>
+            ))}
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setTemplatesOpen(false)} style={{ textTransform: "none" }}>
+            Fechar
           </Button>
         </DialogActions>
       </Dialog>

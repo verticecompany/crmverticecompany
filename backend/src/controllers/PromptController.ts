@@ -30,6 +30,11 @@ import {
   validatePromptApiKeyUnified,
   testPromptSandboxChat
 } from "../services/PromptServices/PromptCapacityAndKeyService";
+import {
+  AI_AGENT_STARTER_TEMPLATES,
+  getCompanyAiGlobalBehaviorRules,
+  saveCompanyAiGlobalBehaviorRules
+} from "../services/PromptServices/AiGlobalBehaviorService";
 
 interface TokenPayload {
   id: string;
@@ -762,4 +767,77 @@ export const testExternalMcp = async (
     headers
   });
   return res.status(200).json(out);
+};
+
+export const getGlobalBehaviorRules = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { companyId } = req.user;
+  const rules = await getCompanyAiGlobalBehaviorRules(companyId);
+  return res.status(200).json({ rules });
+};
+
+export const updateGlobalBehaviorRules = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { companyId } = req.user;
+  const rules = await saveCompanyAiGlobalBehaviorRules(companyId, req.body || {});
+  return res.status(200).json({ rules });
+};
+
+export const listAgentTemplates = async (
+  _req: Request,
+  res: Response
+): Promise<Response> => {
+  return res.status(200).json({ templates: AI_AGENT_STARTER_TEMPLATES });
+};
+
+export const createAgentFromTemplate = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { companyId } = req.user;
+  const { templateId, name, queueId } = req.body || {};
+  const tpl = AI_AGENT_STARTER_TEMPLATES.find((t) => t.id === templateId);
+  if (!tpl) {
+    throw new AppError("Template de agente não encontrado.", 404);
+  }
+
+  let finalName = String(name || tpl.v2.agent.name || tpl.name).trim();
+  const exists = await Prompt.findOne({
+    where: { companyId, name: finalName }
+  });
+  if (exists) {
+    finalName = `${finalName} (${Date.now().toString().slice(-4)})`;
+  }
+
+  const v2Payload: any = {
+    ...tpl.v2,
+    agent: {
+      ...tpl.v2.agent,
+      name: finalName,
+      queueId: queueId ? Number(queueId) : null
+    },
+    integration: { apiKey: "configured-by-company" },
+    faq: [],
+    faqEnabled: true,
+    knowledge: { enabled: true, manualText: "", websites: [], sources: [] },
+    knowledgeEnabled: true,
+    smartActions: [],
+    mediaLibrary: []
+  };
+
+  const expanded = normalizePromptPayload(
+    expandPromptV2ToLegacy(v2Payload, { promptId: null }) as Record<string, unknown>
+  ) as any;
+  delete expanded.companyId;
+  const promptTable = await CreatePromptService({
+    ...expanded,
+    apiKey: expanded.apiKey || "configured-by-company",
+    companyId
+  } as any);
+  const out = await buildPromptV2ApiResponse(promptTable, companyId);
+  return res.status(201).json({ ...out, id: Number(promptTable.id) });
 };

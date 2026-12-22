@@ -12,7 +12,8 @@ import {
   SquareArrowOutUpRight,
   Trash2,
   Upload,
-  Workflow
+  Workflow,
+  LayoutTemplate
 } from "lucide-react";
 import AiArchitectModal from "../../components/AiArchitectModal";
 import api from "../../services/api";
@@ -111,6 +112,9 @@ const FlowBuilder = () => {
   const [reloadData, setReloadData] = useState(false);
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [templateModalOpen, setTemplateModalOpen] = useState(false);
+  const [richTemplates, setRichTemplates] = useState([]);
+  const [templateBusy, setTemplateBusy] = useState(false);
   const [architectOpen, setArchitectOpen] = useState(false);
   const [createName, setCreateName] = useState("");
   const [createBusy, setCreateBusy] = useState(false);
@@ -197,6 +201,31 @@ const FlowBuilder = () => {
     }
   };
 
+  const openTemplatesModal = async () => {
+    setTemplateModalOpen(true);
+    try {
+      const { data } = await api.get("/flowbuilder/rich-templates");
+      setRichTemplates(Array.isArray(data?.templates) ? data.templates : []);
+    } catch (err) {
+      toastError(err);
+    }
+  };
+
+  const handleUseRichTemplate = async (templateId) => {
+    setTemplateBusy(true);
+    try {
+      const { data } = await api.post("/flowbuilder/from-rich-template", { templateId });
+      toast.success("Fluxo criado a partir do modelo!");
+      setTemplateModalOpen(false);
+      setReloadData((value) => !value);
+      if (data?.id) history.push(`/flowbuilder/${data.id}`);
+    } catch (err) {
+      toastError(err);
+    } finally {
+      setTemplateBusy(false);
+    }
+  };
+
   const handleRename = async () => {
     if (!renameFlow || !renameName.trim()) return;
     setRenameBusy(true);
@@ -270,6 +299,15 @@ const FlowBuilder = () => {
             >
               <Upload size={15} />
               Importar JSON
+            </button>
+            <button
+              type="button"
+              className="automations-btn automations-btn--ghost"
+              onClick={openTemplatesModal}
+              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+            >
+              <LayoutTemplate size={15} />
+              Usar Template
             </button>
             <button
               type="button"
@@ -448,6 +486,84 @@ const FlowBuilder = () => {
         }}
         onConfirm={handleConfirm}
       />
+
+      {templateModalOpen && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1300,
+            background: "rgba(15,23,42,0.45)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16
+          }}
+          onClick={() => setTemplateModalOpen(false)}
+        >
+          <div
+            style={{
+              background: "#fff",
+              borderRadius: 14,
+              maxWidth: 680,
+              width: "100%",
+              padding: 24,
+              boxShadow: "0 20px 50px rgba(0,0,0,0.2)"
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Escolher Template de Fluxo</h2>
+                <p style={{ margin: "4px 0 0", fontSize: 13, color: "#64748B" }}>
+                  Crie um fluxo completo pronto para editar com botões, IA e encaminhamento ao CRM.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="automations-btn automations-btn--ghost"
+                onClick={() => setTemplateModalOpen(false)}
+              >
+                Fechar
+              </button>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, maxHeight: "60vh", overflowY: "auto" }}>
+              {richTemplates.map((tpl) => (
+                <div
+                  key={tpl.id}
+                  style={{
+                    border: "1px solid #E2E8F0",
+                    borderRadius: 10,
+                    padding: 14,
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                    gap: 10
+                  }}
+                >
+                  <div>
+                    <span style={{ fontSize: 11, fontWeight: 600, color: "#4F46E5", textTransform: "uppercase" }}>
+                      {tpl.category}
+                    </span>
+                    <div style={{ fontSize: 15, fontWeight: 600, marginTop: 4 }}>{tpl.name}</div>
+                    <p style={{ fontSize: 12.5, color: "#475569", margin: "6px 0 0", lineHeight: 1.45 }}>
+                      {tpl.description}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="automations-btn"
+                    disabled={templateBusy}
+                    onClick={() => handleUseRichTemplate(tpl.id)}
+                  >
+                    {templateBusy ? "Criando..." : "Usar este modelo"}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

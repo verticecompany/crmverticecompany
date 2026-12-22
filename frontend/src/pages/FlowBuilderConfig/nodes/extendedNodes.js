@@ -3,14 +3,20 @@ import {
   AccountTree,
   AltRoute,
   AutoAwesome,
+  Code,
   ContactPage,
   FormatListBulleted,
   HelpOutline,
+  HourglassEmpty,
+  Http,
   LocalOffer,
+  Psychology,
   SmartButton,
   SmartToy,
   StopCircle,
-  SwapHoriz
+  SupportAgent,
+  SwapHoriz,
+  Tune
 } from "@mui/icons-material";
 import FlowNodeCard from "./FlowNodeCard";
 
@@ -235,4 +241,127 @@ export const EndNode = memo(({ isConnectable, id }) => (
     handles={[]}
     width={170}
   />
+));
+
+export const SetVariableNode = memo(({ data = {}, isConnectable, id }) => (
+  <FlowNodeCard
+    id={id}
+    title="Definir Variável"
+    icon={<Code sx={{ fontSize: 16 }} />}
+    accentColor="#4F46E5"
+    isConnectable={isConnectable}
+  >
+    <div style={{ fontWeight: 600 }}>
+      {data.variableName || data.variable || "variavel"}
+    </div>
+    <div style={{ color: "#64748B", marginTop: 2 }}>
+      {truncate(data.value || data.expression || "=", 60)}
+    </div>
+  </FlowNodeCard>
+));
+
+export const VariableConditionNode = memo(({ data = {}, isConnectable, id }) => (
+  <FlowNodeCard
+    id={id}
+    title="Condição de Variável"
+    icon={<Tune sx={{ fontSize: 16 }} />}
+    accentColor="#D97706"
+    isConnectable={isConnectable}
+    handles={[
+      { id: "true", label: "Verdadeiro", color: "#16A34A" },
+      { id: "false", label: "Falso", color: "#DC2626" }
+    ]}
+  >
+    {(data.variableName || data.variable)
+      ? `${data.variableName || data.variable} ${data.operator || "equals"} ${data.value || ""}`
+      : "Duplo clique para definir regra"}
+  </FlowNodeCard>
+));
+
+export const SwitchCaseNode = memo(({ data = {}, isConnectable, id }) => {
+  const cases = Array.isArray(data.cases) ? data.cases : [];
+  const handles = [
+    ...cases.map((c, idx) => ({
+      id: String(c.id || c.handle || `case-${idx}`),
+      label: c.label || c.value || `Caso ${idx + 1}`
+    })),
+    { id: "default", label: "Padrão", color: "#94A3B8" }
+  ];
+  return (
+    <FlowNodeCard
+      id={id}
+      title="Switch / Case"
+      icon={<AltRoute sx={{ fontSize: 16 }} />}
+      accentColor="#B45309"
+      isConnectable={isConnectable}
+      handles={handles}
+    >
+      Variável: {data.variableName || data.variable || "last_input"}
+    </FlowNodeCard>
+  );
+});
+
+export const WaitNode = memo(({ data = {}, isConnectable, id }) => (
+  <FlowNodeCard
+    id={id}
+    title="Aguardar"
+    icon={<HourglassEmpty sx={{ fontSize: 16 }} />}
+    accentColor="#475569"
+    isConnectable={isConnectable}
+    width={185}
+  >
+    {Number(data.seconds || data.delay || 2)} segundo(s)
+  </FlowNodeCard>
+));
+
+export const AiActionNode = memo(({ data = {}, type, isConnectable, id }) => {
+  const titleMap = {
+    ai_response: "Resposta IA",
+    ai_orchestrator: "Orquestrador IA",
+    ai_summarize: "Resumir (IA)"
+  };
+  return (
+    <FlowNodeCard
+      id={id}
+      title={titleMap[type] || "Ação de IA"}
+      icon={<Psychology sx={{ fontSize: 16 }} />}
+      accentColor="#2563EB"
+      isConnectable={isConnectable}
+    >
+      <div>{truncate(data.prompt || data.systemPrompt || "Configurar prompt IA", 75)}</div>
+      {data.variableName && (
+        <div style={{ color: "#1D4ED8", marginTop: 2 }}>
+          Saída: {`{{${data.variableName}}}`}
+        </div>
+      )}
+    </FlowNodeCard>
+  );
+});
+
+export const TransferHumanNode = memo(({ data = {}, isConnectable, id }) => (
+  <FlowNodeCard
+    id={id}
+    title="Transferir Humano"
+    icon={<SupportAgent sx={{ fontSize: 16 }} />}
+    accentColor="#0F766E"
+    isConnectable={isConnectable}
+    handles={[]}
+  >
+    {truncate(data.message || "Encerra automação e passa ao atendente", 70)}
+  </FlowNodeCard>
+));
+
+export const HttpRequestExtendedNode = memo(({ data = {}, isConnectable, id }) => (
+  <FlowNodeCard
+    id={id}
+    title="HTTP Request"
+    icon={<Http sx={{ fontSize: 16 }} />}
+    accentColor="#0369A1"
+    isConnectable={isConnectable}
+  >
+    <div style={{ fontWeight: 600 }}>{String(data.method || "GET").toUpperCase()}</div>
+    <div style={{ color: "#64748B", marginTop: 2 }}>
+      {truncate(data.url || "https://api...", 65)}
+    </div>
+  </FlowNodeCard>
 ));

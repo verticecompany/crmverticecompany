@@ -67,6 +67,10 @@ promptRoutes.patch(
 );
 
 promptRoutes.get("/prompt-llm-providers", isAuth, PromptController.listLlmProviders);
+promptRoutes.get("/prompt-global-rules", isAuth, PromptController.getGlobalBehaviorRules);
+promptRoutes.put("/prompt-global-rules", isAuth, PromptController.updateGlobalBehaviorRules);
+promptRoutes.get("/prompt-templates", isAuth, PromptController.listAgentTemplates);
+promptRoutes.post("/prompt/from-template", isAuth, PromptController.createAgentFromTemplate);
 promptRoutes.post("/prompt/generate-image", isAuth, PromptController.generateAgentImage);
 promptRoutes.post("/prompt/:promptId/external-mcp-test", isAuth, PromptController.testExternalMcp);
 

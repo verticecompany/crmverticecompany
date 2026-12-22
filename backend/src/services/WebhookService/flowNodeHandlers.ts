@@ -1,4 +1,5 @@
 import removeAccents from "remove-accents";
+import axios from "axios";
 import { Op } from "sequelize";
 import OpenAI from "openai";
 import { GoogleGenerativeAI } from "@google/generative-ai";
@@ -1133,4 +1134,306 @@ export const handleEndFlowNode = async ({
     flowStopped: null
   });
   return { handled: true, stopFlow: true, returnValue: "flow_ended" };
+};
+
+export const handleSetVariableFlowNode = async ({
+  nodeSelected,
+  ticket,
+  varCtx
+}: {
+  nodeSelected: any;
+  ticket: Ticket;
+  varCtx: FlowVariableContext;
+}): Promise<FlowHandlerResult> => {
+  const data = nodeSelected?.data || {};
+  const varName = String(data.variableName || data.variable || data.key || "").trim();
+  const rawValue = data.value ?? data.expression ?? "";
+  const resolvedValue = resolveFlowTemplate(String(rawValue), varCtx);
+  if (varName) {
+    await setTicketFlowVariable(ticket, varName, resolvedValue, true);
+  }
+  return { handled: true };
+};
+
+export const handleVariableConditionFlowNode = async ({
+  nodeSelected,
+  varCtx,
+  connects,
+  compareValuesFn
+}: {
+  nodeSelected: any;
+  varCtx: FlowVariableContext;
+  connects: any[];
+  compareValuesFn: (v1: string, v2: string, op: string) => boolean;
+}): Promise<FlowHandlerResult> => {
+  const data = nodeSelected?.data || {};
+  const rawVar = String(data.variableName || data.variable || data.key || "").trim();
+  const actualVal = rawVar
+    ? getTicketFlowVariable(rawVar, varCtx) ??
+      resolveFlowTemplate(rawVar, varCtx, { emptyMissingMustache: true })
+    : "";
+  const expectedVal = resolveFlowTemplate(
+    String(data.value ?? data.expectedValue ?? ""),
+    varCtx,
+    { emptyMissingMustache: true }
+  );
+  const operator = String(data.operator || data.condition || "equals");
+  const matched = compareValuesFn(String(actualVal ?? ""), expectedVal, operator);
+  const handleWanted = matched ? "true" : "false";
+  const outgoing = connects.filter((c) => c.source === nodeSelected.id);
+  const conn =
+    outgoing.find((c) => String(c.sourceHandle || "").toLowerCase() === handleWanted) ||
+    outgoing[0];
+  return {
+    handled: true,
+    nextNodeId: conn?.target
+  };
+};
+
+export const handleWaitFlowNode = async ({
+  nodeSelected
+}: {
+  nodeSelected: any;
+}): Promise<FlowHandlerResult> => {
+  const data = nodeSelected?.data || {};
+  const seconds = Math.min(Math.max(Number(data.seconds || data.delay || 1), 0), 30);
+  if (seconds > 0) {
+    await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+  }
+  return { handled: true };
+};
+
+export const handleSwitchCaseFlowNode = async ({
+  nodeSelected,
+  varCtx,
+  connects
+}: {
+  nodeSelected: any;
+  varCtx: FlowVariableContext;
+  connects: any[];
+}): Promise<FlowHandlerResult> => {
+  const data = nodeSelected?.data || {};
+  const rawVar = String(data.variableName || data.variable || "last_input").trim();
+  const actualVal = String(
+    getTicketFlowVariable(rawVar, varCtx) ??
+      resolveFlowTemplate(rawVar, varCtx, { emptyMissingMustache: true }) ??
+      ""
+  )
+    .trim()
+    .toLowerCase();
+  const cases: any[] = Array.isArray(data.cases) ? data.cases : [];
+  const outgoing = connects.filter((c) => c.source === nodeSelected.id);
+
+  let matchedConn: any = null;
+  for (const c of cases) {
+    const val = String(c?.value ?? c?.label ?? "").trim().toLowerCase();
+    if (val && actualVal === val) {
+      matchedConn = outgoing.find(
+        (e) =>
+          String(e.sourceHandle || "") === String(c.id || c.handle || val) ||
+          String(e.label || "").toLowerCase() === val
+      );
+      if (matchedConn) break;
+    }
+  }
+  if (!matchedConn) {
+    matchedConn =
+      outgoing.find((e) => String(e.sourceHandle || "").toLowerCase() === "default") ||
+      outgoing[0];
+  }
+  return { handled: true, nextNodeId: matchedConn?.target };
+};
+
+export const handleTransferHumanFlowNode = async ({
+  nodeSelected,
+  ticket,
+  whatsapp,
+  companyId,
+  varCtx,
+  numberClient
+}: {
+  nodeSelected: any;
+  ticket: Ticket;
+  whatsapp: Whatsapp;
+  companyId: number;
+  varCtx: FlowVariableContext;
+  numberClient: string;
+}): Promise<FlowHandlerResult> => {
+  const data = nodeSelected?.data || {};
+  const queueId = data.queueId || data.departmentId ? Number(data.queueId || data.departmentId) : ticket.queueId;
+  const userId = data.userId ? Number(data.userId) : null;
+  const messageText = data.message
+    ? resolveFlowTemplate(String(data.message), varCtx)
+    : "";
+
+  if (messageText) {
+    const ticketDetails = await ShowTicketService(ticket.id, companyId);
+    if (whatsapp?.channel === "whatsapp_oficial") {
+      await SendWhatsAppOficialMessage({
+        body: messageText,
+        ticket: ticketDetails,
+        quotedMsg: null,
+        type: "text",
+        media: null,
+        vCard: null
+      });
+    } else if (whatsapp?.channel === "whatsapp") {
+      await SendWhatsAppMessage({ body: messageText, ticket: ticketDetails, quotedMsg: null });
+    } else {
+      await SendMessage(whatsapp, { number: numberClient, body: messageText });
+    }
+  }
+
+  await UpdateTicketService({
+    ticketData: {
+      status: userId ? "open" : "pending",
+      userId,
+      queueId: queueId || null,
+      isBot: false,
+      useIntegration: false,
+      flowWebhook: false,
+      isTransfered: true
+    } as any,
+    ticketId: ticket.id,
+    companyId
+  });
+
+  await CreateLogTicketService({
+    ticketId: ticket.id,
+    type: "transfered",
+    queueId: queueId || undefined
+  });
+
+  return { handled: true, stopFlow: true, returnValue: "transferred_human" };
+};
+
+export const handleHttpRequestFlowNode = async ({
+  nodeSelected,
+  ticket,
+  varCtx
+}: {
+  nodeSelected: any;
+  ticket: Ticket;
+  varCtx: FlowVariableContext;
+}): Promise<FlowHandlerResult> => {
+  const data = nodeSelected?.data || {};
+  const rawUrl = resolveFlowTemplate(String(data.url || ""), varCtx);
+  const method = String(data.method || "GET").toUpperCase();
+  const responseVar = String(data.responseVariable || data.variableName || "http_response").trim();
+
+  if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) {
+    return { handled: true };
+  }
+
+  let headers: Record<string, string> = {};
+  try {
+    if (typeof data.headers === "string" && data.headers.trim()) {
+      headers = JSON.parse(resolveFlowTemplate(data.headers, varCtx));
+    } else if (data.headers && typeof data.headers === "object") {
+      headers = data.headers;
+    }
+  } catch {
+    headers = {};
+  }
+
+  let bodyPayload: any = undefined;
+  if (method !== "GET" && method !== "HEAD" && data.body) {
+    const resolvedBody = resolveFlowTemplate(
+      typeof data.body === "string" ? data.body : JSON.stringify(data.body),
+      varCtx
+    );
+    try {
+      bodyPayload = JSON.parse(resolvedBody);
+    } catch {
+      bodyPayload = resolvedBody;
+    }
+  }
+
+  try {
+    const resp = await axios({
+      url: rawUrl,
+      method: method as any,
+      headers,
+      data: bodyPayload,
+      timeout: 10000
+    });
+    await setTicketFlowVariable(ticket, responseVar, resp.data, true);
+    await setTicketFlowVariable(ticket, `${responseVar}_status`, resp.status, true);
+  } catch (err: any) {
+    logger.warn(`[FlowHttpRequest] Falha em ${rawUrl}: ${err?.message || err}`);
+    await setTicketFlowVariable(ticket, `${responseVar}_error`, err?.message || "request_failed", true);
+  }
+
+  return { handled: true };
+};
+
+export const handleAiFlowNode = async ({
+  nodeSelected,
+  ticket,
+  whatsapp,
+  companyId,
+  varCtx,
+  pressKey,
+  numberClient
+}: {
+  nodeSelected: any;
+  ticket: Ticket;
+  whatsapp: Whatsapp;
+  companyId: number;
+  varCtx: FlowVariableContext;
+  pressKey?: string;
+  numberClient: string;
+}): Promise<FlowHandlerResult> => {
+  const data = nodeSelected?.data || {};
+  const promptText = resolveFlowTemplate(
+    String(
+      data.prompt ||
+        data.systemPrompt ||
+        "Responda ao cliente de forma clara e objetiva em português."
+    ),
+    varCtx
+  );
+  const inputText =
+    resolveFlowTemplate(String(data.input || "{{last_input}}"), varCtx, {
+      emptyMissingMustache: true
+    }) || String(pressKey || ticket.lastMessage || "Olá");
+
+  const outputVar = String(data.variableName || data.outputVariable || "").trim();
+  const sendReply = data.sendMessage !== false && nodeSelected.type !== "ai_summarize";
+
+  const { testPromptSandboxChat } = await import(
+    "../PromptServices/PromptCapacityAndKeyService"
+  );
+  const aiRes: any = await testPromptSandboxChat({
+    companyId,
+    provider: data.provider ? String(data.provider) : undefined,
+    model: data.model ? String(data.model) : undefined,
+    systemPrompt: promptText,
+    messages: [{ role: "user", content: inputText }]
+  });
+
+  const replyText = String(aiRes?.reply || aiRes?.text || "").trim();
+  if (replyText && outputVar) {
+    await setTicketFlowVariable(ticket, outputVar, replyText, true);
+  }
+
+  if (replyText && sendReply) {
+    const ticketDetails = await ShowTicketService(ticket.id, companyId);
+    if (whatsapp?.channel === "whatsapp_oficial") {
+      await SendWhatsAppOficialMessage({
+        body: replyText,
+        ticket: ticketDetails,
+        quotedMsg: null,
+        type: "text",
+        media: null,
+        vCard: null
+      });
+    } else if (whatsapp?.channel === "whatsapp") {
+      await SendWhatsAppMessage({ body: replyText, ticket: ticketDetails, quotedMsg: null });
+    } else {
+      await SendMessage(whatsapp, { number: numberClient, body: replyText });
+    }
+  }
+
+  return { handled: true };
 };
