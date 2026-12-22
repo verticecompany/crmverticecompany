@@ -7,6 +7,7 @@ import DeleteBaileysService from "../services/BaileysServices/DeleteBaileysServi
 import cacheLayer from "../libs/cache";
 import Whatsapp from "../models/Whatsapp";
 import { getIO } from "../libs/socket";
+import { cancelBaileysReconnect } from "../services/WbotServices/baileysReconnect";
 
 const store = async (req: Request, res: Response): Promise<Response> => {
   const { whatsappId } = req.params;
@@ -56,6 +57,7 @@ const remove = async (req: Request, res: Response): Promise<Response> => {
   const whatsapp = await ShowWhatsAppService(whatsappId, companyId, undefined, +userId);
 
   if (whatsapp.channel === "whatsapp") {
+    await cancelBaileysReconnect(whatsapp.id);
     await DeleteBaileysService(whatsappId);
 
     const wbot = await getWbot(whatsapp.id);

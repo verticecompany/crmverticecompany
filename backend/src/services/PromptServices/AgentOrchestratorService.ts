@@ -37,6 +37,7 @@ import { normalizeAgentModelId } from "../../providers/anthropic/utils/isClaudeM
 import { resolveAnthropicModelId } from "../../providers/anthropic/utils/anthropicModelResolve";
 import { buildAgentKnowledgeRuntime } from "./AgentKnowledgeRuntimeService";
 import { listPromptSmartActionTools as listPromptSmartActionToolsShared } from "./PromptSmartActionExecutorService";
+import { isInventoryActionTool } from "./isInventoryActionTool";
 import {
   formatAgentReplyReadableSpacing,
   splitAgentReplyIntoSmartBlocks,
@@ -488,6 +489,15 @@ function latestAssistantQuestionFromMessages(messages: Message[]): string {
     if (questions.length) return questions[questions.length - 1];
   }
   return "";
+}
+
+/** Perguntas só do último turno do bot (as bolhas seguidas no fim da conversa). */
+function lastAssistantTurnQuestion(messages: Message[]): string {
+  const all = [...(messages || [])] as any[];
+  while (all.length && !all[all.length - 1].fromMe) all.pop();
+  const turn: any[] = [];
+  while (all.length && all[all.length - 1].fromMe) turn.unshift(all.pop());
+  return latestAssistantQuestionFromMessages(turn);
 }
 
 function getPromptStateKey(prompt: Prompt | null | undefined, promptId: number): string | null {
@@ -953,7 +963,9 @@ function buildOrchestratorSystemPrompt(params: {
     "- So execute agendamento quando o cliente ACEITAR com clareza E houver dia/horario (ou pedido explicito de marcar).",
     "- Se a frase do cliente nao estiver no roteiro, continue com: regras gerais > objetivo do roteiro > fluxo atual > FAQ > base de conhecimento > historico.",
     "- Nunca invente precos, prazos, politicas ou dados ausentes. Se nao houver informacao nas fontes do agente, diga que nao possui ou ofereca transferencia humana conforme as regras.",
-    "- INVENTARIO: se o cliente perguntar preco, disponibilidade, estoque, catalogo ou link de compra, PAUSE o avanco mecanico do roteiro e use execute_action/reply_and_execute_action com consultarprodutos, passarpreco, consultarestoque ou enviarlinkproduto. Nunca invente preco/estoque — o backend devolve o fato real.",
+    params.actions.some(isInventoryActionTool)
+      ? "- INVENTARIO: se o cliente perguntar preco, disponibilidade, estoque, catalogo ou link de compra, PAUSE o avanco mecanico do roteiro e use execute_action/reply_and_execute_action com consultarprodutos, passarpreco, consultarestoque ou enviarlinkproduto. Nunca invente preco/estoque — o backend devolve o fato real."
+      : "- PERGUNTAS SOBRE O PRODUTO (uso, limpeza, instalacao): responda com a base de conhecimento ou conhecimento geral e retome o roteiro. Nunca invente preco, estoque ou prazo. Nunca fale de ferramentas, sistema ou inventario.",
     "- Depois de responder com dados do inventario, retome o roteiro de onde parou (proxima pergunta util), sem reiniciar do inicio.",
     "- Nunca repita etapa, pergunta ou bloco ja enviado/respondido.",
     "- Se o cliente respondeu a pergunta anterior, registre o dado em collectedData e avance; nao confirme e pergunte a mesma coisa novamente.",
@@ -2171,8 +2183,8 @@ export async function runAgentOrchestrator(
       const silentFail = isSilentCustomerSmartActionSlug(decision.decision.actionSlug);
       const fallbackReply = missing.length
         ? `Consigo seguir, mas preciso confirmar ${missing.join(", ")}.`
-        : silentFail
-          ? decision.reply || ""
+        : silentFail || isInventoryGroundedActionSlug(decision.decision.actionSlug)
+          ? decision.reply || decision.decision.nextQuestion || ""
           : result.message || decision.reply || "Consigo seguir, mas preciso confirmar uma informacao antes.";
       const guardedFallbackReply = applyAgentOrchestratorGuardrails(fallbackReply, {
         lastAssistantText: lastAssistantText(recentMessages),
@@ -2216,12 +2228,15 @@ export async function runAgentOrchestrator(
       ? groundedInventoryReply
       : "") ||
     decision.reply ||
-    (silentAction ? "" : actionResult?.message) ||
+    (silentAction || (actionResult && !actionResult.success && isInventoryGroundedActionSlug(decision.decision.actionSlug))
+      ? ""
+      : actionResult?.message) ||
     decision.decision.nextQuestion ||
     (silentAction ? "" : "Entendi. Vou seguir por esse caminho.");
   let finalDecision = decision;
   const lastKnownQuestion = latestKnownAssistantQuestion(params.ticket, recentMessages, params.prompt.id, params.prompt);
-  let repeatedQuestion = findRepeatedQuestion(replyBase, lastKnownQuestion);
+  const lastTurnQuestion = lastAssistantTurnQuestion(recentMessages);
+  let repeatedQuestion = findRepeatedQuestion(replyBase, lastTurnQuestion);
   let replyCandidate = replyBase;
   if (repeatedQuestion) {
     const answeredLastQuestion =
@@ -2287,7 +2302,7 @@ export async function runAgentOrchestrator(
     };
   }
 
-  repeatedQuestion = findRepeatedQuestion(reply, lastKnownQuestion);
+  repeatedQuestion = findRepeatedQuestion(reply, lastTurnQuestion);
   if (repeatedQuestion) {
     const answeredLastQuestion =
       userTextLikelyAnswersQuestion(params.userText, lastKnownQuestion) || lastQuestionContext.answered;
@@ -2315,12 +2330,12 @@ export async function runAgentOrchestrator(
           actionConfirmed: actionResult?.success === true
         }
       );
-      if (repairedReply && !findRepeatedQuestion(repairedReply, lastKnownQuestion)) {
+      if (repairedReply && !findRepeatedQuestion(repairedReply, lastTurnQuestion)) {
         finalDecision = repaired;
         reply = repairedReply;
       }
     }
-    if (findRepeatedQuestion(reply, lastKnownQuestion)) {
+    if (findRepeatedQuestion(reply, lastTurnQuestion)) {
       await persistSemanticState(params.ticket, params.prompt, finalDecision, {
         userText: params.userText,
         usefulUserAnswer: lastQuestionContext.usefulAnswer || params.userText,

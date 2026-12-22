@@ -155,6 +155,7 @@ import { tryHandlePromptAttendanceFlowTurn } from "../PromptServices/AttendanceF
 import { postGenerationGuard } from "../PromptServices/AttendanceFlowSingleTurnGuard";
 import ShowPromptService from "../PromptServices/ShowPromptService";
 import { tryHandleInventoryProductInbound } from "../PromptServices/tryHandleInventoryProductInbound";
+import { buildNextMissingFieldQuestion } from "../PromptServices/nextMissingFieldQuestion";
 import { userMessageLooksLikeInventoryQuery } from "../../helpers/inventoryInboundIntent";
 import { sendInventoryReplyMedia } from "../../helpers/sendInventoryReplyMedia";
 import ShowCompanyService from "../CompanyService/ShowCompanyService";
@@ -2899,6 +2900,21 @@ async function sendSmartAgentTextBlocks(params: {
         guardLabel: `${params.guardLabel} reprocessado pela LLM`,
         skipLlmBlockedReprocess: true
       });
+    }
+  }
+  if (sent === 0 && blocked > 0 && params.userText && remoteJid) {
+    const fixed = await buildNextMissingFieldQuestion({
+      prompt: params.prompt,
+      ticket: params.ticket,
+      contact: params.contact
+    });
+    if (fixed) {
+      // Enviada sem passar pela trava: é a garantia de o cliente não ficar sem resposta.
+      const sentMessage = await params.wbot.sendMessage(remoteJid, { text: `\u200e ${fixed}` });
+      await verifyMessage(sentMessage!, params.ticket, params.contact, params.ticketTraking, true, false, true);
+      await recordSentOutbound(fixed, params.ticket, params.prompt.id);
+      logger.info(`[OUTBOUND-GUARD] enviada a próxima pergunta montada pelo código ticket=${params.ticket.id}`);
+      sent += 1;
     }
   }
   if (sent === 0 && blocked > 0) {

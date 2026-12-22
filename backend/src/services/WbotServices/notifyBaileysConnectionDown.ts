@@ -43,13 +43,14 @@ const ALERT_PHONE = normalizeAlertPhone(ALERT_PHONE_RAW);
  */
 export async function notifyBaileysConnectionDown(
   whatsapp: Whatsapp,
-  reason: string
+  reason: string,
+  hint = "Use Tentar novamente no CRM e, se pedir, escaneie o QR Code."
 ): Promise<void> {
   const text = [
     "⚠️ CONEXÃO WHATSAPP CAIU",
     `Conexão: ${whatsapp.name} (id ${whatsapp.id})`,
     `Motivo: ${reason}`,
-    "Escaneie o QR Code de novo no CRM para reconectar."
+    hint
   ].join("\n");
 
   if (!ALERT_PHONE && !ALERT_EMAIL) {

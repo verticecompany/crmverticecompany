@@ -183,7 +183,10 @@ export function shouldSendOutbound(
 
   const window = opts.windowMinutes ?? DEFAULT_WINDOW_MINUTES;
   const history = getHistoryFromTicket(ticket, promptId);
-  const inWindow = history.filter((e) => isWithinWindow(e, window));
+  const outgoingQuestions = extractQuestionSentences(text);
+  const recent = history.filter((e) => isWithinWindow(e, window));
+  /** Pergunta pode voltar depois de uma digressão: só compara com a ÚLTIMA mensagem do bot. */
+  const inWindow = outgoingQuestions.length ? history.slice(-1).filter((e) => recent.includes(e)) : recent;
 
   const h = hashOutboundText(text);
   const exact = inWindow.find((e) => e.hash === h);
@@ -196,14 +199,7 @@ export function shouldSendOutbound(
       : {};
   const scopedLlmFirstState =
     promptId == null || Number(llmFirstState.promptId) === Number(promptId) ? llmFirstState : {};
-  const questionCandidates = [
-    ...(Array.isArray(scopedLlmFirstState.askedQuestions) ? scopedLlmFirstState.askedQuestions : []),
-    scopedLlmFirstState.lastAssistantQuestion
-  ]
-    .map((q) => String(q || "").trim())
-    .filter(Boolean)
-    .slice(-10);
-  const outgoingQuestions = extractQuestionSentences(text);
+  const questionCandidates = extractQuestionSentences(String(scopedLlmFirstState.lastReply || ""));
   if (outgoingQuestions.length && questionCandidates.length) {
     for (const outgoing of outgoingQuestions) {
       const repeated = questionCandidates.some((prev) => semanticSimilarity(outgoing, prev) >= 0.72);

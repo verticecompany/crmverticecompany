@@ -1,3 +1,4 @@
+import { isInventoryActionTool } from "./isInventoryActionTool";
 import Ticket from "../../models/Ticket";
 import Contact from "../../models/Contact";
 import Prompt from "../../models/Prompt";
@@ -189,8 +190,11 @@ export async function listPromptSmartActionTools(
     order: [["id", "ASC"]]
   });
 
+  /** Inventário desligado: o modelo nem fica sabendo que essas ferramentas existem. */
+  const inventoryOff = getAgentInventoryConfig(prompt).enabled === false;
   return actions
     .filter((action) => action.enabled !== false)
+    .filter((action) => !(inventoryOff && isInventoryActionTool(action)))
     .map((action) => {
       const variables =
         action.variables && typeof action.variables === "object"

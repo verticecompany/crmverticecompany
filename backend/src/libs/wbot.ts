@@ -29,6 +29,13 @@ import AppError from "../errors/AppError";
 import { getIO } from "./socket";
 import { StartWhatsAppSession } from "../services/WbotServices/StartWhatsAppSession";
 import { acquireBaileysSessionLock, releaseBaileysSessionLock } from "./baileysSessionLock";
+import {
+  cancelBaileysReconnect,
+  isTransientDisconnect,
+  onBaileysConnectionOpen,
+  scheduleBaileysReconnect,
+  stopAllBaileysReconnectTimers
+} from "../services/WbotServices/baileysReconnect";
 import { notifyBaileysConnectionDown } from "../services/WbotServices/notifyBaileysConnectionDown";
 import DeleteBaileysService from "../services/BaileysServices/DeleteBaileysService";
 import cacheLayer from "../libs/cache";
@@ -166,6 +173,8 @@ export const removeWbot = async (
   isLogout = true
 ): Promise<void> => {
   clearSessionRefreshTimer(whatsappId);
+  /** isLogout = desconexão/exclusão feita por alguém: não reconectar sozinho. */
+  if (isLogout) void cancelBaileysReconnect(whatsappId);
   try {
     const sessionIndex = sessions.findIndex(s => s.id === whatsappId);
     if (sessionIndex === -1) {
@@ -208,6 +217,7 @@ export const removeWbot = async (
  * socket Baileys ainda aberto — a causa do 401 observado no deploy de 21/12/2026.
  */
 export async function closeAllWbotSessionsForShutdown(): Promise<void> {
+  stopAllBaileysReconnectTimers();
   const ids = sessions
     .map((s) => s.id)
     .filter((id): id is number => typeof id === "number");
@@ -542,8 +552,21 @@ export const initWASocket = async (whatsapp: Whatsapp): Promise<Session> => {
           );
           
           const statusCode = (lastDisconnect?.error as Boom)?.output?.statusCode;
+          const errorMessage = lastDisconnect?.error?.message || "";
+
+          const streamNode = (lastDisconnect?.error as Boom)?.data as any;
+          if (streamNode?.tag === "stream:error") {
+            const children = Array.isArray(streamNode.content) ? streamNode.content : [];
+            logger.warn(
+              `[WBOT-STREAM-ERROR] conexão ${id} (${name}) code=${statusCode} erro=${JSON.stringify({
+                attrs: streamNode.attrs,
+                filhos: children.map((c: any) => ({ tag: c?.tag, attrs: c?.attrs }))
+              })}`
+            );
+          }
 
           if (statusCode === 403) {
+            await cancelBaileysReconnect(id);
             await whatsapp.update({ status: "PENDING", session: "" });
             await DeleteBaileysService(whatsapp.id);
             // await deleteFolder(folderSessions);
@@ -572,14 +595,18 @@ export const initWASocket = async (whatsapp: Whatsapp): Promise<Session> => {
                   action: "update",
                   session: whatsapp
                 });
-              removeWbot(id, false);
-              notifyBaileysConnectionDown(whatsapp, `statusCode ${statusCode ?? "desconhecido"}`).catch(() => {});
+              await removeWbot(id, false);
+              const reason = `statusCode ${statusCode ?? "desconhecido"}`;
+              const retrying =
+                isTransientDisconnect(statusCode, errorMessage) &&
+                (await scheduleBaileysReconnect(whatsapp, reason, StartWhatsAppSession));
+              if (!retrying) {
+                await cancelBaileysReconnect(id);
+                notifyBaileysConnectionDown(whatsapp, reason).catch(() => {});
+              }
             }
-            // setTimeout(
-            //   () => StartWhatsAppSession(whatsapp, whatsapp.companyId),
-            //   2000
-            // );
           } else {
+            await cancelBaileysReconnect(id);
             await whatsapp.update({ status: "PENDING", session: "" });
             await DeleteBaileysService(whatsapp.id);
             // await deleteFolder(folderSessions);
@@ -654,6 +681,7 @@ export const initWASocket = async (whatsapp: Whatsapp): Promise<Session> => {
           }
 
           scheduleSessionKeepAlive(whatsapp);
+          onBaileysConnectionOpen(whatsapp.id);
         }
 
         if (qr !== undefined) {
@@ -675,6 +703,8 @@ export const initWASocket = async (whatsapp: Whatsapp): Promise<Session> => {
             wsocket = null;
             retriesQrCodeMap.delete(id);
           } else {
+            /** Pediu QR: a sessão não serve mais, tentar de novo não adianta. */
+            await cancelBaileysReconnect(id);
             logger.info(`Session QRCode Generate ${name}`);
             retriesQrCodeMap.set(id, (retriesQrCode += 1));
 

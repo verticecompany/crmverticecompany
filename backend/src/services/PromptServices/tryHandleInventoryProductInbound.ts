@@ -56,13 +56,8 @@ export async function tryHandleInventoryProductInbound(params: {
   const agentReplyCfg = getAgentInventoryReplyConfig(params.prompt);
 
   if (cfg.enabled === false) {
-    return {
-      handled: true,
-      reply: agentReplyCfg.resumeHint
-        ? `O inventário deste agente está desativado no momento. Posso seguir com o atendimento ou transferir para um humano.\n\n${agentReplyCfg.resumeHintText}`
-        : "O inventário deste agente está desativado no momento. Posso seguir com o atendimento ou transferir para um humano.",
-      reason: "inventory_disabled"
-    };
+    // Segue para o agente, que responde com o que sabe. Nada de texto interno para o cliente.
+    return { handled: false, reply: "", reason: "inventory_disabled" };
   }
 
   const kind = classifyInventoryInboundKind(userText);

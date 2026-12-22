@@ -2,6 +2,7 @@ import ListWhatsAppsService from "../WhatsappService/ListWhatsAppsService";
 import { StartWhatsAppSession } from "./StartWhatsAppSession";
 import * as Sentry from "@sentry/node";
 import logger from "../../utils/logger";
+import { resumeBaileysReconnect } from "./baileysReconnect";
 
 export const StartAllWhatsAppsSessions = async (
   companyId: number
@@ -31,6 +32,9 @@ export const StartAllWhatsAppsSessions = async (
           logger.error(`[StartAllWhatsAppsSessions] Erro ao iniciar sessão ${whatsapp.id}: ${sessionErr}`);
           Sentry.captureException(sessionErr);
         }
+      } else if (whatsapp.channel === "whatsapp") {
+        // Caiu antes do reinício e ainda tinha tentativas: retoma.
+        await resumeBaileysReconnect(whatsapp, StartWhatsAppSession);
       }
     });
 
