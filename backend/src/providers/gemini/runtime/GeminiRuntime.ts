@@ -8,6 +8,7 @@ import { parseGeminiResponsePayload, GeminiParsedImage } from "../utils/parseGem
 import logger from "../../../utils/logger";
 
 export type GeminiGenerateParams = {
+  googleSearch?: boolean;
   apiKey: string;
   model: string;
   systemInstruction?: string;
@@ -93,6 +94,10 @@ async function geminiGenerateViaRest(
     contents,
     generationConfig
   };
+
+  if (params.googleSearch && !imageModel) {
+    body.tools = [{ google_search: {} }];
+  }
 
   const systemInstruction = buildSystemInstruction(params);
   if (systemInstruction) {

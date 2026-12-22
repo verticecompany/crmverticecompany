@@ -16,6 +16,8 @@ import { markTicketUnderAgentAttendance } from "../TicketServices/markTicketUnde
 import ShowTicketService from "../TicketServices/ShowTicketService";
 import { getIO } from "../../libs/socket";
 import logger from "../../utils/logger";
+import { clearStallNotice } from "../WbotServices/agentStallState";
+import { substituteTransferCustomerName } from "../../helpers/assistantTransferIntent";
 import { processScriptMessage } from "../../helpers/processScriptMessage";
 import {
   extractHashMediaSlugsFromScriptBlock
@@ -250,7 +252,7 @@ export async function deliverWhatsAppOficialAgentReply(params: {
     ticket.whatsappId = connection.id;
   }
 
-  const processedText = processScriptMessage(String(params.text || ""), {
+  const processedText = processScriptMessage(substituteTransferCustomerName(String(params.text || ""), contact?.name), {
     contact: {
       name: contact?.name,
       number: contact?.number,
@@ -418,6 +420,7 @@ export async function deliverWhatsAppOficialAgentReply(params: {
   }
 
   if (sent > 0) {
+    await clearStallNotice(ticket);
     await markTicketUnderAgentAttendance(ticket);
     await emitTicketUpdate(ticket);
   }

@@ -6,6 +6,7 @@ import axios from "axios";
 import Whatsapp from "../../models/Whatsapp";
 import logger from "../../utils/logger";
 import Contact from "../../models/Contact";
+import { maybeSendHandoffAutoReply } from "../WbotServices/maybeSendHandoffAutoReply";
 import FindOrCreateTicketService from "../TicketServices/FindOrCreateTicketService";
 import ShowTicketService from "../TicketServices/ShowTicketService";
 import CompaniesSettings from "../../models/CompaniesSettings";
@@ -639,6 +640,31 @@ export class ReceibedWhatsAppService {
         } catch {
           /* ignore */
         }
+      }
+
+      // Transferido pela IA e o humano ainda não respondeu: um aviso só, sem reabrir o fluxo.
+      try {
+        const handled = await maybeSendHandoffAutoReply({
+          ticket,
+          contact,
+          isGroup: !!ticket.isGroup,
+          fromMe: false,
+          isImported: !!ticket.imported,
+          send: async (body) => {
+            await SendWhatsAppOficialMessage({
+              body,
+              ticket: await ShowTicketService(ticket.id, companyId),
+              quotedMsg: null,
+              type: "text",
+              media: null,
+              vCard: null,
+              fromAgent: true
+            });
+          }
+        });
+        if (handled) return;
+      } catch (e) {
+        logger.warn(`[HANDOFF-AUTO-REPLY] erro na API Oficial ticket=${ticket.id}: ${e}`);
       }
 
       // PRIORIDADE MÁXIMA: agente (/prompts) — igual Web: await + claim por wamid (anti-duplicata)

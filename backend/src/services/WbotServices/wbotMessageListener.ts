@@ -140,6 +140,9 @@ import {
 import { onAgentUserInboundText } from "../AgentProactiveServices/onUserInboundAgent";
 import { normalizeTicketDataWebhook } from "../AgentProactiveServices/agentProactiveTicketState";
 import { getJidOf } from "./getJidOf";
+import { maybeSendHandoffAutoReply } from "./maybeSendHandoffAutoReply";
+import { claimStallNotice, clearStallNotice } from "./agentStallState";
+import { substituteTransferCustomerName } from "../../helpers/assistantTransferIntent";
 import { verifyContact } from "./verifyContact";
 // import { verifyContact } from "./verifyContact";
 import os from "os";
@@ -2634,6 +2637,8 @@ function pickAgentStallFillerMessage(): string {
 const stallBackgroundRetryInFlight = new Set<number>();
 /** Backoff crescente entre tentativas em segundo plano; a última se repete indefinidamente. */
 const STALL_BACKGROUND_RETRY_DELAYS_MS = [15_000, 30_000, 60_000, 120_000, 180_000, 300_000];
+/** Teto para não gastar cota da LLM para sempre (cerca de 30 minutos de tentativas). */
+const STALL_BACKGROUND_RETRY_MAX_ATTEMPTS = 10;
 
 /**
  * "O bot não pode parar": depois do filler ("já te respondo..."), continua tentando
@@ -2689,7 +2694,7 @@ function scheduleAgentStallBackgroundRetry(params: {
       if (result?.handled && result.reply) {
         const safe = sanitizeAgentCustomerVisibleText(result.reply);
         if (safe) {
-          await sendSmartAgentTextBlocks({
+          const delivered = await sendSmartAgentTextBlocks({
             wbot: params.wbot,
             msg: params.msg,
             ticket: freshTicket,
@@ -2700,12 +2705,14 @@ function scheduleAgentStallBackgroundRetry(params: {
             guardLabel: `${params.guardLabel} (retry em segundo plano, tentativa ${attempt + 1})`,
             skipLlmBlockedReprocess: true
           });
-          logger.info(
-            `[AGENT-ORCH] stall-fallback: resposta entregue via retry em segundo plano ticket=${ticketId} attempt=${attempt + 1}`
-          );
+          if (delivered > 0) {
+            logger.info(
+              `[AGENT-ORCH] stall-fallback: resposta entregue via retry em segundo plano ticket=${ticketId} attempt=${attempt + 1}`
+            );
+            stallBackgroundRetryInFlight.delete(ticketId);
+            return;
+          }
         }
-        stallBackgroundRetryInFlight.delete(ticketId);
-        return;
       }
     } catch (e) {
       logger.warn(
@@ -2714,6 +2721,10 @@ function scheduleAgentStallBackgroundRetry(params: {
       );
     }
     attempt += 1;
+    if (attempt >= STALL_BACKGROUND_RETRY_MAX_ATTEMPTS) {
+      stallBackgroundRetryInFlight.delete(ticketId);
+      return;
+    }
     const delay =
       STALL_BACKGROUND_RETRY_DELAYS_MS[
         Math.min(attempt, STALL_BACKGROUND_RETRY_DELAYS_MS.length - 1)
@@ -2744,7 +2755,9 @@ async function sendAgentStallFallback(params: {
   guardLabel?: string;
   attemptReply?: () => Promise<{ handled: boolean; reply: string } | null>;
 }): Promise<void> {
-  try {
+  // Espera e alerta saem só uma vez por travada; o retry em segundo plano segue mesmo assim.
+  const notify = claimStallNotice(params.ticket);
+  if (notify) try {
     const text = pickAgentStallFillerMessage();
     const sentMessage = await params.wbot.sendMessage(params.msg.key.remoteJid!, {
       text: `\u200e ${text}`
@@ -2757,7 +2770,7 @@ async function sendAgentStallFallback(params: {
   } catch (e) {
     logger.warn(`[AGENT-ORCH] stall-fallback: falha ao enviar mensagem de espera ticket=${params.ticket.id}`, e as any);
   }
-  try {
+  if (notify) try {
     await notifyWaitingGroupForAgentStall(params.ticket, params.contact, params.prompt, params.reason);
   } catch (e) {
     logger.warn(`[AGENT-ORCH] stall-fallback: falha ao avisar grupo ticket=${params.ticket.id}`, e as any);
@@ -2795,7 +2808,7 @@ async function sendSmartAgentTextBlocks(params: {
   userText?: string;
   skipLlmBlockedReprocess?: boolean;
 }): Promise<number> {
-  let outboundText = String(params.text || "");
+  let outboundText = substituteTransferCustomerName(String(params.text || ""), params.contact?.name);
   if (
     userExpressesSoftDeclineOrDeferral(params.userText || "") &&
     assistantTextFalselyConfirmsSchedule(outboundText)
@@ -2874,6 +2887,9 @@ async function sendSmartAgentTextBlocks(params: {
         blockedReply: params.text,
         reasons: [...new Set(blockedReasons)]
       }
+    }).catch((e: any) => {
+      logger.warn(`[OUTBOUND-GUARD] reprocessamento falhou ticket=${params.ticket.id}`, e);
+      return { handled: false, reply: "" };
     });
     const llmReply = sanitizeAgentCustomerVisibleText(String(reprocessed.reply || ""));
     if (reprocessed.handled && llmReply) {
@@ -2914,6 +2930,7 @@ async function sendSmartAgentTextBlocks(params: {
     });
   }
   if (sent > 0) {
+    await clearStallNotice(params.ticket);
     await markTicketUnderAgentAttendance(params.ticket);
     (params.ticket as any).__connectionAgentAgentReplySent = true;
   }
@@ -5950,6 +5967,26 @@ const handleMessage = async (
     ) {
       console.log(`[DEBUG 2026] Ticket fechado ou mensagem de conclusão. Ignorando mensagem. Ticket Status: ${ticket.status}, Body: ${bodyMessage}`);
       return;
+    }
+
+    // Ticket 122 (21/12/2026): depois que a IA transfere pra um humano (handleTransferirChamado),
+    // o bot fica mudo de propósito — mas se o cliente escrever de novo antes do humano responder,
+    // antes ficava sem NENHUMA resposta. Aqui mandamos UM aviso só, sem reabrir IA/fluxo, e paramos
+    // o processamento desta mensagem (return) — ela já foi persistida acima, só não dispara mais nada.
+    try {
+      const handledByHandoffNotice = await maybeSendHandoffAutoReply({
+        ticket,
+        contact,
+        wbot,
+        isGroup,
+        fromMe: !!msg.key.fromMe,
+        isImported
+      });
+      if (handledByHandoffNotice) {
+        return;
+      }
+    } catch (e) {
+      logger.warn(`[HANDOFF-AUTO-REPLY] erro inesperado ticket=${ticket.id}`, e as any);
     }
 
     if (

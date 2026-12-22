@@ -24,6 +24,7 @@ import { normalizeAgentConversationalMemory } from "../../helpers/agentConversat
 import { buildWhereForConnectionAgentHistory } from "../../helpers/connectionAiMessageHistory";
 import { createOpenAiAgentResponse } from "../OpenAI/OpenAiResponsesService";
 import { createAnthropicAgentResponse } from "../../providers/anthropic/runtime/AnthropicAgentResponseService";
+import { isGeminiGoogleSearchEnabled } from "../../providers/gemini/utils/geminiGoogleSearch";
 import { createGeminiAgentResponse } from "../../providers/gemini/runtime/GeminiAgentResponseService";
 import { createGrokAgentResponse } from "../../providers/grok/runtime/GrokAgentResponseService";
 import { createGroqAgentResponse } from "../../providers/groq/runtime/GroqAgentResponseService";
@@ -1173,6 +1174,7 @@ async function createOrchestratorCompletion(params: {
   anthropicModel?: string;
   geminiApiKey?: string;
   geminiModel?: string;
+  geminiGoogleSearch?: boolean;
   geminiCompanyId?: number;
   geminiTicketId?: number;
   geminiUserText?: string;
@@ -1204,7 +1206,8 @@ async function createOrchestratorCompletion(params: {
       temperature: params.geminiTemperature ?? 0.2,
       topP: params.geminiTopP,
       structuredJson: true,
-      userParts
+      userParts,
+      googleSearch: params.geminiGoogleSearch
     });
     return {
       choices: [
@@ -1336,6 +1339,7 @@ async function repairInvalidJsonDecision(params: {
   anthropicModel?: string;
   geminiApiKey?: string;
   geminiModel?: string;
+  geminiGoogleSearch?: boolean;
 }): Promise<AgentOrchestratorStructuredDecision | null> {
   const repairPrompt = [
     "A resposta anterior NAO era JSON valido e nao pode ser enviada ao cliente.",
@@ -1373,7 +1377,8 @@ async function repairInvalidJsonDecision(params: {
       anthropicApiKey: params.anthropicApiKey,
       anthropicModel: params.anthropicModel,
       geminiApiKey: params.geminiApiKey,
-      geminiModel: params.geminiModel
+      geminiModel: params.geminiModel,
+      geminiGoogleSearch: params.geminiGoogleSearch
     });
     return validateAgentOrchestratorJson(parseJsonFromModel(String(completion?.choices?.[0]?.message?.content || "")));
   } catch (e: any) {
@@ -1396,6 +1401,7 @@ async function reprocessInvalidJsonDecision(params: {
   anthropicModel?: string;
   geminiApiKey?: string;
   geminiModel?: string;
+  geminiGoogleSearch?: boolean;
 }): Promise<AgentOrchestratorStructuredDecision | null> {
   let lastInvalid = params.invalidContent;
   for (let attempt = 1; attempt <= getInvalidJsonReprocessAttempts(); attempt++) {
@@ -1460,6 +1466,7 @@ async function repairRepeatedQuestionDecision(params: {
   anthropicModel?: string;
   geminiApiKey?: string;
   geminiModel?: string;
+  geminiGoogleSearch?: boolean;
 }): Promise<AgentOrchestratorStructuredDecision | null> {
   const repairPrompt = [
     "REVISE A DECISAO ANTES DE ENVIAR AO CLIENTE.",
@@ -1494,7 +1501,8 @@ async function repairRepeatedQuestionDecision(params: {
       anthropicApiKey: params.anthropicApiKey,
       anthropicModel: params.anthropicModel,
       geminiApiKey: params.geminiApiKey,
-      geminiModel: params.geminiModel
+      geminiModel: params.geminiModel,
+      geminiGoogleSearch: params.geminiGoogleSearch
     });
     return validateAgentOrchestratorJson(parseJsonFromModel(String(completion?.choices?.[0]?.message?.content || "")));
   } catch (e: any) {
@@ -1583,6 +1591,7 @@ export async function runAgentOrchestrator(
     ? {
         geminiApiKey: apiKey,
         geminiModel: geminiModel || "gemini-3.8-flash",
+        geminiGoogleSearch: isGeminiGoogleSearchEnabled(params.prompt.id),
         geminiCompanyId: params.ticket.companyId,
         geminiTicketId: params.ticket.id,
         geminiUserText: params.userText,
@@ -1683,6 +1692,9 @@ export async function runAgentOrchestrator(
           "",
           "REPROCESSAMENTO OBRIGATORIO POR BLOQUEIO DE SAIDA:",
           "Uma resposta anterior foi bloqueada por repeticao/duplicidade antes de chegar ao cliente.",
+          params.blockedOutboundContext.reasons.includes("repeated-question")
+            ? "Nao repita a pergunta anterior; o cliente concordou; avance para a proxima informacao que falta ou faca o resumo."
+            : "",
           "Nao gere mensagem generica de recuperacao. Use a LLM para reler o roteiro, o historico, as condicoes e avance para a proxima etapa logica.",
           "Se o cliente respondeu a ultima pergunta, trate a resposta como dado coletado e entregue a proxima mensagem/pergunta do roteiro.",
           "A nova reply nao pode repetir a resposta bloqueada, nao pode repetir pergunta ja feita e nao pode usar frases como 'Recebi sua resposta' ou 'vou seguir com essa informacao'.",
@@ -2466,7 +2478,8 @@ export async function runGeminiWhatsappDirectReply(
           ? (params.prompt as any).temperature
           : 0.7,
       structuredJson: false,
-      userParts: userParts.length ? userParts : undefined
+      userParts: userParts.length ? userParts : undefined,
+      googleSearch: isGeminiGoogleSearchEnabled(params.prompt.id)
     });
     const raw = String(result.content || "").trim();
     const images = result.images || [];

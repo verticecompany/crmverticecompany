@@ -1174,8 +1174,7 @@ async function handleTransferirChamado(
     `[SMART ACTION] transferirChamado ticket=${ticket.id} queueId=${queueId} userId=${userId} whatsappId=${whatsappId}`
   );
 
-  const customerMessage = resolveTransferCustomerMessage(variables);
-  const msgTransfer = customerMessage;
+  const customerMessage = resolveTransferCustomerMessage(variables, null, contact?.name);
 
   const isGroup = !!(ticket as any).isGroup;
   const status =
@@ -1184,17 +1183,21 @@ async function handleTransferirChamado(
   /**
    * Mesmo efeito central do nó "attendant" em Automações (ActionsWebhookService):
    * atribuir fila/usuário, encerrar modo bot/integração e limpar dataWebhook para o humano assumir.
+   *
+   * dataWebhook não fica mais null puro: carrega só o marcador aiHandoffPending (ticket
+   * 122, 21/12/2026) para que, se o cliente escrever de novo antes do humano responder,
+   * o listener mande UM aviso único de "já vai te chamar" em vez de ficar mudo — sem
+   * reabrir fluxo nem IA (ver maybeSendHandoffAutoReply em wbotMessageListener.ts).
    */
   const ticketData: Record<string, unknown> = {
     queueId,
     userId: userId || null,
     status,
     isTransfered: true,
-    msgTransfer,
     useIntegration: false,
     isBot: false,
     integrationId: null,
-    dataWebhook: null
+    dataWebhook: { aiHandoffPending: true, aiHandoffAt: new Date().toISOString() }
   };
   if (whatsappId != null && whatsappId > 0) {
     const whatsapp = await Whatsapp.findOne({
@@ -1295,6 +1298,9 @@ async function handleTransferirChamado(
     ticketId: ticket.id,
     companyId: ticket.companyId
   });
+  // A resposta de fechamento ainda sai depois daqui e regrava dataWebhook a partir desta
+  // instância em memória: sem sincronizar, o marcador aiHandoffPending era apagado.
+  ticket.setDataValue?.("dataWebhook", (ticketAfterTransfer as any)?.dataWebhook);
 
   try {
     await emitAgentTransferNotice(

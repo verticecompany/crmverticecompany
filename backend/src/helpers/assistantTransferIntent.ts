@@ -7,16 +7,33 @@
 export const DEFAULT_TRANSFER_CUSTOMER_MESSAGE =
   "Você foi transferido para um atendente humano. Em instantes alguém da nossa equipe continuará o atendimento.";
 
+/** Nome a usar quando o template tem {nome}/{{nome}} mas o contato não tem nome salvo. */
+export const DEFAULT_TRANSFER_CUSTOMER_NAME_FALLBACK = "tudo certo";
+
+/**
+ * Substitui {nome} e {{nome}} pelo nome do contato (ticket 122, 21/12/2026: o template
+ * "msgTransfer" saía com "{nome}" literal porque nada fazia essa substituição). Sem nome,
+ * usa DEFAULT_TRANSFER_CUSTOMER_NAME_FALLBACK em vez de deixar o placeholder ou um vazio.
+ */
+export function substituteTransferCustomerName(
+  template: string,
+  contactName?: string | null
+): string {
+  const name = String(contactName ?? "").trim() || DEFAULT_TRANSFER_CUSTOMER_NAME_FALLBACK;
+  return String(template ?? "").replace(/\{\{\s*nome\s*\}\}|\{\s*nome\s*\}/gi, name);
+}
+
 export function resolveTransferCustomerMessage(
   variables?: Record<string, unknown>,
-  actionResponseMessage?: string | null
+  actionResponseMessage?: string | null,
+  contactName?: string | null
 ): string {
   const fromVars = String(
     variables?.msgTransfer ?? variables?.responseMessage ?? ""
   ).trim();
-  if (fromVars) return fromVars;
+  if (fromVars) return substituteTransferCustomerName(fromVars, contactName);
   const fromAction = String(actionResponseMessage ?? "").trim();
-  if (fromAction) return fromAction;
+  if (fromAction) return substituteTransferCustomerName(fromAction, contactName);
   return DEFAULT_TRANSFER_CUSTOMER_MESSAGE;
 }
 

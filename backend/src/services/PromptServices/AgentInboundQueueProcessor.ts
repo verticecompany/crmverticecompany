@@ -1,5 +1,7 @@
 import Whatsapp from "../../models/Whatsapp";
 import logger from "../../utils/logger";
+import { substituteTransferCustomerName } from "../../helpers/assistantTransferIntent";
+import { clearStallNotice } from "../WbotServices/agentStallState";
 import GetWhatsappWbot from "../../helpers/GetWhatsappWbot";
 import ShowTicketService from "../TicketServices/ShowTicketService";
 import ShowWhatsAppService from "../WhatsappService/ShowWhatsAppService";
@@ -187,7 +189,8 @@ async function deliverOrchestratorReply(params: {
     }
   }
 
-  const blocks = splitAgentReplyIntoSmartBlocks(params.text, {
+  const blocks = splitAgentReplyIntoSmartBlocks(
+    substituteTransferCustomerName(params.text, params.contact?.name), {
     maxChars: AGENT_OUTBOUND_BUBBLE_MAX_CHARS,
     maxBlocks: 12,
     preserveScriptStructure: true,
@@ -259,6 +262,7 @@ async function deliverOrchestratorReply(params: {
   // Fila inbound não passava por sendSmartAgentTextBlocks — sem isto o ticket
   // fica em Aguardando mesmo com o agente respondendo.
   if (sent > 0) {
+    await clearStallNotice(params.ticket);
     await markTicketUnderAgentAttendance(params.ticket);
   }
 

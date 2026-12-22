@@ -98,12 +98,14 @@ export async function createGeminiAgentResponse(params: {
   topK?: number;
   structuredJson?: boolean;
   userParts?: Part[];
+  googleSearch?: boolean;
 }): Promise<GeminiAgentResponse> {
   const primaryModel = String(params.model || "").trim();
   const models = [primaryModel, GEMINI_AGENT_FALLBACK_MODEL]
     .map((m) => String(m || "").trim())
     .filter((m, idx, arr) => m.length > 0 && arr.indexOf(m) === idx);
   let lastErr: unknown;
+  let googleSearch = params.googleSearch === true;
   for (const model of models) {
     const isLastModel = model === models[models.length - 1];
     for (let attempt = 1; attempt <= GEMINI_AGENT_RETRY_ATTEMPTS; attempt++) {
@@ -120,7 +122,8 @@ export async function createGeminiAgentResponse(params: {
           temperature: params.temperature ?? 0.2,
           topP: params.topP,
           topK: params.topK,
-          parts: params.userParts
+          parts: params.userParts,
+          googleSearch
         });
         const text = String(result.text || "").trim();
         const hasImages = !!(result.images && result.images.length);
@@ -151,6 +154,17 @@ export async function createGeminiAgentResponse(params: {
         };
       } catch (e) {
         lastErr = e;
+        if (googleSearch) {
+          // A pesquisa nunca pode derrubar a resposta: falhou, repete sem ela.
+          logger.warn({
+            msg: "[GEMINI-AGENT-RESPONSE] falha com pesquisa Google, repetindo sem pesquisa",
+            model,
+            err: String((e as Error)?.message || e)
+          });
+          googleSearch = false;
+          attempt -= 1;
+          continue;
+        }
         const retryable = isRetryableGeminiError(e);
         logger.warn({
           msg: "[GEMINI-AGENT-RESPONSE] falha no modelo",
