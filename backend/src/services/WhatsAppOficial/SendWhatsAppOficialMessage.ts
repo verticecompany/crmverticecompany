@@ -37,6 +37,8 @@ interface Request {
   bodyToSave?: string;
   /** Bolha azul do agente de IA (/prompts) — não altera o envio Cloud API. */
   fromAgent?: boolean;
+  /** Pino de localização (type: 'location'): coordenadas + nome/endereço opcionais. */
+  location?: { latitude: number; longitude: number; name?: string; address?: string };
 }
 
 const getTypeMessage = (type: string): 'text' | 'reaction' | 'audio' | 'document' | 'image' | 'sticker' | 'video' | 'location' | 'contacts' | 'interactive' | 'template' => {
@@ -81,7 +83,8 @@ const SendWhatsAppOficialMessage = async ({
   interative,
   quotedMsg,
   bodyToSave,
-  fromAgent
+  fromAgent,
+  location
 }: Request): Promise<IReturnMessageMeta> => {
 
   console.error(`Chegou SendWhatsAppOficialMessage - ticketId: ${ticket.id} - contactId: ${ticket.contactId}`);
@@ -157,7 +160,22 @@ const SendWhatsAppOficialMessage = async ({
       }
       break;
     case 'location':
-      throw new Error(`Tipo ${type} não configurado para enviar mensagem a Meta`);
+      if (
+        !location ||
+        !Number.isFinite(Number(location.latitude)) ||
+        !Number.isFinite(Number(location.longitude))
+      ) {
+        throw new AppError("ERR_INVALID_LOCATION", 400);
+      }
+      mediaType = 'locationMessage';
+      bodyTicket = location.name ? `📍 ${location.name}` : "📍 Localização";
+      options.body_location = {
+        latitude: String(location.latitude),
+        longitude: String(location.longitude),
+        name: location.name || "",
+        address: location.address || ""
+      };
+      break;
     case 'template':
       bodyTicket =
         String(templateView?.previewText || "")
@@ -307,6 +325,24 @@ const SendWhatsAppOficialMessage = async ({
         });
         if (!messageId) {
           throw new AppError("Meta não confirmou o envio da mensagem interativa.", 400);
+        }
+        sendMessage = { idMessageWhatsApp: [messageId] };
+      } else if (type === "location") {
+        if (
+          !location ||
+          !Number.isFinite(Number(location.latitude)) ||
+          !Number.isFinite(Number(location.longitude))
+        ) {
+          throw new AppError("Localização inválida (latitude/longitude ausentes).", 400);
+        }
+        const messageId = await sendMetaCloudMessageDirect({
+          whatsapp: wapp,
+          toNumber: finalNumber,
+          type: "location",
+          location
+        });
+        if (!messageId) {
+          throw new AppError("Meta não confirmou o envio da localização.", 400);
         }
         sendMessage = { idMessageWhatsApp: [messageId] };
       } else if (media && pathMedia && ["image", "video", "audio", "document"].includes(type)) {

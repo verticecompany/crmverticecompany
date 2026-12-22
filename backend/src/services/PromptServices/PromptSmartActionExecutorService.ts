@@ -53,6 +53,7 @@ import { normalizeAgentConversationalMemory } from "../../helpers/agentConversat
 import LeadPipeline from "../../models/LeadPipeline";
 import LeadPipelineStage from "../../models/LeadPipelineStage";
 import { getWbot } from "../../libs/wbot";
+import SendWhatsAppOficialMessage from "../WhatsAppOficial/SendWhatsAppOficialMessage";
 
 interface ActionExecutionResult {
   success: boolean;
@@ -1440,6 +1441,80 @@ function renderGroupNoticeTemplate(template: string, vars: Record<string, string
  *   - msgTransfer / responseMessage: mensagem opcional ao cliente após o aviso
  *     (default: mensagem genérica de transferência para humano).
  */
+interface StoreLocationConfig {
+  latitude: number;
+  longitude: number;
+  name?: string;
+  address?: string;
+}
+
+/** Lê variables.storeLocation ({latitude, longitude, name?, address?}) de forma tolerante a string/number. */
+function parseStoreLocation(value: unknown): StoreLocationConfig | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const latitude = Number(raw.latitude);
+  const longitude = Number(raw.longitude);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+  return {
+    latitude,
+    longitude,
+    name: raw.name != null ? sanitizeActionString(raw.name, 200) : undefined,
+    address: raw.address != null ? sanitizeActionString(raw.address, 500) : undefined
+  };
+}
+
+/**
+ * Envia o pino de localização da loja (configurado em variables.storeLocation) para o
+ * CLIENTE do ticket, pelo próprio canal do ticket (Meta Cloud API ou Baileys/QR).
+ * Best-effort: uma falha aqui não derruba o restante da ação (grupo + transferência).
+ */
+async function sendStoreLocationToCustomer(
+  ticket: Ticket,
+  contact: Contact,
+  variables: Record<string, unknown> | undefined
+): Promise<void> {
+  const loc = parseStoreLocation(variables?.storeLocation);
+  if (!loc) return;
+  try {
+    if (ticket.channel === "whatsapp_oficial" || ticket.channel === "whatsapp_oficial_api") {
+      await SendWhatsAppOficialMessage({
+        ticket,
+        body: "",
+        type: "location",
+        location: loc
+      });
+    } else if (ticket.channel === "whatsapp" && ticket.whatsappId) {
+      const wbot = await getWbot(ticket.whatsappId);
+      const jid =
+        (contact as any)?.remoteJid ||
+        (contact?.number ? `${contact.number}@s.whatsapp.net` : null);
+      if (!jid) {
+        logger.warn(
+          `[SMART ACTION] avisarGrupoWhatsapp: sem JID do contato para enviar localização — ticket ${ticket.id}`
+        );
+        return;
+      }
+      await wbot.sendMessage(jid, {
+        location: {
+          degreesLatitude: loc.latitude,
+          degreesLongitude: loc.longitude,
+          name: loc.name,
+          address: loc.address
+        }
+      });
+    } else {
+      logger.warn(
+        `[SMART ACTION] avisarGrupoWhatsapp: canal "${ticket.channel}" sem suporte a localização — ticket ${ticket.id}`
+      );
+    }
+  } catch (e) {
+    logger.error(
+      `[SMART ACTION] avisarGrupoWhatsapp: falha ao enviar localização da loja — ticket ${ticket.id}`,
+      e as any
+    );
+  }
+}
+
 async function handleAvisarGrupoWhatsapp(
   ticket: Ticket,
   contact: Contact,
@@ -1523,6 +1598,9 @@ async function handleAvisarGrupoWhatsapp(
   logger.info(
     `[SMART ACTION] avisarGrupoWhatsapp enviado ticket=${ticket.id} whatsappId=${whatsappId} groupJid=${groupJid}`
   );
+
+  // Pino de localização da loja ao cliente (best-effort; não bloqueia o restante).
+  await sendStoreLocationToCustomer(ticket, contact, variables);
 
   // Transfere o ticket (fila/usuário configurados) e encerra o bot, sem alterar a
   // conexão do próprio ticket (não repassamos whatsappId aqui — esse campo em

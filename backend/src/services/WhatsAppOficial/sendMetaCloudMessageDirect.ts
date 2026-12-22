@@ -14,10 +14,17 @@ import {
 } from "../../libs/whatsAppOficial/IWhatsAppOficial.interfaces";
 import logger from "../../utils/logger";
 
+export interface SendMetaCloudDirectLocation {
+  latitude: number;
+  longitude: number;
+  name?: string;
+  address?: string;
+}
+
 export interface SendMetaCloudDirectParams {
   whatsapp: Whatsapp;
   toNumber: string;
-  type: "text" | "template" | "interactive" | "image" | "document" | "video" | "audio";
+  type: "text" | "template" | "interactive" | "image" | "document" | "video" | "audio" | "location";
   textBody?: string;
   template?: IMetaMessageTemplate;
   interactive?: IMetaMessageinteractive;
@@ -25,6 +32,7 @@ export interface SendMetaCloudDirectParams {
   mediaCaption?: string;
   mediaFilename?: string;
   mediaMime?: string;
+  location?: SendMetaCloudDirectLocation;
 }
 
 /**
@@ -300,6 +308,24 @@ export const sendMetaCloudMessageDirect = async (
         ...(params.mediaFilename ? { filename: params.mediaFilename } : {})
       };
       break;
+    case "location": {
+      const loc = params.location;
+      if (
+        !loc ||
+        !Number.isFinite(Number(loc.latitude)) ||
+        !Number.isFinite(Number(loc.longitude))
+      ) {
+        throw new Error("Localização inválida (latitude/longitude ausentes).");
+      }
+      payload.type = "location";
+      payload.location = {
+        latitude: Number(loc.latitude),
+        longitude: Number(loc.longitude),
+        ...(loc.name ? { name: String(loc.name).slice(0, 1000) } : {}),
+        ...(loc.address ? { address: String(loc.address).slice(0, 1000) } : {})
+      };
+      break;
+    }
     default:
       throw new Error(`Tipo não suportado: ${params.type}`);
   }
