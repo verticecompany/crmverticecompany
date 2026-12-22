@@ -56,6 +56,10 @@ import LeadPipeline from "../../models/LeadPipeline";
 import LeadPipelineStage from "../../models/LeadPipelineStage";
 import { getWbot } from "../../libs/wbot";
 import SendWhatsAppOficialMessage from "../WhatsAppOficial/SendWhatsAppOficialMessage";
+import {
+  resolveGroupNoticeSummaryFields,
+  SummaryFieldKey
+} from "./resolveGroupNoticeFields";
 
 interface ActionExecutionResult {
   success: boolean;
@@ -267,6 +271,18 @@ function firstNonEmpty(...values: unknown[]): string {
     if (s) return s;
   }
   return "";
+}
+
+/** knownFacts (memória conversacional) já computado pelo orquestrador para este ticket. */
+function extractKnownFactsFromTicket(ticket: Ticket): Record<string, unknown> | null {
+  try {
+    const dw = normalizeTicketDataWebhook((ticket as any).dataWebhook) as Record<string, any>;
+    const agentState = dw?.agentState && typeof dw.agentState === "object" ? dw.agentState : null;
+    const knownFacts = agentState?.conversationalMemory?.knownFacts;
+    return knownFacts && typeof knownFacts === "object" ? (knownFacts as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
 }
 
 async function resolveSmartActionRow(
@@ -1683,24 +1699,39 @@ async function handleAvisarGrupoWhatsapp(
     variables?.description,
     variables?.interest
   );
-  // Campos estruturados do pedido (item 4 do pedido de 21/12/2026). O agente envia cada
-  // um via actionVariables no momento do function call; quando a action não usa um
-  // messageTemplate customizado, caem no DEFAULT_GROUP_NOTICE_TEMPLATE estruturado.
-  const carro = firstNonEmpty(variables?.carro, variables?.car, variables?.veiculo) || "";
-  const lugaresBanco = firstNonEmpty(
-    variables?.lugares_banco,
-    variables?.lugaresBanco,
-    variables?.seats,
-    variables?.lugares
-  ) || "";
-  const material = firstNonEmpty(variables?.material) || "";
-  const tipoCapa = firstNonEmpty(variables?.tipo_capa, variables?.tipoCapa, variables?.coverType) || "";
-  const diaPeriodo = firstNonEmpty(
-    variables?.dia_periodo,
-    variables?.diaPeriodo,
-    variables?.scheduledDay,
-    variables?.scheduledPeriod
-  ) || "";
+  // Campos estruturados do pedido (item 4 do pedido de 21/12/2026). Corrigido em
+  // 21/12/2026 à noite (ticket 122): confiar só no que o modelo passou na function-call
+  // deixava tudo "não informado" quando a ação era disparada por um caminho que não
+  // preenchia esses argumentos (ex.: fallback/script automático durante instabilidade do
+  // Gemini), mesmo com o dado já conhecido em knownFacts. Agora o CÓDIGO monta os campos
+  // em camadas (function-call → knownFacts → extração por modelo → regras) via
+  // resolveGroupNoticeSummaryFields; ver esse arquivo para o detalhe de cada camada.
+  const toolCallFields: Partial<Record<SummaryFieldKey, string>> = {
+    carro: firstNonEmpty(variables?.carro, variables?.car, variables?.veiculo),
+    lugares_banco: firstNonEmpty(
+      variables?.lugares_banco,
+      variables?.lugaresBanco,
+      variables?.seats,
+      variables?.lugares
+    ),
+    material: firstNonEmpty(variables?.material),
+    tipo_capa: firstNonEmpty(variables?.tipo_capa, variables?.tipoCapa, variables?.coverType),
+    dia_periodo: firstNonEmpty(
+      variables?.dia_periodo,
+      variables?.diaPeriodo,
+      variables?.scheduledDay,
+      variables?.scheduledPeriod
+    )
+  };
+  const knownFacts = extractKnownFactsFromTicket(ticket);
+  const summaryFields = await resolveGroupNoticeSummaryFields({
+    ticket,
+    prompt,
+    toolCallFields,
+    knownFacts
+  });
+  const { carro, lugares_banco: lugaresBanco, material, tipo_capa: tipoCapa, dia_periodo: diaPeriodo } =
+    summaryFields;
   if (!resumo && !carro && !lugaresBanco && !material && !tipoCapa && !diaPeriodo) {
     resumo = await buildConversationSummary(ticket, 12);
   }
@@ -1724,7 +1755,10 @@ async function handleAvisarGrupoWhatsapp(
 
   try {
     const wbot = await getWbot(whatsappId);
-    await wbot.sendMessage(groupJid, { text });
+    // linkPreview: null (item 3 do pedido de 21/12/2026) impede o Baileys de buscar o
+    // og:title/thumbnail do link wa.me e montar o cartão "Compartilhar no WhatsApp";
+    // o texto continua clicável normalmente, só sem o cartão de pré-visualização.
+    await wbot.sendMessage(groupJid, { text, linkPreview: null });
   } catch (e) {
     logger.error(
       `[SMART ACTION] avisarGrupoWhatsapp falha ao enviar para o grupo — ticket ${ticket.id}, whatsappId=${whatsappId}, groupJid=${groupJid}`,
@@ -1807,7 +1841,7 @@ export async function notifyWaitingGroupForAgentStall(
       telefoneWa ? `Chamar agora: https://wa.me/${telefoneWa}` : null
     ].filter(Boolean).join("\n");
     const wbot = await getWbot(whatsappId);
-    await wbot.sendMessage(groupJid, { text });
+    await wbot.sendMessage(groupJid, { text, linkPreview: null });
     logger.info(
       `[SMART ACTION] notifyWaitingGroupForAgentStall: grupo avisado ticket=${ticket.id} whatsappId=${whatsappId} reason=${reason}`
     );
@@ -1877,16 +1911,26 @@ export async function reportAbandonedTicketIfConfigured(ticket: Ticket): Promise
         ? (agentState.conversationalMemory.knownFacts as Record<string, unknown>) || {}
         : {};
 
-    const canonicalKeys = Object.keys(GROUP_NOTICE_LABELS);
+    const canonicalKeys = Object.keys(GROUP_NOTICE_LABELS) as SummaryFieldKey[];
     const hasAnyCanonical = canonicalKeys.some((k) => String(knownFacts[k] || "").trim());
 
     const lines = ["📋 ATENDIMENTO ENCERRADO (cliente sem resposta)", `Cliente: ${nome}`];
     if (telefoneWa) lines.push(`Chamar agora: https://wa.me/${telefoneWa}`);
 
     if (hasAnyCanonical || !Object.keys(knownFacts).length) {
+      // Mesma resolução em camadas de handleAvisarGrupoWhatsapp (item 2 do pedido de
+      // 21/12/2026): knownFacts primeiro (com os aliases, ex. "dia" -> dia_periodo),
+      // depois extração por modelo e, por fim, regras — "não informado" só quando
+      // nenhuma camada encontrar o dado na conversa.
+      const summaryFields = await resolveGroupNoticeSummaryFields({
+        ticket,
+        prompt,
+        toolCallFields: {},
+        knownFacts
+      });
       for (const key of canonicalKeys) {
         const label = GROUP_NOTICE_LABELS[key];
-        const value = firstNonEmpty(knownFacts[key]) || "não informado";
+        const value = firstNonEmpty(summaryFields[key]) || "não informado";
         lines.push(`${label}: ${value}`);
       }
     } else {
@@ -1900,7 +1944,7 @@ export async function reportAbandonedTicketIfConfigured(ticket: Ticket): Promise
 
     const text = lines.join("\n");
     const wbot = await getWbot(whatsappId);
-    await wbot.sendMessage(groupJid, { text });
+    await wbot.sendMessage(groupJid, { text, linkPreview: null });
 
     await ticket.update({
       dataWebhook: {
