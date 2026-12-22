@@ -1,3 +1,4 @@
+import { noteLateMessage, shouldSkipLateAgentReply } from "./lateMessageGate";
 import { getAgentInventoryConfig } from "../InventoryServices/inventoryAgentHelpers";
 import path, { join } from "path";
 import { readFile } from "fs";
@@ -4281,6 +4282,12 @@ const handleOpenAi = async (
 
   if (msg.messageStubType) return false;
 
+  if (await shouldSkipLateAgentReply(wbot.id!, msg)) {
+    logger.info(`[AGENT-LATE] ticket=${ticket.id}: mensagem atrasada, sem resposta própria`);
+    /** true: também não cai nos demais automáticos. */
+    return true;
+  }
+
   /**
    * Fonte única do agente: Whatsapp.promptId (OpenAI/Prompt) ou anthropicMultiAgentId (Claude).
    * Não usar ticket.dataWebhook, settings de fila/fluxo nem qualquer fallback externo para montar o system prompt.
@@ -7608,6 +7615,8 @@ const wbotMessageListener = (wbot: Session, companyId: number): void => {
       .map(msg => msg);
 
     if (!messages) return;
+
+    messages.forEach(message => noteLateMessage(wbot.id!, message));
 
     // console.log("CIAAAAAAA WBOT " , companyId)
     messages.forEach(async (message: proto.IWebMessageInfo) => {
