@@ -182,6 +182,7 @@ import {
   markAgentProcessingStarted
 } from "../PromptServices/AgentProcessingStateService";
 import { enqueueAgentInboundJob, isAgentInboundQueueEnabled } from "../PromptServices/AgentInboundQueueService";
+import { notifyWaitingGroupForAgentStall } from "../PromptServices/PromptSmartActionExecutorService";
 import { markTicketUnderAgentAttendance } from "../TicketServices/markTicketUnderAgentAttendance";
 import { sendGeminiImagesToWhatsapp } from "../../providers/gemini/agents/geminiWhatsappMedia";
 
@@ -2608,6 +2609,58 @@ const sanitizeName = (name: string): string => {
   return sanitized.substring(0, 60);
 };
 
+/**
+ * Última rede: quando o LLM falhou (retries/modelo de reserva esgotados) ou o
+ * OUTBOUND-GUARD bloqueou todas as respostas, o cliente nunca pode ficar mudo.
+ * Mensagens curtas e variadas (nunca a mesma sempre) para não soarem robóticas.
+ */
+const AGENT_STALL_FILLER_MESSAGES = [
+  "Já te respondo, um instante 😊",
+  "Peraí que já te retorno! 🙏",
+  "Só um minutinho, já volto com a resposta 😉",
+  "Estou verificando isso, já te respondo!",
+  "Um instante, por favor — já te dou retorno 🙂"
+];
+
+function pickAgentStallFillerMessage(): string {
+  const idx = Math.floor(Math.random() * AGENT_STALL_FILLER_MESSAGES.length);
+  return AGENT_STALL_FILLER_MESSAGES[idx];
+}
+
+/**
+ * Envia a mensagem de espera ao cliente (sem passar pelo OUTBOUND-GUARD — é
+ * justamente o recurso usado quando o guard já bloqueou tudo) e avisa o grupo da
+ * equipe, quando a ação "Avisar grupo no WhatsApp" estiver configurada no agente.
+ */
+async function sendAgentStallFallback(params: {
+  wbot: Session;
+  msg: proto.IWebMessageInfo;
+  ticket: Ticket;
+  contact: Contact;
+  ticketTraking?: any;
+  prompt: any;
+  reason: string;
+}): Promise<void> {
+  try {
+    const text = pickAgentStallFillerMessage();
+    const sentMessage = await params.wbot.sendMessage(params.msg.key.remoteJid!, {
+      text: `\u200e ${text}`
+    });
+    await verifyMessage(sentMessage!, params.ticket, params.contact, params.ticketTraking, true, false, true);
+    markConnectionAgentReplySent(params.ticket);
+    logger.info(
+      `[AGENT-ORCH] stall-fallback: mensagem de espera enviada ticket=${params.ticket.id} reason=${params.reason}`
+    );
+  } catch (e) {
+    logger.warn(`[AGENT-ORCH] stall-fallback: falha ao enviar mensagem de espera ticket=${params.ticket.id}`, e as any);
+  }
+  try {
+    await notifyWaitingGroupForAgentStall(params.ticket, params.contact, params.prompt, params.reason);
+  } catch (e) {
+    logger.warn(`[AGENT-ORCH] stall-fallback: falha ao avisar grupo ticket=${params.ticket.id}`, e as any);
+  }
+}
+
 async function sendSmartAgentTextBlocks(params: {
   wbot: Session;
   msg: proto.IWebMessageInfo;
@@ -2713,8 +2766,17 @@ async function sendSmartAgentTextBlocks(params: {
   }
   if (sent === 0 && blocked > 0) {
     logger.warn(
-      `[OUTBOUND-GUARD] todos os blocos foram bloqueados; nenhuma recuperação manual foi enviada ticket=${params.ticket.id}`
+      `[OUTBOUND-GUARD] todos os blocos foram bloqueados; enviando resposta de espera para não deixar o cliente mudo ticket=${params.ticket.id}`
     );
+    await sendAgentStallFallback({
+      wbot: params.wbot,
+      msg: params.msg,
+      ticket: params.ticket,
+      contact: params.contact,
+      ticketTraking: params.ticketTraking,
+      prompt: params.prompt,
+      reason: `repeated-question: ${[...new Set(blockedReasons)].join(",") || "blocked"}`
+    });
   }
   if (sent > 0) {
     await markTicketUnderAgentAttendance(params.ticket);
@@ -4799,13 +4861,32 @@ const handleOpenAi = async (
       logger.warn(
         `[AI-CONNECTION] ticket ${ticket.id}: ${(prompt as any).__llmProvider} sem resposta (orquestrador e fallback direto: ${direct.fallbackReason || "unknown"})`
       );
+      await sendAgentStallFallback({
+        wbot,
+        msg,
+        ticket,
+        contact,
+        ticketTraking,
+        prompt,
+        reason: direct.fallbackReason || `${(prompt as any).__llmProvider}_no_reply`
+      });
+      return connectionAgentReplySent(ticket);
     } catch (e) {
       logger.warn(
         `[AI-CONNECTION] ticket ${ticket.id}: fallback ${(prompt as any).__llmProvider} direto falhou —`,
         e as any
       );
+      await sendAgentStallFallback({
+        wbot,
+        msg,
+        ticket,
+        contact,
+        ticketTraking,
+        prompt,
+        reason: `${(prompt as any).__llmProvider}_direct_error`
+      });
     }
-    return false;
+    return connectionAgentReplySent(ticket);
   }
 
   const openai = new OpenAI({ apiKey: prompt.apiKey });

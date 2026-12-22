@@ -1635,3 +1635,61 @@ async function handleAvisarGrupoWhatsapp(
     data: { groupJid, whatsappId, text, transfer: transferResult.data }
   };
 }
+
+/**
+ * Última rede de segurança quando o LLM do agente falhou (mesmo após retries/modelo de
+ * reserva) ou o OUTBOUND-GUARD bloqueou todas as respostas por "repeated-question":
+ * nunca deixar o cliente mudo. Reaproveita a conexão/grupo já configurados na ação
+ * "Avisar grupo no WhatsApp" (quando existir e estiver habilitada neste agente) para
+ * avisar a equipe que há um cliente aguardando. Best-effort: nunca lança erro.
+ */
+export async function notifyWaitingGroupForAgentStall(
+  ticket: Ticket,
+  contact: Contact,
+  prompt: Prompt,
+  reason: string
+): Promise<boolean> {
+  try {
+    const action = await PromptSmartAction.findOne({
+      where: {
+        ...(smartActionWhereForRuntime(prompt, ticket.companyId) as any),
+        slug: "avisar_grupo_whatsapp"
+      }
+    });
+    if (!action || action.enabled === false) return false;
+    const variables =
+      action.variables && typeof action.variables === "object"
+        ? (action.variables as Record<string, unknown>)
+        : {};
+    const whatsappRaw = variables.whatsappId;
+    const whatsappId =
+      whatsappRaw != null && Number.isFinite(Number(whatsappRaw)) ? Number(whatsappRaw) : NaN;
+    const groupJid = sanitizeActionString(variables.groupJid, 100);
+    if (!Number.isFinite(whatsappId) || whatsappId <= 0 || !groupJid || !/@g\.us$/i.test(groupJid)) {
+      return false;
+    }
+    const nome = firstNonEmpty(contact?.name) || "Cliente";
+    const telefone = firstNonEmpty(contact?.number) || "";
+    const frontendBase = String(process.env.FRONTEND_URL || "").replace(/\/$/, "");
+    const ticketUuid = String((ticket as any).uuid || "").trim();
+    const link = frontendBase && ticketUuid ? `${frontendBase}/tickets/${ticketUuid}` : `ticket #${ticket.id}`;
+    const text = [
+      "⚠️ CLIENTE AGUARDANDO RESPOSTA",
+      `O agente não conseguiu responder automaticamente (${reason}).`,
+      `Cliente: ${nome}${telefone ? ` — ${telefone}` : ""}`,
+      `Atender: ${link}`
+    ].join("\n");
+    const wbot = await getWbot(whatsappId);
+    await wbot.sendMessage(groupJid, { text });
+    logger.info(
+      `[SMART ACTION] notifyWaitingGroupForAgentStall: grupo avisado ticket=${ticket.id} whatsappId=${whatsappId} reason=${reason}`
+    );
+    return true;
+  } catch (e) {
+    logger.error(
+      `[SMART ACTION] notifyWaitingGroupForAgentStall falhou ticket=${ticket.id} reason=${reason}`,
+      e as any
+    );
+    return false;
+  }
+}
