@@ -1404,13 +1404,23 @@ async function handleEnviarLink(
 }
 
 const DEFAULT_GROUP_NOTICE_TEMPLATE = [
-  "🔔 PEDIDO DE ATENDIMENTO",
+  "🔔 NOVO PEDIDO",
   "Cliente: {nome}",
-  "Telefone: {telefone}",
-  "Resumo: {resumo}",
-  "Falta: confirmar o valor e agendar",
-  "Atender: {link}"
+  "Chamar agora: https://wa.me/{telefone}",
+  "{resumo}"
 ].join("\n");
+
+/**
+ * Normaliza um telefone para uso em link wa.me: só dígitos, com DDI 55 na frente.
+ * Números deste CRM já costumam vir como dígitos com 55 (ver tickets 31/37 — nunca
+ * reescrever o wa_id), então aqui só limpamos caracteres não numéricos e garantimos
+ * o prefixo 55 quando ausente (não dobramos se já tiver).
+ */
+function normalizePhoneForWaLink(value: unknown): string {
+  const digits = sanitizeActionString(value, 40).replace(/\D/g, "");
+  if (!digits) return "";
+  return digits.startsWith("55") ? digits : `55${digits}`;
+}
 
 function renderGroupNoticeTemplate(template: string, vars: Record<string, string>): string {
   return String(template || "").replace(/\{\{\s*([a-zA-Z_]+)\s*\}\}|\{\s*([a-zA-Z_]+)\s*\}/g, (_match, a, b) => {
@@ -1432,7 +1442,8 @@ function renderGroupNoticeTemplate(template: string, vars: Record<string, string
  *     conexão do próprio ticket — essa não é alterada por esta ação).
  *   - groupJid: JID do grupo de destino, terminado em "@g.us".
  *   - messageTemplate: texto com {nome}/{telefone}/{resumo}/{link} (opcional; usa
- *     DEFAULT_GROUP_NOTICE_TEMPLATE quando ausente).
+ *     DEFAULT_GROUP_NOTICE_TEMPLATE quando ausente). {telefone} já sai normalizado
+ *     (só dígitos, com DDI 55) para abrir certo em links wa.me.
  *   - resumo / resumoPedido / orderSummary: resumo do pedido (normalmente enviado
  *     pelo agente no momento do function call; cai para um resumo automático da
  *     conversa quando ausente).
@@ -1579,7 +1590,8 @@ async function handleAvisarGrupoWhatsapp(
     : `ticket #${ticket.id}`;
 
   const template = sanitizeActionString(variables?.messageTemplate, 4000) || DEFAULT_GROUP_NOTICE_TEMPLATE;
-  const text = renderGroupNoticeTemplate(template, { nome, telefone, resumo, link });
+  const telefoneWa = normalizePhoneForWaLink(telefone);
+  const text = renderGroupNoticeTemplate(template, { nome, telefone: telefoneWa, resumo, link });
 
   try {
     const wbot = await getWbot(whatsappId);
