@@ -69,6 +69,7 @@ import {
   handleHttpRequestFlowNode,
   handleInteractiveChoiceFlowNode,
   handleQuestionFlowNode,
+  handleScheduleProFlowNode,
   handleSetVariableFlowNode,
   handleSimpleConditionFlowNode,
   handleSwitchCaseFlowNode,
@@ -680,6 +681,16 @@ export const ActionsWebhookService = async (
             companyId,
             varCtx: flowVarCtx,
             pressKey,
+            numberClient
+          });
+        } else if (nodeSelected.type === "schedule_pro") {
+          handlerResult = await handleScheduleProFlowNode({
+            nodeSelected,
+            ticket,
+            whatsapp,
+            companyId,
+            varCtx: flowVarCtx,
+            connects: connectStatic,
             numberClient
           });
         } else if (nodeSelected.type === "end") {

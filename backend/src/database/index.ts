@@ -133,6 +133,15 @@ import CrmRecoveryCampaign from "../models/CrmRecoveryCampaign";
 import CrmDocumentTemplate from "../models/CrmDocumentTemplate";
 import CrmDocument from "../models/CrmDocument";
 import CrmScheduledReport from "../models/CrmScheduledReport";
+import SchedulingCalendar from "../models/SchedulingCalendar";
+import SchedulingProfessional from "../models/SchedulingProfessional";
+import SchedulingService from "../models/SchedulingService";
+import SchedulingAppointment from "../models/SchedulingAppointment";
+import InstanceHealthSnapshot from "../models/InstanceHealthSnapshot";
+import ChipWarmupPlan from "../models/ChipWarmupPlan";
+import ChannelUsageLog from "../models/ChannelUsageLog";
+import MonitoredWhatsappGroup from "../models/MonitoredWhatsappGroup";
+import HistoryImportJob from "../models/HistoryImportJob";
 
 // eslint-disable-next-line
 const dbConfig = require("../config/database");
@@ -334,7 +343,16 @@ const models = [
   CrmRecoveryCampaign,
   CrmDocumentTemplate,
   CrmDocument,
-  CrmScheduledReport
+  CrmScheduledReport,
+  SchedulingCalendar,
+  SchedulingProfessional,
+  SchedulingService,
+  SchedulingAppointment,
+  InstanceHealthSnapshot,
+  ChipWarmupPlan,
+  ChannelUsageLog,
+  MonitoredWhatsappGroup,
+  HistoryImportJob
 ];
 
 sequelize.addModels(models);

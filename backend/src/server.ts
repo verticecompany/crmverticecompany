@@ -119,6 +119,20 @@ function startServer(portToUse: number) {
             await processDueCadenceSteps();
             await runTimedCrmAutomationsJob();
             await runDueScheduledReports();
+            const { runAppointmentRemindersJob } = await import(
+              "./services/Phase4Services/SchedulingProService"
+            );
+            await runAppointmentRemindersJob();
+            const { syncAndEvaluateInstancesHealth } = await import(
+              "./services/Phase4Services/InstancesProService"
+            );
+            const activeCompanies = await Company.findAll({
+              where: { status: true },
+              attributes: ["id"]
+            });
+            for (const c of activeCompanies) {
+              await syncAndEvaluateInstancesHealth(c.id).catch(() => {});
+            }
           } catch (crmJobErr: any) {
             logger.warn("[CRM PRO CRON] Tick ignorado:", crmJobErr?.message || crmJobErr);
           }

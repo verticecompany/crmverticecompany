@@ -16,7 +16,8 @@ import {
   StopCircle,
   SupportAgent,
   SwapHoriz,
-  Tune
+  Tune,
+  EventAvailable
 } from "@mui/icons-material";
 import FlowNodeCard from "./FlowNodeCard";
 
@@ -362,6 +363,27 @@ export const HttpRequestExtendedNode = memo(({ data = {}, isConnectable, id }) =
     <div style={{ fontWeight: 600 }}>{String(data.method || "GET").toUpperCase()}</div>
     <div style={{ color: "#64748B", marginTop: 2 }}>
       {truncate(data.url || "https://api...", 65)}
+    </div>
+  </FlowNodeCard>
+));
+
+export const ScheduleProNode = memo(({ data = {}, isConnectable, id }) => (
+  <FlowNodeCard
+    id={id}
+    title="Agendamento Pro"
+    icon={<EventAvailable sx={{ fontSize: 16 }} />}
+    accentColor="#059669"
+    isConnectable={isConnectable}
+    handles={[
+      { id: "ok", label: data.mode === "check_availability" ? "Disponível" : "Agendado" },
+      { id: "unavailable", label: "Indisponível" }
+    ]}
+  >
+    <div style={{ fontWeight: 600 }}>
+      {data.mode === "check_availability" ? "Consultar Horários" : "Criar Agendamento"}
+    </div>
+    <div style={{ color: "#64748B", marginTop: 2 }}>
+      {truncate(data.dateExpr || "{{data_agendamento}}", 60)}
     </div>
   </FlowNodeCard>
 ));

@@ -51,6 +51,8 @@ const EXACT_OR_PREFIX_PRIVATE_ROUTES = [
   { path: "/captacao", exact: false },
   { path: "/conversas-pro", exact: false },
   { path: "/crm-pro", exact: false },
+  { path: "/agendamentos-pro", exact: false },
+  { path: "/instancias-pro", exact: false },
   { path: "/inventory", exact: true },
   { path: "/arquivos", exact: true },
   { path: "/email", exact: true },

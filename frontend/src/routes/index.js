@@ -86,6 +86,10 @@ import ConversasPro from "../pages/ConversasPro/";
 import PublicSurveyPage from "../pages/ConversasPro/PublicSurveyPage";
 import CrmPro from "../pages/CrmPro/";
 import PublicDocumentSignPage from "../pages/CrmPro/PublicDocumentSignPage";
+import AgendamentosPro from "../pages/AgendamentosPro/";
+import PublicBookingPage from "../pages/AgendamentosPro/PublicBookingPage";
+import PublicAppointmentManagePage from "../pages/AgendamentosPro/PublicAppointmentManagePage";
+import InstanciasPro from "../pages/InstanciasPro/";
 import PublicCaptureFormPage from "../pages/Captacao/PublicCaptureFormPage";
 import PublicLandingPage from "../pages/Captacao/PublicLandingPage";
 import Inventory from "../pages/Inventory/";
@@ -190,6 +194,8 @@ const RoutesContent = () => {
         <Route exact path="/lp/:slug" component={PublicLandingPage} title="Página de Captura" allowWhenAuth />
         <Route exact path="/avaliacao/:token" component={PublicSurveyPage} title="Pesquisa de Satisfação" allowWhenAuth />
         <Route exact path="/documento/:token" component={PublicDocumentSignPage} title="Documento e Assinatura" allowWhenAuth />
+        <Route exact path="/agenda/:slug" component={PublicBookingPage} title="Agendamento Online" allowWhenAuth />
+        <Route exact path="/agendamento/:token" component={PublicAppointmentManagePage} title="Gerenciar Agendamento" allowWhenAuth />
         <WhatsAppsProvider>
           <CampaignSendingProvider>
           <LoggedInLayout hideMenu={isCompanyExpired()}>
@@ -400,6 +406,8 @@ const RoutesContent = () => {
                 <Route path="/captacao" component={Captacao} isPrivate title="Captação" />
                 <Route path="/conversas-pro" component={ConversasPro} isPrivate title="Conversas Pro" />
                 <Route path="/crm-pro" component={CrmPro} isPrivate title="CRM Pro" />
+                <Route path="/agendamentos-pro" component={AgendamentosPro} isPrivate title="Agendamentos Pro" />
+                <Route path="/instancias-pro" component={InstanciasPro} isPrivate title="Instâncias Pro" />
                 <Route exact path="/inventory" component={Inventory} isPrivate title="Inventários" />
                 <Route exact path="/arquivos" component={FilesPage} isPrivate title="Arquivos" />
                 <Route exact path="/email" component={EmailPage} isPrivate title="Email" />

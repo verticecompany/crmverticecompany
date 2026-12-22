@@ -742,6 +742,18 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
             ),
           },
           {
+            key: "agendamentos-pro",
+            visible: Boolean(showSchedules),
+            node: (
+              <ListItemLink
+                to="/agendamentos-pro"
+                primary={translateUi("Agendamentos Pro")}
+                icon={<AppIcon icon={Calendar} name="calendario" />}
+                collapsed={collapsed}
+              />
+            ),
+          },
+          {
             key: "contacts",
             visible: user.showContacts === "enabled",
             node: (
@@ -907,6 +919,12 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
           <ListItemLink
             to="/connections"
             primary={translateUi("Integrações")}
+            icon={<AppIcon icon={Plug} name="integracoes" />}
+            collapsed={collapsed}
+          />
+          <ListItemLink
+            to="/instancias-pro"
+            primary={translateUi("Instâncias Pro")}
             icon={<AppIcon icon={Plug} name="integracoes" />}
             collapsed={collapsed}
           />

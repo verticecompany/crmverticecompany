@@ -1360,6 +1360,75 @@ async function handleAgendamento(
           "Informe dia e horário para o agendamento (ex.: 12/05 às 15h ou amanhã às 10h)."
       };
     }
+
+    // Integração Fase 4: usa SchedulingCalendar ativo quando disponível
+    try {
+      const { default: SchedulingCalendar } = await import("../../models/SchedulingCalendar");
+      const {
+        createAppointment: createProAppointment,
+        getAvailableSlots: getProAvailableSlots
+      } = await import("../Phase4Services/SchedulingProService");
+
+      const requestedCalId = variables?.calendarId ? Number(variables.calendarId) : 0;
+      const proCalendar = requestedCalId
+        ? await SchedulingCalendar.findOne({ where: { id: requestedCalId, companyId: ticket.companyId, isActive: true } })
+        : await SchedulingCalendar.findOne({ where: { companyId: ticket.companyId, isActive: true }, order: [["id", "ASC"]] });
+
+      if (proCalendar) {
+        try {
+          const booked = await createProAppointment({
+            companyId: ticket.companyId,
+            userId: ticket.userId || null,
+            calendarId: proCalendar.id,
+            professionalId: variables?.professionalId ? Number(variables.professionalId) : null,
+            serviceId: variables?.serviceId ? Number(variables.serviceId) : null,
+            contactId: contact.id,
+            ticketId: ticket.id,
+            customerName: contact.name || "Cliente",
+            customerPhone: contact.number || null,
+            customerEmail: contact.email || null,
+            startAt: date,
+            notes: variables?.notes ? String(variables.notes) : `Agendado por IA (ticket #${ticket.id})`,
+            source: "ai_agent"
+          });
+          await CreateLogTicketService({
+            userId: null,
+            ticketId: ticket.id,
+            type: "agendamento_criado"
+          });
+          const confirmMessage = variables?.confirmMessage as string;
+          const message =
+            confirmMessage ||
+            `Agendamento realizado para ${format(date, "dd/MM/yyyy HH:mm")}. Link para confirmar/remarcar: ${booked.publicManageUrl}`;
+          return {
+            success: true,
+            message,
+            data: { appointment: booked.primary, publicManageUrl: booked.publicManageUrl }
+          };
+        } catch (proErr: any) {
+          if (proErr?.statusCode === 409) {
+            const avail = await getProAvailableSlots({
+              companyId: ticket.companyId,
+              calendarId: proCalendar.id,
+              date: date.toISOString().slice(0, 10),
+              serviceId: variables?.serviceId ? Number(variables.serviceId) : null,
+              professionalId: variables?.professionalId ? Number(variables.professionalId) : null
+            });
+            const suggestions = avail.slots.slice(0, 4).map((s) => s.label).join(", ");
+            return {
+              success: false,
+              message: suggestions
+                ? `Esse horário está ocupado. Horários livres nesse dia: ${suggestions}. Qual prefere?`
+                : "Esse horário já está ocupado no calendário. Envie outro dia ou horário disponível."
+            };
+          }
+          throw proErr;
+        }
+      }
+    } catch (proIntegrationErr) {
+      logger.warn("[SMART ACTION] Fallback agendamento legado:", proIntegrationErr);
+    }
+
     const slotMinutes = resolveMeetingSlotMinutes(variables);
     const conflict = await findConflictingScheduleSlot(
       ticket.companyId,

@@ -1437,3 +1437,139 @@ export const handleAiFlowNode = async ({
 
   return { handled: true };
 };
+
+export const handleScheduleProFlowNode = async ({
+  nodeSelected,
+  ticket,
+  whatsapp,
+  companyId,
+  varCtx,
+  connects,
+  numberClient
+}: {
+  nodeSelected: any;
+  ticket: Ticket;
+  whatsapp: Whatsapp;
+  companyId: number;
+  varCtx: FlowVariableContext;
+  connects: any[];
+  numberClient: string;
+}): Promise<FlowHandlerResult> => {
+  const data = nodeSelected?.data || {};
+  const mode = String(data.mode || "create_appointment");
+  const {
+    getAvailableSlots,
+    createAppointment
+  } = await import("../Phase4Services/SchedulingProService");
+  const { default: SchedulingCalendar } = await import("../../models/SchedulingCalendar");
+  const { parseDateTimeFromText } = await import("../../helpers/parseDateTimeFromText");
+
+  let calendarId = Number(data.calendarId || 0);
+  if (!calendarId) {
+    const firstCal = await SchedulingCalendar.findOne({
+      where: { companyId, isActive: true },
+      order: [["id", "ASC"]]
+    });
+    if (firstCal) calendarId = firstCal.id;
+  }
+
+  const outgoing = connects.filter((c) => c.source === nodeSelected.id);
+  const pickNext = (handleId: string) =>
+    (outgoing.find((c) => c.sourceHandle === handleId) || outgoing[0])?.target;
+
+  if (!calendarId) {
+    await setTicketFlowVariable(ticket, "agendamento_erro", "Nenhuma agenda ativa configurada.", true);
+    return { handled: true, nextNodeId: pickNext("unavailable") };
+  }
+
+  const rawDateText = resolveFlowTemplate(
+    String(data.dateExpr || data.dateVar || "{{data_agendamento}}"),
+    varCtx,
+    { emptyMissingMustache: true }
+  ).trim();
+  const textParsed = rawDateText ? parseDateTimeFromText(rawDateText) : null;
+  const textParsedDate =
+    textParsed && typeof textParsed === "object" && "date" in textParsed
+      ? (textParsed as any).date
+      : textParsed instanceof Date
+        ? textParsed
+        : null;
+  const parsedDate: Date =
+    (rawDateText && !Number.isNaN(new Date(rawDateText).getTime()) ? new Date(rawDateText) : null) ||
+    textParsedDate ||
+    new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const dateYmd = parsedDate.toISOString().slice(0, 10);
+
+  if (mode === "check_availability") {
+    const avail = await getAvailableSlots({
+      companyId,
+      calendarId,
+      date: dateYmd,
+      serviceId: data.serviceId ? Number(data.serviceId) : null,
+      professionalId: data.professionalId ? Number(data.professionalId) : null
+    });
+    const labels = avail.slots.slice(0, 6).map((s) => s.label).join(", ");
+    await setTicketFlowVariablesBulk(ticket, {
+      agendamento_slots: labels || "Sem horários livres",
+      agendamento_total_slots: avail.slots.length
+    });
+    return {
+      handled: true,
+      nextNodeId: pickNext(avail.slots.length > 0 ? "ok" : "unavailable")
+    };
+  }
+
+  try {
+    const ticketDetails = await ShowTicketService(ticket.id, companyId);
+    const contact = ticketDetails.contact;
+    const booked = await createAppointment({
+      companyId,
+      userId: ticket.userId || null,
+      calendarId,
+      professionalId: data.professionalId ? Number(data.professionalId) : null,
+      serviceId: data.serviceId ? Number(data.serviceId) : null,
+      contactId: contact?.id || ticket.contactId || null,
+      ticketId: ticket.id,
+      customerName: contact?.name || "Cliente",
+      customerPhone: contact?.number || numberClient,
+      customerEmail: contact?.email || null,
+      startAt: parsedDate,
+      source: "flow"
+    });
+
+    await setTicketFlowVariablesBulk(ticket, {
+      agendamento_id: booked.primary.id,
+      agendamento_link: booked.publicManageUrl,
+      agendamento_data: parsedDate.toLocaleString("pt-BR")
+    });
+
+    if (data.sendConfirmation !== false) {
+      const msg = resolveFlowTemplate(
+        String(
+          data.confirmationMessage ||
+            "Agendamento confirmado para {{agendamento_data}}. Gerencie ou remarque pelo link: {{agendamento_link}}"
+        ),
+        { ...varCtx, ticket }
+      );
+      if (whatsapp?.channel === "whatsapp_oficial") {
+        await SendWhatsAppOficialMessage({
+          body: msg,
+          ticket: ticketDetails,
+          quotedMsg: null,
+          type: "text",
+          media: null,
+          vCard: null
+        });
+      } else if (whatsapp?.channel === "whatsapp") {
+        await SendWhatsAppMessage({ body: msg, ticket: ticketDetails, quotedMsg: null });
+      } else {
+        await SendMessage(whatsapp, { number: numberClient, body: msg });
+      }
+    }
+
+    return { handled: true, nextNodeId: pickNext("ok") };
+  } catch (err: any) {
+    await setTicketFlowVariable(ticket, "agendamento_erro", err?.message || "Horário indisponível", true);
+    return { handled: true, nextNodeId: pickNext("unavailable") };
+  }
+};

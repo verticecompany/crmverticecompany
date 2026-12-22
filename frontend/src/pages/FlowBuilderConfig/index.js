@@ -130,7 +130,9 @@ import {
   AiActionNode,
   TransferHumanNode,
   HttpRequestExtendedNode,
+  ScheduleProNode,
 } from "./nodes/extendedNodes";
+import FlowScheduleProModal from "../AgendamentosPro/FlowScheduleProModal";
 import {
   FlowBuilderButtonMessageModal,
   FlowBuilderListMessageModal,
@@ -678,6 +680,12 @@ const nodeCategories = [
         description: "Criar oportunidade, mover etapa ou resumir card"
       },
       {
+        icon: <AccessTime />,
+        name: "Agendamento Pro",
+        type: "schedule_pro",
+        description: "Consultar horários ou criar agendamento"
+      },
+      {
         icon: <Person />,
         name: "Atualizar Contato",
         type: "update_contact",
@@ -852,6 +860,7 @@ const nodeTypes = {
   ai_orchestrator: AiActionNode,
   ai_summarize: AiActionNode,
   transfer_human: TransferHumanNode,
+  schedule_pro: ScheduleProNode,
   openai: openaiNode,
   input: inputNode,
 };
@@ -1060,6 +1069,7 @@ export const FlowBuilderConfig = () => {
   const [modalAddAiNodeType, setModalAddAiNodeType] = useState("ai_response");
   const [modalAddTransferHuman, setModalAddTransferHuman] = useState(null);
   const [modalAddHttpNode, setModalAddHttpNode] = useState(null);
+  const [modalAddSchedulePro, setModalAddSchedulePro] = useState(null);
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
   const [variablesDialogOpen, setVariablesDialogOpen] = useState(false);
   const [logsDialogOpen, setLogsDialogOpen] = useState(false);
@@ -1404,6 +1414,7 @@ export const FlowBuilderConfig = () => {
         "ai_summarize",
         "transfer_human",
         "http_request",
+        "schedule_pro",
         "end"
       ].includes(type)
     ) {
@@ -1698,6 +1709,7 @@ export const FlowBuilderConfig = () => {
     }
     if (node.type === "transfer_human") setModalAddTransferHuman("edit");
     if (node.type === "http_request") setModalAddHttpNode("edit");
+    if (node.type === "schedule_pro") setModalAddSchedulePro("edit");
   };
 
   const clickNode = (event, node) => {
@@ -1898,6 +1910,9 @@ export const FlowBuilderConfig = () => {
         break;
       case "transfer_human":
         setModalAddTransferHuman("create");
+        break;
+      case "schedule_pro":
+        setModalAddSchedulePro("create");
         break;
       case "http_request":
         setModalAddHttpNode("create");
@@ -2510,6 +2525,13 @@ export const FlowBuilderConfig = () => {
         data={dataNode}
         onUpdate={updateNode}
         close={setModalAddCrm}
+      />
+      <FlowScheduleProModal
+        open={modalAddSchedulePro}
+        onSave={(d) => addNode("schedule_pro", d)}
+        data={dataNode}
+        onUpdate={updateNode}
+        close={setModalAddSchedulePro}
       />
       <FlowBuilderUpdateContactModal
         open={modalAddUpdateContact}
