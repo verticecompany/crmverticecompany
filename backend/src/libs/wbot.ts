@@ -28,6 +28,8 @@ import { Boom } from "@hapi/boom";
 import AppError from "../errors/AppError";
 import { getIO } from "./socket";
 import { StartWhatsAppSession } from "../services/WbotServices/StartWhatsAppSession";
+import { acquireBaileysSessionLock, releaseBaileysSessionLock } from "./baileysSessionLock";
+import { notifyBaileysConnectionDown } from "../services/WbotServices/notifyBaileysConnectionDown";
 import DeleteBaileysService from "../services/BaileysServices/DeleteBaileysService";
 import cacheLayer from "../libs/cache";
 import ImportWhatsAppMessageService from "../services/WhatsappService/ImportWhatsAppMessageService";
@@ -192,8 +194,41 @@ export const removeWbot = async (
     }
   } catch (err) {
     logger.error(err);
+  } finally {
+    /** Estamos abrindo mão do socket de propósito — libera a trava para quem for reconectar. */
+    releaseBaileysSessionLock(whatsappId).catch(() => {});
   }
 };
+
+/**
+ * Chamado no shutdown gracioso do processo (SIGTERM/SIGINT) antes dele encerrar: fecha
+ * cada sessão Baileys ativa de forma limpa (sem tratar como logout) e libera a trava de
+ * cada uma, para a réplica nova do deploy não precisar esperar o TTL e não haver duas
+ * sessões concorrentes. Sem isto, o processo antigo era apenas morto (SIGKILL) com o
+ * socket Baileys ainda aberto — a causa do 401 observado no deploy de 21/12/2026.
+ */
+export async function closeAllWbotSessionsForShutdown(): Promise<void> {
+  const ids = sessions
+    .map((s) => s.id)
+    .filter((id): id is number => typeof id === "number");
+  if (!ids.length) return;
+  logger.info(
+    `[WBOT] shutdown: fechando ${ids.length} sessão(ões) Baileys de forma limpa antes de encerrar o processo`
+  );
+  // Não limpamos preventiveRefreshIds aqui de propósito: o processo está encerrando, e o
+  // evento "connection.update" de close pode chegar depois deste await resolver — deixar
+  // o id marcado evita que esse close tardio sobrescreva o status da conexão no banco.
+  for (const id of ids) preventiveRefreshIds.add(id);
+  await Promise.all(
+    ids.map(async (id) => {
+      try {
+        await removeWbot(id, false);
+      } catch (e) {
+        logger.error(`[WBOT] shutdown: erro ao fechar sessão ${id}`, e as any);
+      }
+    })
+  );
+}
 
 export function internalIsJidGroup(jid: string): boolean {
   return isJidGroup(jid);
@@ -216,6 +251,15 @@ export const initWASocket = async (whatsapp: Whatsapp): Promise<Session> => {
     const { id, name, allowGroup, companyId } = whatsappUpdate;
 
     logger.info(`Starting session ${name}`);
+
+    /**
+     * Nunca abrir um segundo socket Baileys para a mesma sessão enquanto outro
+     * processo (ex.: réplica antiga de um deploy) ainda puder estar com o dele aberto —
+     * dois sockets concorrentes derrubam a sessão com statusCode 401 (ver commit de
+     * 21/12/2026, conexão 11 "Whatsapp CRM").
+     */
+    await acquireBaileysSessionLock(id);
+
     let retriesQrCode = 0;
 
     let wsocket: Session = null;
@@ -510,6 +554,7 @@ export const initWASocket = async (whatsapp: Whatsapp): Promise<Session> => {
                 session: whatsapp
               });
             removeWbot(id, false);
+            notifyBaileysConnectionDown(whatsapp, `statusCode 403`).catch(() => {});
           } else if (statusCode === DisconnectReason.restartRequired || statusCode === 515) {
             // Erro 515 (Stream Errored): Reiniciar sessão automaticamente
             logger.info(`[WBOT] Reiniciando sessão devido a erro 515 (Stream Errored) para ${name}`);
@@ -528,6 +573,7 @@ export const initWASocket = async (whatsapp: Whatsapp): Promise<Session> => {
                   session: whatsapp
                 });
               removeWbot(id, false);
+              notifyBaileysConnectionDown(whatsapp, `statusCode ${statusCode ?? "desconhecido"}`).catch(() => {});
             }
             // setTimeout(
             //   () => StartWhatsAppSession(whatsapp, whatsapp.companyId),
@@ -544,6 +590,7 @@ export const initWASocket = async (whatsapp: Whatsapp): Promise<Session> => {
                 session: whatsapp
               });
             removeWbot(id, false);
+            notifyBaileysConnectionDown(whatsapp, "sessão encerrada (logout / statusCode 401)").catch(() => {});
             // setTimeout(
             //   () => StartWhatsAppSession(whatsapp, whatsapp.companyId),
             //   2000

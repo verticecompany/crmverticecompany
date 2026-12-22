@@ -22,6 +22,7 @@ import { ActionsWebhookService } from "../WebhookService/ActionsWebhookService";
 import { IConnections, INodes } from "../WebhookService/DispatchWebHookService";
 import { FlowBuilderModel } from "../../models/FlowBuilder";
 import ShowTicketUUIDService from "../TicketServices/ShowTicketFromUUIDService";
+import { reportAbandonedTicketIfConfigured } from "../PromptServices/PromptSmartActionExecutorService";
 
 const closeTicket = async (ticket: any, body: string) => {
   await ticket.update({
@@ -169,6 +170,10 @@ const handleOpenTickets = async (companyId: number, whatsapp: Whatsapp) => {
             await verifyMessage(sentMessage, ticket, ticket.contact, undefined, false, false, true);
           }
         }
+
+        // Item 4 do pedido de 21/12/2026: antes de fechar por inatividade, envia o
+        // relatório pro grupo com o que foi coletado ("não informado" onde faltar).
+        await reportAbandonedTicketIfConfigured(ticket).catch(() => {});
 
         // Como o campo sendInactiveMessage foi atualizado, podemos garantir que a mensagem foi enviada
         await closeTicket(ticket, bodyExpiresMessageInactive);
@@ -450,6 +455,10 @@ const handleOpenPendingTickets = async (companyId: number, whatsapp: Whatsapp) =
           const sentMessage = await SendWhatsAppMessage({ body: bodyExpiresMessageInactive, ticket: ticket });
           await verifyMessage(sentMessage, ticket, ticket.contact, undefined, false, false, true);
         }
+
+        // Item 4 do pedido de 21/12/2026: antes de fechar por inatividade, envia o
+        // relatório pro grupo com o que foi coletado ("não informado" onde faltar).
+        await reportAbandonedTicketIfConfigured(ticket).catch(() => {});
 
         // Como o campo sendInactiveMessage foi atualizado, podemos garantir que a mensagem foi enviada
         await closeTicket(ticket, bodyExpiresMessageInactive);

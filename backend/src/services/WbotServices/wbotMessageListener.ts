@@ -2628,9 +2628,110 @@ function pickAgentStallFillerMessage(): string {
 }
 
 /**
+ * Tickets com um retry de segundo plano já agendado (nunca dois loops concorrentes
+ * para o mesmo ticket — ver scheduleAgentStallBackgroundRetry).
+ */
+const stallBackgroundRetryInFlight = new Set<number>();
+/** Backoff crescente entre tentativas em segundo plano; a última se repete indefinidamente. */
+const STALL_BACKGROUND_RETRY_DELAYS_MS = [15_000, 30_000, 60_000, 120_000, 180_000, 300_000];
+
+/**
+ * "O bot não pode parar": depois do filler ("já te respondo..."), continua tentando
+ * obter uma resposta de verdade em segundo plano (sem bloquear o webhook atual),
+ * em vez de desistir de vez. Para sozinho quando: consegue responder, o ticket foi
+ * assumido por um humano (userId setado), foi fechado, ou uma mensagem nova do
+ * cliente já chegou depois da que gerou a falha (o fluxo normal já vai tratar essa
+ * mensagem nova, então insistir na antiga só duplicaria resposta).
+ */
+function scheduleAgentStallBackgroundRetry(params: {
+  wbot: Session;
+  msg: proto.IWebMessageInfo;
+  ticket: Ticket;
+  contact: Contact;
+  ticketTraking?: any;
+  prompt: any;
+  guardLabel: string;
+  lastMessageIdAtFailure: number | null;
+  attemptReply: () => Promise<{ handled: boolean; reply: string } | null>;
+}): void {
+  const ticketId = params.ticket.id;
+  if (stallBackgroundRetryInFlight.has(ticketId)) return;
+  stallBackgroundRetryInFlight.add(ticketId);
+
+  let attempt = 0;
+  const run = async (): Promise<void> => {
+    try {
+      const freshTicket = await Ticket.findByPk(ticketId);
+      if (!freshTicket || freshTicket.userId || freshTicket.status === "closed") {
+        stallBackgroundRetryInFlight.delete(ticketId);
+        return;
+      }
+      const lastMessage = await Message.findOne({
+        where: { ticketId },
+        order: [["createdAt", "DESC"]]
+      });
+      if (
+        lastMessage &&
+        !lastMessage.fromMe &&
+        params.lastMessageIdAtFailure &&
+        lastMessage.id !== params.lastMessageIdAtFailure
+      ) {
+        // Cliente já mandou mensagem nova depois da falha — o fluxo normal (disparado
+        // por essa mensagem nova) já vai cuidar da resposta; não insiste na antiga.
+        logger.info(
+          `[AGENT-ORCH] stall-fallback: retry em segundo plano cancelado ticket=${ticketId} (mensagem nova do cliente já chegou)`
+        );
+        stallBackgroundRetryInFlight.delete(ticketId);
+        return;
+      }
+
+      const result = await params.attemptReply();
+      if (result?.handled && result.reply) {
+        const safe = sanitizeAgentCustomerVisibleText(result.reply);
+        if (safe) {
+          await sendSmartAgentTextBlocks({
+            wbot: params.wbot,
+            msg: params.msg,
+            ticket: freshTicket,
+            contact: params.contact,
+            ticketTraking: params.ticketTraking,
+            prompt: params.prompt,
+            text: safe,
+            guardLabel: `${params.guardLabel} (retry em segundo plano, tentativa ${attempt + 1})`,
+            skipLlmBlockedReprocess: true
+          });
+          logger.info(
+            `[AGENT-ORCH] stall-fallback: resposta entregue via retry em segundo plano ticket=${ticketId} attempt=${attempt + 1}`
+          );
+        }
+        stallBackgroundRetryInFlight.delete(ticketId);
+        return;
+      }
+    } catch (e) {
+      logger.warn(
+        `[AGENT-ORCH] stall-fallback: retry em segundo plano falhou ticket=${ticketId} attempt=${attempt + 1}`,
+        e as any
+      );
+    }
+    attempt += 1;
+    const delay =
+      STALL_BACKGROUND_RETRY_DELAYS_MS[
+        Math.min(attempt, STALL_BACKGROUND_RETRY_DELAYS_MS.length - 1)
+      ];
+    const t = setTimeout(run, delay);
+    if (typeof (t as any).unref === "function") (t as any).unref();
+  };
+
+  const t0 = setTimeout(run, STALL_BACKGROUND_RETRY_DELAYS_MS[0]);
+  if (typeof (t0 as any).unref === "function") (t0 as any).unref();
+}
+
+/**
  * Envia a mensagem de espera ao cliente (sem passar pelo OUTBOUND-GUARD — é
  * justamente o recurso usado quando o guard já bloqueou tudo) e avisa o grupo da
  * equipe, quando a ação "Avisar grupo no WhatsApp" estiver configurada no agente.
+ * Quando `attemptReply` é passado, agenda também o retry em segundo plano (item 3b
+ * do pedido do Luiz: "o bot não pode parar" — nunca desiste de vez).
  */
 async function sendAgentStallFallback(params: {
   wbot: Session;
@@ -2640,6 +2741,8 @@ async function sendAgentStallFallback(params: {
   ticketTraking?: any;
   prompt: any;
   reason: string;
+  guardLabel?: string;
+  attemptReply?: () => Promise<{ handled: boolean; reply: string } | null>;
 }): Promise<void> {
   try {
     const text = pickAgentStallFillerMessage();
@@ -2658,6 +2761,24 @@ async function sendAgentStallFallback(params: {
     await notifyWaitingGroupForAgentStall(params.ticket, params.contact, params.prompt, params.reason);
   } catch (e) {
     logger.warn(`[AGENT-ORCH] stall-fallback: falha ao avisar grupo ticket=${params.ticket.id}`, e as any);
+  }
+  if (params.attemptReply) {
+    const lastMessageRowAtFailure = await Message.findOne({
+      where: { ticketId: params.ticket.id },
+      order: [["createdAt", "DESC"]]
+    }).catch(() => null);
+    const lastMessageIdAtFailure = lastMessageRowAtFailure?.id ?? null;
+    scheduleAgentStallBackgroundRetry({
+      wbot: params.wbot,
+      msg: params.msg,
+      ticket: params.ticket,
+      contact: params.contact,
+      ticketTraking: params.ticketTraking,
+      prompt: params.prompt,
+      guardLabel: params.guardLabel || params.reason,
+      lastMessageIdAtFailure,
+      attemptReply: params.attemptReply
+    });
   }
 }
 
@@ -2775,7 +2896,21 @@ async function sendSmartAgentTextBlocks(params: {
       contact: params.contact,
       ticketTraking: params.ticketTraking,
       prompt: params.prompt,
-      reason: `repeated-question: ${[...new Set(blockedReasons)].join(",") || "blocked"}`
+      reason: `repeated-question: ${[...new Set(blockedReasons)].join(",") || "blocked"}`,
+      guardLabel: params.guardLabel,
+      attemptReply: params.userText
+        ? async () =>
+            runAgentOrchestrator({
+              prompt: params.prompt,
+              ticket: params.ticket,
+              contact: params.contact,
+              userText: params.userText!,
+              blockedOutboundContext: {
+                blockedReply: params.text,
+                reasons: [...new Set(blockedReasons)]
+              }
+            })
+        : undefined
     });
   }
   if (sent > 0) {
@@ -4868,7 +5003,10 @@ const handleOpenAi = async (
         contact,
         ticketTraking,
         prompt,
-        reason: direct.fallbackReason || `${(prompt as any).__llmProvider}_no_reply`
+        reason: direct.fallbackReason || `${(prompt as any).__llmProvider}_no_reply`,
+        guardLabel: `${(prompt as any).__llmProvider} fallback direto`,
+        attemptReply: async () =>
+          runProviderDirectReplyFallback({ prompt, ticket, contact, userText: bodyMessage })
       });
       return connectionAgentReplySent(ticket);
     } catch (e) {
@@ -4883,7 +5021,10 @@ const handleOpenAi = async (
         contact,
         ticketTraking,
         prompt,
-        reason: `${(prompt as any).__llmProvider}_direct_error`
+        reason: `${(prompt as any).__llmProvider}_direct_error`,
+        guardLabel: `${(prompt as any).__llmProvider} fallback direto`,
+        attemptReply: async () =>
+          runProviderDirectReplyFallback({ prompt, ticket, contact, userText: bodyMessage })
       });
     }
     return connectionAgentReplySent(ticket);

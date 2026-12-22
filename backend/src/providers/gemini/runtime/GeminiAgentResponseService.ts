@@ -17,9 +17,17 @@ const GEMINI_AGENT_RETRY_DELAY_MS = Math.max(
   0,
   Number(process.env.GEMINI_AGENT_RETRY_DELAY_MS || 700)
 );
-/** Segundo modelo Gemini tentado quando o modelo principal falha mesmo após as tentativas. */
+/**
+ * Segundo modelo Gemini tentado quando o modelo principal falha mesmo após as tentativas.
+ * ATENÇÃO: "gemini-2.5-flash" (usado aqui até 21/12/2026) foi descontinuado pelo Google
+ * ("no longer available to new users") e passou a falhar 100% das vezes, inutilizando
+ * o fallback exatamente quando ele era necessário (ticket 235, 22:40 — reason=gemini_direct_failed).
+ * "gemini-3.5-flash" é um modelo diferente do principal (gemini-3.5-flash-lite), pago,
+ * um degrau acima em custo por token, mas ainda da família "Flash" (não "Pro") — dá
+ * redundância real sem repetir o mesmo modelo nem saltar para um tier muito mais caro.
+ */
 const GEMINI_AGENT_FALLBACK_MODEL = String(
-  process.env.GEMINI_AGENT_FALLBACK_MODEL || "gemini-2.5-flash"
+  process.env.GEMINI_AGENT_FALLBACK_MODEL || "gemini-3.5-flash"
 ).trim();
 
 function sleep(ms: number): Promise<void> {

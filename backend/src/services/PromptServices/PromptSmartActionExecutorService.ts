@@ -1403,12 +1403,33 @@ async function handleEnviarLink(
   };
 }
 
+/**
+ * Formato pedido pelo Luiz (item 4 do pedido de 21/12/2026): campos estruturados em
+ * vez de um "resumo" solto, sem link/preview do CRM — o Marionildo só precisa olhar
+ * e chamar o cliente. O agente preenche {carro}/{lugares_banco}/{material}/{tipo_capa}/
+ * {dia_periodo} via actionVariables no momento do function call; quando algum não foi
+ * coletado (ex.: cliente sumiu no meio da conversa), renderGroupNoticeTemplate deixa
+ * em branco — por isso normalizeGroupNoticeFields troca o que faltar por "não informado".
+ */
 const DEFAULT_GROUP_NOTICE_TEMPLATE = [
   "🔔 NOVO PEDIDO",
   "Cliente: {nome}",
   "Chamar agora: https://wa.me/{telefone}",
-  "{resumo}"
+  "Carro: {carro}",
+  "Lugares e banco: {lugares_banco}",
+  "Material: {material}",
+  "Tipo de capa: {tipo_capa}",
+  "Dia e período na loja: {dia_periodo}"
 ].join("\n");
+
+/** Troca campos vazios/ausentes por "não informado" (item 4c: nunca deixa um campo em branco no grupo). */
+function withNaoInformadoFallback(vars: Record<string, string>, keys: string[]): Record<string, string> {
+  const out = { ...vars };
+  for (const key of keys) {
+    if (!String(out[key] || "").trim()) out[key] = "não informado";
+  }
+  return out;
+}
 
 /**
  * Normaliza um telefone para uso em link wa.me: só dígitos, com DDI 55 na frente.
@@ -1579,7 +1600,25 @@ async function handleAvisarGrupoWhatsapp(
     variables?.description,
     variables?.interest
   );
-  if (!resumo) {
+  // Campos estruturados do pedido (item 4 do pedido de 21/12/2026). O agente envia cada
+  // um via actionVariables no momento do function call; quando a action não usa um
+  // messageTemplate customizado, caem no DEFAULT_GROUP_NOTICE_TEMPLATE estruturado.
+  const carro = firstNonEmpty(variables?.carro, variables?.car, variables?.veiculo) || "";
+  const lugaresBanco = firstNonEmpty(
+    variables?.lugares_banco,
+    variables?.lugaresBanco,
+    variables?.seats,
+    variables?.lugares
+  ) || "";
+  const material = firstNonEmpty(variables?.material) || "";
+  const tipoCapa = firstNonEmpty(variables?.tipo_capa, variables?.tipoCapa, variables?.coverType) || "";
+  const diaPeriodo = firstNonEmpty(
+    variables?.dia_periodo,
+    variables?.diaPeriodo,
+    variables?.scheduledDay,
+    variables?.scheduledPeriod
+  ) || "";
+  if (!resumo && !carro && !lugaresBanco && !material && !tipoCapa && !diaPeriodo) {
     resumo = await buildConversationSummary(ticket, 12);
   }
 
@@ -1589,9 +1628,16 @@ async function handleAvisarGrupoWhatsapp(
     ? `${frontendBase}/tickets/${ticketUuid}`
     : `ticket #${ticket.id}`;
 
+  const hasCustomTemplate = !!sanitizeActionString(variables?.messageTemplate, 4000);
   const template = sanitizeActionString(variables?.messageTemplate, 4000) || DEFAULT_GROUP_NOTICE_TEMPLATE;
   const telefoneWa = normalizePhoneForWaLink(telefone);
-  const text = renderGroupNoticeTemplate(template, { nome, telefone: telefoneWa, resumo, link });
+  const templateVars = hasCustomTemplate
+    ? { nome, telefone: telefoneWa, resumo, link, carro, lugares_banco: lugaresBanco, material, tipo_capa: tipoCapa, dia_periodo: diaPeriodo }
+    : withNaoInformadoFallback(
+        { nome, telefone: telefoneWa, carro, lugares_banco: lugaresBanco, material, tipo_capa: tipoCapa, dia_periodo: diaPeriodo },
+        ["carro", "lugares_banco", "material", "tipo_capa", "dia_periodo"]
+      );
+  const text = renderGroupNoticeTemplate(template, templateVars);
 
   try {
     const wbot = await getWbot(whatsappId);
@@ -1669,16 +1715,14 @@ export async function notifyWaitingGroupForAgentStall(
       return false;
     }
     const nome = firstNonEmpty(contact?.name) || "Cliente";
-    const telefone = firstNonEmpty(contact?.number) || "";
-    const frontendBase = String(process.env.FRONTEND_URL || "").replace(/\/$/, "");
-    const ticketUuid = String((ticket as any).uuid || "").trim();
-    const link = frontendBase && ticketUuid ? `${frontendBase}/tickets/${ticketUuid}` : `ticket #${ticket.id}`;
+    const telefoneWa = normalizePhoneForWaLink(contact?.number);
+    // Sem link/preview do CRM: o motivo técnico fica só no log (reason), nunca no
+    // grupo — o Marionildo só precisa saber que tem cliente esperando e chamar.
     const text = [
-      "⚠️ CLIENTE AGUARDANDO RESPOSTA",
-      `O agente não conseguiu responder automaticamente (${reason}).`,
-      `Cliente: ${nome}${telefone ? ` — ${telefone}` : ""}`,
-      `Atender: ${link}`
-    ].join("\n");
+      "⚠️ Cliente esperando resposta",
+      `Cliente: ${nome}`,
+      telefoneWa ? `Chamar agora: https://wa.me/${telefoneWa}` : null
+    ].filter(Boolean).join("\n");
     const wbot = await getWbot(whatsappId);
     await wbot.sendMessage(groupJid, { text });
     logger.info(
@@ -1690,6 +1734,104 @@ export async function notifyWaitingGroupForAgentStall(
       `[SMART ACTION] notifyWaitingGroupForAgentStall falhou ticket=${ticket.id} reason=${reason}`,
       e as any
     );
+    return false;
+  }
+}
+
+const GROUP_NOTICE_LABELS: Record<string, string> = {
+  carro: "Carro",
+  lugares_banco: "Lugares e banco",
+  material: "Material",
+  tipo_capa: "Tipo de capa",
+  dia_periodo: "Dia e período na loja"
+};
+
+/**
+ * Item 4 do pedido de 21/12/2026: "se o cliente sumir ou faltar dado, o bot encerra
+ * com o que tem e envia o relatório com 'não informado' onde faltar". Chamado pelo
+ * fechamento automático por inatividade (wbotClosedTickets.ts) ANTES de fechar o
+ * ticket — nunca pelo próprio agente (ele não decide fechar por conta própria).
+ * Reaproveita a conexão/grupo da ação "Avisar grupo no WhatsApp"; best-effort, nunca
+ * lança erro, e só envia uma vez por ticket (marca em dataWebhook.agentState).
+ */
+export async function reportAbandonedTicketIfConfigured(ticket: Ticket): Promise<boolean> {
+  try {
+    const dw = normalizeTicketDataWebhook((ticket as any).dataWebhook) as Record<string, any>;
+    const agentState = dw.agentState && typeof dw.agentState === "object" ? dw.agentState : {};
+    if (agentState.abandonedReportSent) return false;
+
+    const prompt = await Prompt.findOne({
+      where: { companyId: ticket.companyId, queueId: ticket.queueId || 0 }
+    });
+    if (!prompt) return false;
+
+    const action = await PromptSmartAction.findOne({
+      where: {
+        ...(smartActionWhereForRuntime(prompt, ticket.companyId) as any),
+        slug: "avisar_grupo_whatsapp"
+      }
+    });
+    if (!action || action.enabled === false) return false;
+    const variables =
+      action.variables && typeof action.variables === "object"
+        ? (action.variables as Record<string, unknown>)
+        : {};
+    const whatsappRaw = variables.whatsappId;
+    const whatsappId =
+      whatsappRaw != null && Number.isFinite(Number(whatsappRaw)) ? Number(whatsappRaw) : NaN;
+    const groupJid = sanitizeActionString(variables.groupJid, 100);
+    if (!Number.isFinite(whatsappId) || whatsappId <= 0 || !groupJid || !/@g\.us$/i.test(groupJid)) {
+      return false;
+    }
+
+    const contact =
+      (ticket as any).contact || (await Contact.findByPk(ticket.contactId).catch(() => null));
+    const nome = firstNonEmpty(contact?.name) || "Cliente";
+    const telefoneWa = normalizePhoneForWaLink(contact?.number);
+
+    const knownFacts =
+      agentState.conversationalMemory && typeof agentState.conversationalMemory === "object"
+        ? (agentState.conversationalMemory.knownFacts as Record<string, unknown>) || {}
+        : {};
+
+    const canonicalKeys = Object.keys(GROUP_NOTICE_LABELS);
+    const hasAnyCanonical = canonicalKeys.some((k) => String(knownFacts[k] || "").trim());
+
+    const lines = ["📋 ATENDIMENTO ENCERRADO (cliente sem resposta)", `Cliente: ${nome}`];
+    if (telefoneWa) lines.push(`Chamar agora: https://wa.me/${telefoneWa}`);
+
+    if (hasAnyCanonical || !Object.keys(knownFacts).length) {
+      for (const key of canonicalKeys) {
+        const label = GROUP_NOTICE_LABELS[key];
+        const value = firstNonEmpty(knownFacts[key]) || "não informado";
+        lines.push(`${label}: ${value}`);
+      }
+    } else {
+      // Sem os campos canônicos, mas o agente coletou algo em formato livre: melhor
+      // mostrar o que existe do que nada (nunca manda o grupo de mãos vazias).
+      for (const [key, value] of Object.entries(knownFacts).slice(0, 10)) {
+        const v = firstNonEmpty(value);
+        if (v) lines.push(`${key}: ${v}`);
+      }
+    }
+
+    const text = lines.join("\n");
+    const wbot = await getWbot(whatsappId);
+    await wbot.sendMessage(groupJid, { text });
+
+    await ticket.update({
+      dataWebhook: {
+        ...dw,
+        agentState: { ...agentState, abandonedReportSent: true }
+      } as any
+    });
+
+    logger.info(
+      `[SMART ACTION] reportAbandonedTicketIfConfigured: relatório de encerramento enviado ticket=${ticket.id} whatsappId=${whatsappId}`
+    );
+    return true;
+  } catch (e) {
+    logger.error(`[SMART ACTION] reportAbandonedTicketIfConfigured falhou ticket=${ticket.id}`, e as any);
     return false;
   }
 }

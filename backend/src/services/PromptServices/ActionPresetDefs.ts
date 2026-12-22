@@ -182,7 +182,14 @@ export const ACTION_PRESET_DEFS: ActionPresetDef[] = [
       "pedido encaminhado",
       "já registrei seu pedido"
     ],
-    userTriggerPatterns: []
+    userTriggerPatterns: [],
+    intentSlotSchema: [
+      { name: "carro", type: "string", required: false, label: "Carro" },
+      { name: "lugares_banco", type: "string", required: false, label: "Lugares e banco" },
+      { name: "material", type: "string", required: false, label: "Material" },
+      { name: "tipo_capa", type: "string", required: false, label: "Tipo de capa" },
+      { name: "dia_periodo", type: "string", required: false, label: "Dia e período na loja" }
+    ]
   },
   {
     slug: "criaratividade",

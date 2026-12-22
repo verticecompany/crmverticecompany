@@ -36,6 +36,7 @@ import { REDIS_URI_MSG_CONN } from "./config/redis";
 import { ensureDatabase } from "./utils/ensureDatabase";
 import { alignCompanyModelToDatabase } from "./helpers/alignCompanyModelToDatabase";
 import "./emailQueues";
+import { closeAllWbotSessionsForShutdown } from "./libs/wbot";
 
 const preferredPort = Number(process.env.PORT) || 3000;
 
@@ -43,7 +44,19 @@ function startServer(portToUse: number) {
   const server = app.listen(portToUse, () => {
     logger.info(`Servidor iniciado na porta ${portToUse}`);
     initIO(server);
-    gracefulShutdown(server);
+    gracefulShutdown(server, {
+      // Roda assim que o SIGTERM chega, antes do servidor HTTP parar de aceitar
+      // conexões — fecha os sockets Baileys o quanto antes para encurtar ao máximo
+      // a janela em que a réplica nova e a antiga poderiam ficar com a mesma sessão
+      // aberta ao mesmo tempo (causa do 401 do deploy de 21/12/2026).
+      preShutdown: async () => {
+        try {
+          await closeAllWbotSessionsForShutdown();
+        } catch (e) {
+          logger.error("[SHUTDOWN] erro ao fechar sessões Baileys no shutdown", e as any);
+        }
+      }
+    });
 
     (async () => {
       try {
