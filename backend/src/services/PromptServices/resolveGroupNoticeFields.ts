@@ -300,6 +300,16 @@ function regexExtractFields(
   return out;
 }
 
+/** "Amanha de manha. Coloca no pedido..." vira só "Amanha de manha". */
+export function trimDiaPeriodo(value: string): string {
+  const patterns = [...DIA_PATTERNS, ...PERIODO_PATTERNS].map(([re]) => re);
+  const hasTime = (s: string) =>
+    patterns.some(re => re.test(s)) || /\b\d{1,2}\s*(h|:\d{2})|\bdia\s+\d{1,2}\b/i.test(s);
+  const parts = value.split(/[.!?;\n]+/).map(p => p.trim()).filter(Boolean);
+  const relevant = parts.filter(hasTime);
+  return relevant.length ? relevant.join(", ") : value;
+}
+
 export async function resolveGroupNoticeSummaryFields(params: {
   ticket: Ticket;
   prompt?: Prompt | null;
@@ -318,7 +328,10 @@ export async function resolveGroupNoticeSummaryFields(params: {
   mergeFromKnownFacts(result, params.knownFacts);
 
   const missingAfterKnown = SUMMARY_FIELD_KEYS.filter((k) => !result[k]);
-  if (!missingAfterKnown.length) return result;
+  if (!missingAfterKnown.length) {
+    result.dia_periodo = trimDiaPeriodo(result.dia_periodo);
+    return result;
+  }
 
   const transcript = await buildTranscript(params.ticket.id, 20);
 
@@ -341,5 +354,6 @@ export async function resolveGroupNoticeSummaryFields(params: {
     }
   }
 
+  result.dia_periodo = trimDiaPeriodo(result.dia_periodo);
   return result;
 }

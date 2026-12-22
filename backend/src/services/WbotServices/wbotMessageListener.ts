@@ -6020,7 +6020,8 @@ const handleMessage = async (
         wbot,
         isGroup,
         fromMe: !!msg.key.fromMe,
-        isImported
+        isImported,
+        body: bodyMessage
       });
       if (handledByHandoffNotice) {
         return;

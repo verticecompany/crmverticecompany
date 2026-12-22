@@ -1,3 +1,4 @@
+import { markAiHandoff } from "../WbotServices/aiHandoffState";
 import { isInventoryActionTool } from "./isInventoryActionTool";
 import Ticket from "../../models/Ticket";
 import Contact from "../../models/Contact";
@@ -1296,6 +1297,8 @@ async function handleTransferirChamado(
   } catch (handoffErr) {
     logger.warn(`[SMART ACTION] Falha opcional em ensureOpportunity/autoSummary no ticket ${ticket.id}`, handoffErr);
   }
+
+  await markAiHandoff(ticket.id);
 
   const { ticket: ticketAfterTransfer } = await UpdateTicketService({
     ticketData: ticketData as any,

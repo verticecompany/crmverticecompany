@@ -650,6 +650,7 @@ export class ReceibedWhatsAppService {
           isGroup: !!ticket.isGroup,
           fromMe: false,
           isImported: !!ticket.imported,
+          body: message.text || "",
           send: async (body) => {
             await SendWhatsAppOficialMessage({
               body,

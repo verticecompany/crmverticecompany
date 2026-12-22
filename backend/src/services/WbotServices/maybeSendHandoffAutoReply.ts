@@ -16,13 +16,16 @@ import Contact from "../../models/Contact";
 import Message from "../../models/Message";
 import Ticket from "../../models/Ticket";
 import logger from "../../utils/logger";
-import { normalizeTicketDataWebhook } from "../AgentProactiveServices/agentProactiveTicketState";
+import { readAiHandoff, setAiHandoffSent } from "./aiHandoffState";
 import { substituteTransferCustomerName } from "../../helpers/assistantTransferIntent";
 import { getJidOf } from "./getJidOf";
 // eslint-disable-next-line import/no-cycle -- mesmo padrão já usado por verifyContact.ts, UpdateTicketService.ts etc.
 import { verifyMessage } from "./wbotMessageListener";
 
 const HANDOFF_WAIT_MESSAGE_TEMPLATE = "O Marionildo já vai te chamar aqui, {nome} 😊";
+const HANDOFF_PRICE_MESSAGE_TEMPLATE = "O Marionildo já vai te passar o valor aqui, {nome} 😊";
+const PRICE_QUESTION =
+  /\b(valor|pre[cç]o|or[cç]amento)\b|quanto\s+(fica|custa|sai|[eé]\b|vai\s+(ficar|ser|custar|sair))/i;
 
 /**
  * true quando mandou (ou já tinha mandado antes) o aviso único; false quando a mensagem
@@ -37,6 +40,7 @@ export async function maybeSendHandoffAutoReply(params: {
   isGroup: boolean;
   fromMe: boolean;
   isImported: boolean;
+  body?: string;
 }): Promise<boolean> {
   const { ticket, contact, wbot, send, isGroup, fromMe, isImported } = params;
   if (fromMe || isGroup || isImported) return false;
@@ -45,16 +49,15 @@ export async function maybeSendHandoffAutoReply(params: {
   if (ticket.useIntegration) return false;
   if (!ticket.userId) return false;
 
-  const dw = normalizeTicketDataWebhook(ticket.dataWebhook) as Record<string, unknown>;
-  if (dw.aiHandoffPending !== true) return false;
-  if (dw.aiHandoffAutoReplySent === true) {
-    // Já avisado antes: não repete, e não deixa a mensagem seguir para a IA/fluxo.
-    return true;
-  }
+  const handoff = await readAiHandoff(ticket.id);
+  if (!handoff) return false;
+  const asksPrice = PRICE_QUESTION.test(params.body || "");
+  /** Um aviso só; a pergunta de valor ainda ganha a dela se antes saiu só o "já vai te chamar". */
+  if (handoff.sent === "price" || (handoff.sent === "wait" && !asksPrice)) return true;
 
   // Se o humano já respondeu depois da transferência, o aviso não faz sentido. O primeiro
   // minuto é ignorado porque a mensagem de fechamento do próprio bot sai nele.
-  const handoffAt = Date.parse(String(dw.aiHandoffAt || "")) || 0;
+  const handoffAt = Date.parse(handoff.at) || 0;
   const humanReply = await Message.findOne({
     where: {
       ticketId: ticket.id,
@@ -66,7 +69,10 @@ export async function maybeSendHandoffAutoReply(params: {
   if (humanReply) return false;
 
   try {
-    const text = substituteTransferCustomerName(HANDOFF_WAIT_MESSAGE_TEMPLATE, contact?.name);
+    const text = substituteTransferCustomerName(
+      asksPrice ? HANDOFF_PRICE_MESSAGE_TEMPLATE : HANDOFF_WAIT_MESSAGE_TEMPLATE,
+      contact?.name
+    );
     if (send) {
       await send(text);
     } else {
@@ -84,13 +90,7 @@ export async function maybeSendHandoffAutoReply(params: {
     return true;
   }
 
-  try {
-    await ticket.update({
-      dataWebhook: { ...dw, aiHandoffAutoReplySent: true } as any
-    });
-  } catch (e) {
-    logger.warn(`[HANDOFF-AUTO-REPLY] falha ao marcar ticket=${ticket.id} como avisado`, e as any);
-  }
+  await setAiHandoffSent(ticket.id, handoff, asksPrice ? "price" : "wait");
 
   return true;
 }

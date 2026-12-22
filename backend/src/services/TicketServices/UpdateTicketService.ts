@@ -789,7 +789,8 @@ const UpdateTicketService = async ({
               ticket
             );
 
-            if (msgtxt.length > 0) {
+            /** Texto de transferência em branco não vira balão vazio no cliente. */
+            if (msgtxt.replace(/\u200e/g, "").trim().length > 0) {
 
               if (ticket.channel === "whatsapp") {
                 const wbot = await GetTicketWbot(ticket);
@@ -983,7 +984,8 @@ const UpdateTicketService = async ({
             );
             // const msgtxt = `\u200e*Mensagem Automática*:\nVocê foi transferido(a) para o departamento *${queue?.name}"*\nAguarde um momento, iremos atende-lo(a)!`;
 
-            if (msgtxt.length > 0) {
+            /** Texto de transferência em branco não vira balão vazio no cliente. */
+            if (msgtxt.replace(/\u200e/g, "").trim().length > 0) {
 
               if (ticket.channel === "whatsapp") {
                 const wbot = await GetTicketWbot(ticket);
