@@ -258,7 +258,8 @@ export default function ChatPopover(volume) {
   };
 
   const goToMessages = (chat) => {
-    window.location.href = `/chats/${chat.uuid}`;
+    handleClose();
+    history.push(`/chats/${chat.uuid}`);
   };
 
   const open = Boolean(anchorEl);

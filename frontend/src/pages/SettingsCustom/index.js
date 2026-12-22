@@ -293,7 +293,8 @@ const SettingsCustom = () => {
   const canBrainLogsTab = () => hasFullSettingsUi(user);
   const canPlatformBrainLogs = () => isPlatformAdmin();
   const canOrgBrainLogs = () =>
-    isFullOrgSettingsAdmin(user) && !isPlatformAdmin();
+    !isPlatformAdmin() &&
+    (isFullOrgSettingsAdmin(user) || hasFullSettingsUi(user));
 
   const baseTabs = [
     ...(canIdentityVisualTab() ? [{ value: "whitelabel", label: "Identidade Visual" }] : []),

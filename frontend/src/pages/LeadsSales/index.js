@@ -22,7 +22,11 @@ import {
   Button,
   Typography,
   Avatar,
-  IconButton
+  IconButton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
 } from "@material-ui/core";
 import Table from "../../components/ResponsiveTable";
 import { ListEmptyState, TableStateRow } from "../../components/ListStates";
@@ -802,12 +806,27 @@ const useStyles = makeStyles((theme) => ({
 }));
 
 const DEFAULT_STAGES = [
-  { key: "novo", label: "Novo Lead", color: "#6366F1" },
-  { key: "qualificacao", label: "Contato Inicial", color: "#8B5CF6" },
-  { key: "proposta", label: "Proposta", color: "#F59E0B" },
-  { key: "negociacao", label: "Reunião", color: "#F97316" },
-  { key: "fechado", label: "Fechamento", color: "#10B981" },
+  { key: "novo", label: "Novo Lead", color: "#6366F1", probability: 10 },
+  { key: "qualificacao", label: "Contato Inicial", color: "#8B5CF6", probability: 25 },
+  { key: "proposta", label: "Proposta", color: "#F59E0B", probability: 50 },
+  { key: "negociacao", label: "Reunião", color: "#F97316", probability: 75 },
+  { key: "ganho", label: "Ganho", color: "#10B981", probability: 100 },
+  { key: "perdido", label: "Perdido", color: "#EF4444", probability: 0 },
 ];
+
+const resolveStageProbability = (col, idx, totalCols, probMap) => {
+  const k = String(col?.key || "").toLowerCase();
+  if (probMap && probMap[k] != null && Number.isFinite(Number(probMap[k]))) {
+    return Math.max(0, Math.min(100, Number(probMap[k])));
+  }
+  if (col?.probability != null && Number.isFinite(Number(col.probability))) {
+    return Math.max(0, Math.min(100, Number(col.probability)));
+  }
+  const text = `${col?.key || ""} ${col?.label || ""}`;
+  if (/(ganho|won|fechado|venda|vendido)/i.test(text)) return 100;
+  if (/(perdido|lost|perda|cancelado|rejeitado)/i.test(text)) return 0;
+  return Math.min(90, Math.max(10, Math.round(((idx + 1) / Math.max(1, totalCols)) * 85)));
+};
 
 function initials(name = "") {
   const parts = String(name).trim().split(" ");
@@ -862,7 +881,7 @@ const currencyBRL = (v) => {
   }
 };
 
-const LeadsKanbanBoard = ({ columns, leads, onEdit, onAdd, onMove, onDelete, onComplete, contacts, onOpenTagCreator, onOpenPipelineConfig }) => {
+const LeadsKanbanBoard = ({ columns, leads, onEdit, onAdd, onMove, onDelete, onComplete, contacts, onOpenTagCreator, onOpenPipelineConfig, stageProbabilities }) => {
   const classes = useStyles();
   const theme = useTheme();
   const isDark = theme.palette.type === "dark";
@@ -875,8 +894,8 @@ const LeadsKanbanBoard = ({ columns, leads, onEdit, onAdd, onMove, onDelete, onC
     (leads || []).forEach((l) => {
       const st = String(l.status || "").toLowerCase();
       const isValid = valid.has(st);
-      // Remove explicit 'perdido' do quadro; outros inválidos caem na primeira coluna
-      if (/(perdido|lost|cancelado|rejeitado)/i.test(st)) return;
+      // Mantém leads perdidos visíveis se houver coluna de perdido no funil
+      if (!isValid && /(perdido|lost|cancelado|rejeitado)/i.test(st)) return;
       const key = st ? (isValid ? st : fallback) : fallback;
       if (!key) return;
       if (!map[key]) map[key] = [];
@@ -957,9 +976,11 @@ const LeadsKanbanBoard = ({ columns, leads, onEdit, onAdd, onMove, onDelete, onC
           userSelect: isPanningRef.current ? "none" : "auto"
         }}
       >
-        {cols.map((col) => {
+        {cols.map((col, colIdx) => {
           const list = leadsByStatus[col.key] || [];
           const total = getTotalValue(list);
+          const stageProb = resolveStageProbability(col, colIdx, cols.length, stageProbabilities);
+          const weightedTotal = Math.round((total * stageProb) / 100);
           const since = (date) => {
             if (!date) return "0s";
             const diff = Math.max(0, Math.floor((Date.now() - new Date(date).getTime()) / 1000));
@@ -978,8 +999,8 @@ const LeadsKanbanBoard = ({ columns, leads, onEdit, onAdd, onMove, onDelete, onC
                   <div className={classes.columnColorBar} style={{ background: col.color }} />
                   <div style={{ minWidth: 0 }}>
                     <div className={classes.columnLabel}>{col.label}</div>
-                    <div className={classes.columnMeta}>
-                      <span>{currencyBRL(total)}</span>
+                    <div className={classes.columnMeta} title={`Previsão ponderada (${stageProb}%): ${currencyBRL(weightedTotal)}`}>
+                      <span>{currencyBRL(total)} · {stageProb}%</span>
                     </div>
                   </div>
                 </div>
@@ -1410,6 +1431,10 @@ const LeadsSales = () => {
   const [pipelineDrawerOpen, setPipelineDrawerOpen] = useState(false);
   const [crmAutoOpen, setCrmAutoOpen] = useState(false);
   const [anchorPipeline, setAnchorPipeline] = useState(null);
+  const [stageProbabilities, setStageProbabilities] = useState({});
+  const [lossModal, setLossModal] = useState(null);
+  const [lossReasonPreset, setLossReasonPreset] = useState("Preço / Orçamento");
+  const [lossReasonDetail, setLossReasonDetail] = useState("");
 
   useEffect(() => {
     let mounted = true;
@@ -1430,10 +1455,28 @@ const LeadsSales = () => {
     return () => { mounted = false; };
   }, []);
 
+  useEffect(() => {
+    (async () => {
+      try {
+        const { data } = await api.get("/settings/pipeline_stage_probs");
+        if (data?.value) {
+          const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
+          if (parsed && typeof parsed === "object") setStageProbabilities(parsed);
+        }
+      } catch {
+        /* ignore */
+      }
+    })();
+  }, []);
+
   const currentColumns = useMemo(() => {
     const current = pipelines.find(p => p.id === selectedPipelineId) || pipelines[0];
-    return (current?.stages || DEFAULT_STAGES);
-  }, [pipelines, selectedPipelineId]);
+    const baseStages = (current?.stages && current.stages.length) ? current.stages : DEFAULT_STAGES;
+    return baseStages.map((s, idx) => ({
+      ...s,
+      probability: resolveStageProbability(s, idx, baseStages.length, stageProbabilities),
+    }));
+  }, [pipelines, selectedPipelineId, stageProbabilities]);
 
   const wonStageKey = useMemo(
     () => resolveWonStageKey(currentColumns),
@@ -2993,6 +3036,7 @@ const LeadsSales = () => {
                   columns={currentColumns}
                   leads={visibleLeads}
                   contacts={contactsList}
+                  stageProbabilities={stageProbabilities}
                   onEdit={(lead) => {
                     const linkedContact =
                       lead?.contact ||
@@ -3012,6 +3056,13 @@ const LeadsSales = () => {
                     if (sourceCol === destCol) return;
                     const id = Number(leadId);
                     const newStatus = destCol;
+                    if (/(perdido|lost|perda)/i.test(String(newStatus || "")) && !/(perdido|lost|perda)/i.test(String(sourceCol || ""))) {
+                      const movingLead = leadsState.find(l => Number(l.id) === id);
+                      setLossReasonPreset("Preço / Orçamento");
+                      setLossReasonDetail("");
+                      setLossModal({ lead: movingLead || { id }, sourceCol, destCol: newStatus });
+                      return;
+                    }
                     setLeadsState(prev => prev.map(l => Number(l.id) === id ? { ...l, status: newStatus } : l));
                     try {
                       await leadsSalesService.update(id, { status: newStatus });
@@ -3152,6 +3203,90 @@ const LeadsSales = () => {
         advancing={congratsAdvancing}
       />
 
+      <Dialog open={Boolean(lossModal)} onClose={() => setLossModal(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Motivo da Perda</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="textSecondary" style={{ marginBottom: 12 }}>
+            Informe o motivo pelo qual este negócio foi marcado como perdido.
+          </Typography>
+          <TextField
+            select
+            fullWidth
+            variant="outlined"
+            size="small"
+            label="Motivo principal"
+            value={lossReasonPreset}
+            onChange={(e) => setLossReasonPreset(e.target.value)}
+            SelectProps={{ native: true }}
+            style={{ marginBottom: 12 }}
+          >
+            <option value="Preço / Orçamento">Preço / Orçamento</option>
+            <option value="Concorrente">Concorrente</option>
+            <option value="Sem necessidade no momento">Sem necessidade no momento</option>
+            <option value="Sem retorno / Contato perdido">Sem retorno / Contato perdido</option>
+            <option value="Outro">Outro</option>
+          </TextField>
+          <TextField
+            fullWidth
+            multiline
+            minRows={2}
+            variant="outlined"
+            size="small"
+            label="Observação adicional (opcional)"
+            value={lossReasonDetail}
+            onChange={(e) => setLossReasonDetail(e.target.value)}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setLossModal(null)} style={{ textTransform: "none" }}>
+            Cancelar
+          </Button>
+          <Button
+            variant="contained"
+            color="primary"
+            style={{ textTransform: "none" }}
+            onClick={async () => {
+              if (!lossModal?.lead?.id) return;
+              const id = Number(lossModal.lead.id);
+              const reason = lossReasonDetail.trim()
+                ? `${lossReasonPreset} — ${lossReasonDetail.trim()}`
+                : lossReasonPreset;
+              const nextAttribution = {
+                ...(lossModal.lead.attribution || {}),
+                lossReason: reason,
+                lostAt: new Date().toISOString(),
+              };
+              setLeadsState(prev =>
+                prev.map(l =>
+                  Number(l.id) === id
+                    ? { ...l, status: lossModal.destCol, attribution: nextAttribution }
+                    : l
+                )
+              );
+              const target = lossModal;
+              setLossModal(null);
+              try {
+                await leadsSalesService.update(id, {
+                  status: target.destCol,
+                  attribution: nextAttribution,
+                });
+                toast.success("Oportunidade marcada como perdida.");
+                refreshDashboard();
+              } catch (err) {
+                toastError(err);
+                setLeadsState(prev =>
+                  prev.map(l =>
+                    Number(l.id) === id ? { ...l, status: target.sourceCol } : l
+                  )
+                );
+              }
+            }}
+          >
+            Confirmar perda
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       <LeadSaleDeleteModal
         open={Boolean(deleteModalLead)}
         onClose={() => setDeleteModalLead(null)}
@@ -3207,6 +3342,16 @@ const LeadsSales = () => {
         selectedId={selectedPipelineId}
         onSave={async (pipes, selId) => {
           try {
+            const probUpdates = { ...stageProbabilities };
+            (pipes || []).forEach((p) => {
+              (p.stages || []).forEach((s) => {
+                if (s?.key && s.probability != null && s.probability !== "") {
+                  probUpdates[String(s.key).toLowerCase()] = Number(s.probability);
+                }
+              });
+            });
+            setStageProbabilities(probUpdates);
+            api.put("/settings/pipeline_stage_probs", { value: JSON.stringify(probUpdates) }).catch(() => {});
             const saved = await leadPipelinesService.bulkSave(pipes);
             let list = Array.isArray(saved) ? saved : [];
             if (!list.length) {

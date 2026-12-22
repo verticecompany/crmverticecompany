@@ -25,23 +25,39 @@ const EMPTY_PLAN = {
  * Mesmas regras de visibilidade do menu lateral (MainListItems), reunidas
  * para a navegação mobile. O backend continua sendo a fonte de verdade.
  */
+const PLAN_CACHE_PREFIX = "vb_plan_flags_";
+
+function readCachedPlan(companyId) {
+  if (!companyId) return EMPTY_PLAN;
+  try {
+    const raw = localStorage.getItem(`${PLAN_CACHE_PREFIX}${companyId}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return { ...EMPTY_PLAN, ...(parsed || {}) };
+    }
+  } catch {
+    /* ignore */
+  }
+  return EMPTY_PLAN;
+}
+
 export default function useNavPermissions() {
   const { user } = useContext(AuthContext);
   const { getPlanCompany } = usePlans();
   const { list: listHelps } = useHelps();
-  const [plan, setPlan] = useState(EMPTY_PLAN);
+  const companyId = user?.companyId;
+  const [plan, setPlan] = useState(() => readCachedPlan(companyId));
   const [hasHelps, setHasHelps] = useState(false);
 
-  const companyId = user?.companyId;
-
   useEffect(() => {
+    setPlan(readCachedPlan(companyId));
     let cancelled = false;
     if (!companyId) return undefined;
     (async () => {
       try {
         const data = await getPlanCompany(undefined, companyId);
         if (cancelled || !data?.plan) return;
-        setPlan({
+        const nextPlan = {
           useCampaigns: Boolean(data.plan.useCampaigns),
           useKanban: Boolean(data.plan.useKanban),
           useOpenAi: Boolean(data.plan.useOpenAi),
@@ -49,9 +65,15 @@ export default function useNavPermissions() {
           useSchedules: Boolean(data.plan.useSchedules),
           useInternalChat: Boolean(data.plan.useInternalChat),
           useExternalApi: Boolean(data.plan.useExternalApi),
-        });
+        };
+        setPlan(nextPlan);
+        try {
+          localStorage.setItem(`${PLAN_CACHE_PREFIX}${companyId}`, JSON.stringify(nextPlan));
+        } catch {
+          /* ignore */
+        }
       } catch {
-        /* mantém tudo desligado */
+        /* mantém cache ou estado atual */
       }
     })();
     return () => {

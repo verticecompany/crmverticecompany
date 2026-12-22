@@ -19,6 +19,7 @@ import platformApiService from "../../services/platformApiService";
 import {
   INTEGRATION_CATALOG,
   countConnectionsForIntegration,
+  countConnectedForIntegration,
   GOOGLE_WORKSPACE_INTEGRATION_KEYS,
 } from "./integrationCatalog";
 import { filterCatalogForFreeTrial, isFreeTrialUser } from "../../helpers/trialIntegrationFilter";
@@ -335,6 +336,10 @@ export default function ConnectionsHub() {
         <Box className={classes.gridWrap}>
             {visibleCatalog.map((integration) => {
               let count = countConnectionsForIntegration(whatsApps, integration);
+              const isChannelIntegration = Boolean(integration?.channels?.length);
+              const connectedCount = isChannelIntegration
+                ? countConnectedForIntegration(whatsApps, integration)
+                : count;
               if (integration.key === "email") count = emailCount;
               if (integration.key === "openai") count = openAiCount;
               if (integration.key === "claude") count = anthropicCount;
@@ -354,10 +359,14 @@ export default function ConnectionsHub() {
                     integration={integration}
                     visual={visual}
                     count={count}
+                    connectedCount={isChannelIntegration ? connectedCount : count}
+                    isChannelIntegration={isChannelIntegration}
                     isToggled={
                       TOGGLEABLE_KEYS.has(integration.key)
                         ? Boolean(toggleEnabledMap[integration.key])
-                        : count > 0
+                        : isChannelIntegration
+                          ? connectedCount > 0
+                          : count > 0
                     }
                     disabled={isPlanDisabled(integration)}
                     onClick={() => handleCardClick(integration)}

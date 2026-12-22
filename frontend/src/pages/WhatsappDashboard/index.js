@@ -438,16 +438,22 @@ const WhatsappDashboard = () => {
       return;
     }
 
-    const data = await find(params);
+    try {
+      const data = await find(params);
 
-    setCounters(data.counters);
-    if (isArray(data.attendants)) {
-      setAttendants(data.attendants);
-    } else {
+      setCounters(data?.counters || {});
+      if (isArray(data?.attendants)) {
+        setAttendants(data.attendants);
+      } else {
+        setAttendants([]);
+      }
+    } catch (err) {
+      toast.error("Erro ao carregar métricas do WhatsApp.");
+      setCounters({});
       setAttendants([]);
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   }
 
   const handleSelectedUsers = (selecteds) => {

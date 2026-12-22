@@ -57,7 +57,7 @@ const useStyles = makeStyles((theme) => ({
   },
   stageRow: {
     display: "grid",
-    gridTemplateColumns: "28px 28px 1fr auto",
+    gridTemplateColumns: "28px 28px 1fr 74px auto",
     alignItems: "center",
     columnGap: theme.spacing(1),
     rowGap: theme.spacing(1),
@@ -100,6 +100,10 @@ const buildApiPipelines = (pipes) =>
       key: String(s.key || `etapa_${idx + 1}`).toLowerCase().slice(0, 120),
       label: String(s.label != null ? s.label : "Etapa").slice(0, 500),
       color: String(s.color || "#3B82F6").slice(0, 32),
+      probability:
+        s.probability != null && Number.isFinite(Number(s.probability))
+          ? Math.max(0, Math.min(100, Number(s.probability)))
+          : undefined,
       order:
         s.order != null && Number.isFinite(Number(s.order))
           ? Number(s.order)
@@ -140,11 +144,12 @@ export default function PipelineDrawer({
       id: randomId(),
       name: "Nova Pipeline",
       stages: [
-        { uid: randomId(), key: "novo", label: "Novo Lead", color: "#6366F1" },
-        { uid: randomId(), key: "qualificacao", label: "Contato Inicial", color: "#8B5CF6" },
-        { uid: randomId(), key: "proposta", label: "Proposta", color: "#F59E0B" },
-        { uid: randomId(), key: "negociacao", label: "Reunião", color: "#F97316" },
-        { uid: randomId(), key: "fechado", label: "Fechamento", color: "#10B981" },
+        { uid: randomId(), key: "novo", label: "Novo Lead", color: "#6366F1", probability: 10 },
+        { uid: randomId(), key: "qualificacao", label: "Contato Inicial", color: "#8B5CF6", probability: 25 },
+        { uid: randomId(), key: "proposta", label: "Proposta", color: "#F59E0B", probability: 50 },
+        { uid: randomId(), key: "negociacao", label: "Reunião", color: "#F97316", probability: 75 },
+        { uid: randomId(), key: "ganho", label: "Ganho", color: "#10B981", probability: 100 },
+        { uid: randomId(), key: "perdido", label: "Perdido", color: "#EF4444", probability: 0 },
       ],
     };
     setLocalPipes(prev => [...prev, newPipe]);
@@ -322,6 +327,21 @@ export default function PipelineDrawer({
                               onChange={(e) => handleStageChange(idx, "label", e.target.value)}
                               InputLabelProps={{ style: { fontSize: 13 } }}
                               inputProps={{ style: { fontSize: 14 } }}
+                            />
+                            <TextField
+                              label="%"
+                              type="number"
+                              variant="outlined"
+                              size="small"
+                              value={st.probability ?? ""}
+                              onChange={(e) =>
+                                handleStageChange(
+                                  idx,
+                                  "probability",
+                                  e.target.value === "" ? "" : Math.max(0, Math.min(100, Number(e.target.value)))
+                                )
+                              }
+                              inputProps={{ min: 0, max: 100, style: { fontSize: 13, padding: "8px 6px" } }}
                             />
                             <Button size="small" onClick={() => handleRemoveStage(st.uid || st.key)}>Remover</Button>
                           </div>

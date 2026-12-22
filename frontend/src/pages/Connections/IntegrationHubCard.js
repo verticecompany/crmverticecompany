@@ -300,13 +300,26 @@ export default function IntegrationHubCard({
   integration,
   visual,
   count,
+  connectedCount,
+  isChannelIntegration,
   isToggled,
   disabled,
   onClick,
   onToggle,
 }) {
   const classes = useStyles();
-  const isActive = count > 0;
+  const effectiveConnected =
+    typeof connectedCount === "number" ? connectedCount : count;
+  const hasDisconnectedOnly = Boolean(
+    isChannelIntegration && count > 0 && effectiveConnected === 0
+  );
+  const isPartiallyConnected = Boolean(
+    isChannelIntegration &&
+      count > 0 &&
+      effectiveConnected > 0 &&
+      effectiveConnected < count
+  );
+  const isActive = isChannelIntegration ? effectiveConnected > 0 : count > 0;
   const toggleOn = typeof isToggled === "boolean" ? isToggled : isActive;
   const highlights = integration.highlights || [];
   const comingSoon = Boolean(integration.comingSoon);
@@ -364,12 +377,35 @@ export default function IntegrationHubCard({
                   ? isConfigIntegration
                     ? "Disponível"
                     : "Nenhuma"
-                  : count === 1
-                    ? "1 conexão"
-                    : `${count} conexões`
+                  : hasDisconnectedOnly
+                    ? count === 1
+                      ? "Desconectado"
+                      : `${count} desconectadas`
+                    : isPartiallyConnected
+                      ? `${effectiveConnected}/${count} conectadas`
+                      : count === 1
+                        ? "1 conexão"
+                        : `${count} conexões`
+              }
+              style={
+                hasDisconnectedOnly
+                  ? {
+                      backgroundColor: "rgba(239, 68, 68, 0.12)",
+                      color: "#dc2626",
+                      border: "1px solid rgba(239, 68, 68, 0.35)",
+                    }
+                  : isPartiallyConnected
+                    ? {
+                        backgroundColor: "rgba(245, 158, 11, 0.14)",
+                        color: "#b45309",
+                        border: "1px solid rgba(245, 158, 11, 0.35)",
+                      }
+                    : undefined
               }
               className={`${classes.countChip} ${
-                isActive ? classes.countChipActive : ""
+                isActive && !hasDisconnectedOnly && !isPartiallyConnected
+                  ? classes.countChipActive
+                  : ""
               }`}
             />
             <button

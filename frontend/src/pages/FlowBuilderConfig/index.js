@@ -180,7 +180,7 @@ import {
   DialogActions,
   TextField,
 } from "@material-ui/core";
-import { useParams } from "react-router-dom/cjs/react-router-dom.min";
+import { useParams, useHistory } from "react-router-dom";
 import { CircularProgress } from "@material-ui/core";
 
 
@@ -944,8 +944,64 @@ const QuickActions = ({ onActionClick }) => {
   );
 };
 
+class FlowCanvasErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: "" };
+  }
+
+  static getDerivedStateFromError(error) {
+    return {
+      hasError: true,
+      message: error?.message || "Erro inesperado ao renderizar o editor de fluxo.",
+    };
+  }
+
+  componentDidCatch(error) {
+    console.error("[FlowBuilder] Erro de renderização:", error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <Box
+          display="flex"
+          flexDirection="column"
+          alignItems="center"
+          justifyContent="center"
+          height="100%"
+          p={3}
+          textAlign="center"
+        >
+          <Typography variant="h6" gutterBottom>
+            Não foi possível exibir o editor visual deste fluxo
+          </Typography>
+          <Typography variant="body2" color="textSecondary" style={{ marginBottom: 16, maxWidth: 480 }}>
+            {this.state.message}
+          </Typography>
+          <Box display="flex" style={{ gap: 8 }}>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={() => {
+                this.setState({ hasError: false, message: "" });
+                if (this.props.onRetry) this.props.onRetry();
+              }}
+              style={{ textTransform: "none" }}
+            >
+              Tentar novamente
+            </Button>
+          </Box>
+        </Box>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export const FlowBuilderConfig = () => {
   const theme = useTheme();
+  const history = useHistory();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const { id } = useParams();
 
@@ -959,6 +1015,8 @@ export const FlowBuilderConfig = () => {
   // Estados existentes (mantidos)
   const { user } = useContext(AuthContext);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(null);
+  const [retryNonce, setRetryNonce] = useState(0);
   const [pageNumber, setPageNumber] = useState(1);
   const [dataNode, setDataNode] = useState(null);
   const [hasMore, setHasMore] = useState(false);
@@ -1031,8 +1089,9 @@ export const FlowBuilderConfig = () => {
 
   // Função addNode COMPLETA (mantida igual - muito longa para reproduzir aqui)
   const addNode = (type, data) => {
-    const posY = nodes[nodes.length - 1].position.y;
-    const posX = nodes[nodes.length - 1].position.x + (nodes[nodes.length - 1].width || 200) + 40;
+    const lastNode = nodes[nodes.length - 1];
+    const posY = lastNode ? lastNode.position.y : 120;
+    const posX = lastNode ? lastNode.position.x + (lastNode.width || 200) + 40 : 120;
 
     if (type === "start") {
       return setNodes(old => {
@@ -1382,7 +1441,13 @@ export const FlowBuilderConfig = () => {
 
   // useEffect para carregar fluxo COMPLETO (mantido)
   useEffect(() => {
+    if (!id) {
+      setLoadError("Identificador do fluxo não encontrado na rota.");
+      setLoading(false);
+      return;
+    }
     setLoading(true);
+    setLoadError(null);
     const delayDebounceFn = setTimeout(() => {
       const fetchContacts = async () => {
         try {
@@ -1444,18 +1509,25 @@ export const FlowBuilderConfig = () => {
               setFlowSettings(flowContent.settings);
             }
           } else {
-            setNodes([]);
+            setNodes(initialNodes);
             setEdges([]);
           }
           setLoading(false);
         } catch (err) {
           toastError(err);
+          setLoadError(
+            err?.response?.data?.message ||
+              err?.response?.data?.error ||
+              err?.message ||
+              "Erro ao carregar os dados deste fluxo."
+          );
+          setLoading(false);
         }
       };
       fetchContacts();
-    }, 500);
+    }, 200);
     return () => clearTimeout(delayDebounceFn);
-  }, [id]);
+  }, [id, retryNonce]);
 
   // useEffect para storage COMPLETO (mantido)
   useEffect(() => {
@@ -1984,7 +2056,7 @@ export const FlowBuilderConfig = () => {
           <div className={classes.headerLeft}>
             <IconButton
               className={classes.headerBackBtn}
-              onClick={() => window.history.back()}
+              onClick={() => history.push("/flowbuilders")}
               size="small"
             >
               <ArrowBackIcon style={{ fontSize: 20 }} />
@@ -1994,6 +2066,57 @@ export const FlowBuilderConfig = () => {
         <div className={classes.loadingContainer}>
           <CircularProgress style={{ color: theme.palette.primary.main }} />
         </div>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className={`${classes.root} flow-builder-page`}>
+        <div className={classes.header}>
+          <div className={classes.headerLeft}>
+            <IconButton
+              className={classes.headerBackBtn}
+              onClick={() => history.push("/flowbuilders")}
+              size="small"
+            >
+              <ArrowBackIcon style={{ fontSize: 20 }} />
+            </IconButton>
+          </div>
+        </div>
+        <Box
+          display="flex"
+          flexDirection="column"
+          alignItems="center"
+          justifyContent="center"
+          flex={1}
+          p={3}
+          textAlign="center"
+        >
+          <Typography variant="h6" gutterBottom>
+            Não foi possível carregar este fluxo
+          </Typography>
+          <Typography variant="body2" color="textSecondary" style={{ marginBottom: 16, maxWidth: 480 }}>
+            {loadError}
+          </Typography>
+          <Box display="flex" style={{ gap: 8 }}>
+            <Button
+              variant="outlined"
+              onClick={() => history.push("/flowbuilders")}
+              style={{ textTransform: "none" }}
+            >
+              Voltar para fluxos
+            </Button>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={() => setRetryNonce((n) => n + 1)}
+              style={{ textTransform: "none" }}
+            >
+              Tentar novamente
+            </Button>
+          </Box>
+        </Box>
       </div>
     );
   }
@@ -2168,7 +2291,8 @@ export const FlowBuilderConfig = () => {
               </Box>
             </div>
           ) : (
-            <ReactFlow
+            <FlowCanvasErrorBoundary onRetry={() => setRetryNonce((n) => n + 1)}>
+              <ReactFlow
             nodes={nodes}
             edges={edges}
             deleteKeyCode={["Backspace", "Delete"]}
@@ -2203,6 +2327,7 @@ export const FlowBuilderConfig = () => {
               color={theme.palette.type === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)'}
             />
           </ReactFlow>
+            </FlowCanvasErrorBoundary>
           )}
 
         </div>

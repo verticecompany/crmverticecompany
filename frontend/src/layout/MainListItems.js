@@ -449,11 +449,22 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
   const [openVBZappySubmenu, setOpenVBZappySubmenu] = useState(false);
   const [openMoreSubmenu, setOpenMoreSubmenu] = useState(false);
 
-  const [showCampaigns, setShowCampaigns] = useState(false);
-  const [showOpenAi, setShowOpenAi] = useState(false);
+  const cachedPlanFlags = (() => {
+    try {
+      const cid = user?.companyId;
+      if (!cid) return {};
+      const raw = localStorage.getItem(`vb_plan_flags_${cid}`);
+      return raw ? JSON.parse(raw) || {} : {};
+    } catch {
+      return {};
+    }
+  })();
 
-  const [showSchedules, setShowSchedules] = useState(false);
-  const [showExternalApi, setShowExternalApi] = useState(false);
+  const [showCampaigns, setShowCampaigns] = useState(Boolean(cachedPlanFlags.useCampaigns));
+  const [showOpenAi, setShowOpenAi] = useState(Boolean(cachedPlanFlags.useOpenAi));
+
+  const [showSchedules, setShowSchedules] = useState(Boolean(cachedPlanFlags.useSchedules));
+  const [showExternalApi, setShowExternalApi] = useState(Boolean(cachedPlanFlags.useExternalApi));
   const [draggedKey, setDraggedKey] = useState(null);
   const orderStorageKey = `vb_sidebar_order_${user?.id || "default"}`;
   const [mainOrder, setMainOrder] = useState(() => {
@@ -554,11 +565,27 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
         if (!planConfigs || !planConfigs.plan || cancelled) return;
 
         batchUpdates(() => {
-          setShowCampaigns(planConfigs.plan.useCampaigns);
-          setShowOpenAi(planConfigs.plan.useOpenAi);
-          setShowSchedules(planConfigs.plan.useSchedules);
-          setShowExternalApi(planConfigs.plan.useExternalApi);
+          setShowCampaigns(Boolean(planConfigs.plan.useCampaigns));
+          setShowOpenAi(Boolean(planConfigs.plan.useOpenAi));
+          setShowSchedules(Boolean(planConfigs.plan.useSchedules));
+          setShowExternalApi(Boolean(planConfigs.plan.useExternalApi));
         });
+        try {
+          localStorage.setItem(
+            `vb_plan_flags_${companyId}`,
+            JSON.stringify({
+              useCampaigns: Boolean(planConfigs.plan.useCampaigns),
+              useKanban: Boolean(planConfigs.plan.useKanban),
+              useOpenAi: Boolean(planConfigs.plan.useOpenAi),
+              useIntegrations: Boolean(planConfigs.plan.useIntegrations),
+              useSchedules: Boolean(planConfigs.plan.useSchedules),
+              useInternalChat: Boolean(planConfigs.plan.useInternalChat),
+              useExternalApi: Boolean(planConfigs.plan.useExternalApi),
+            })
+          );
+        } catch {
+          /* ignore */
+        }
       } catch (err) {
       }
     }
@@ -857,6 +884,7 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
           </Collapse>
 
           <ListItemLink to="/email" primary={translateUi("Email")} icon={<AppIcon icon={Mail} name="email" />} collapsed={collapsed} />
+          <ListItemLink to="/chats" primary={translateUi("Chat Interno")} icon={<AppIcon icon={MessageSquare} name="atendimento" />} collapsed={collapsed} />
 
           <div className={classes.groupGap} aria-hidden />
 

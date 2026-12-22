@@ -18,6 +18,12 @@ import toastError from "../../errors/toastError";
 import useSettings from "../../hooks/useSettings";
 import MinimalLanguageSelector from "../../components/MinimalLanguageSelector";
 import { OFFICIAL_LOGO } from "../../constants/defaultLogos";
+import {
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogActions,
+} from "@material-ui/core";
 import { openApi } from "../../services/api";
 import {
     openGoogleLoginPopup,
@@ -280,6 +286,10 @@ const Login = () => {
     const [googleConfigured, setGoogleConfigured] = useState(true);
     const [googleAuthError, setGoogleAuthError] = useState(null);
     const [enabledLanguages, setEnabledLanguages] = useState(["pt-BR", "en", "es", "ar"]);
+    const [forgotOpen, setForgotOpen] = useState(false);
+    const [forgotEmail, setForgotEmail] = useState("");
+    const [forgotSending, setForgotSending] = useState(false);
+    const [forgotResult, setForgotResult] = useState(null);
 
     const getCompanyIdFromUrl = () => {
         const urlParams = new URLSearchParams(window.location.search);
@@ -296,6 +306,26 @@ const Login = () => {
         e.preventDefault();
         setGoogleAuthError(null);
         handleLogin(user);
+    };
+
+    const handleForgotSubmit = async (e) => {
+        e.preventDefault();
+        const email = (forgotEmail || user.email || "").trim();
+        if (!email) {
+            toast.error("Informe o e-mail da sua conta.");
+            return;
+        }
+        setForgotSending(true);
+        setForgotResult(null);
+        try {
+            const { data } = await openApi.post("/auth/forgot-password", { email });
+            setForgotResult(data || { ok: true });
+            toast.success("Instruções de redefinição enviadas. Verifique seu e-mail.");
+        } catch (err) {
+            toastError(err);
+        } finally {
+            setForgotSending(false);
+        }
     };
 
     const resolveGoogleLoginError = (message) => {
@@ -492,7 +522,20 @@ const Login = () => {
                                     </Button>
                                 </>
                             )}
-                            <div style={{ marginTop: 14, textAlign: "center" }}>
+                            <div style={{ marginTop: 14, textAlign: "center", display: "flex", flexDirection: "column", gap: 8 }}>
+                                <Link
+                                    component="button"
+                                    type="button"
+                                    onClick={() => {
+                                        setForgotEmail(user.email || "");
+                                        setForgotResult(null);
+                                        setForgotOpen(true);
+                                    }}
+                                    className={classes.authNoticeLink}
+                                    style={{ fontSize: 13, background: "none", border: 0, cursor: "pointer", padding: 0 }}
+                                >
+                                    Esqueci minha senha
+                                </Link>
                                 <Link
                                     component={RouterLink}
                                     to="/teste-gratis"
@@ -502,6 +545,66 @@ const Login = () => {
                                     Criar conta grátis (Trial 7 dias)
                                 </Link>
                             </div>
+                            <Dialog
+                                open={forgotOpen}
+                                onClose={() => setForgotOpen(false)}
+                                maxWidth="xs"
+                                fullWidth
+                            >
+                                <form onSubmit={handleForgotSubmit}>
+                                    <DialogTitle>Recuperar senha</DialogTitle>
+                                    <DialogContent>
+                                        <Typography variant="body2" color="textSecondary" style={{ marginBottom: 12 }}>
+                                            Informe o e-mail cadastrado para receber o link de redefinição de senha.
+                                        </Typography>
+                                        <TextField
+                                            autoFocus
+                                            fullWidth
+                                            variant="outlined"
+                                            type="email"
+                                            label="E-mail"
+                                            value={forgotEmail}
+                                            onChange={(e) => setForgotEmail(e.target.value)}
+                                            required
+                                        />
+                                        {forgotResult?.redirectUrl && (
+                                            <div style={{ marginTop: 12 }}>
+                                                <Typography variant="caption" color="textSecondary" display="block">
+                                                    Link direto de redefinição gerado:
+                                                </Typography>
+                                                <Link
+                                                    component={RouterLink}
+                                                    to={(() => {
+                                                        try {
+                                                            const u = new URL(forgotResult.redirectUrl);
+                                                            return `${u.pathname}${u.search}`;
+                                                        } catch {
+                                                            return forgotResult.redirectUrl;
+                                                        }
+                                                    })()}
+                                                    className={classes.authNoticeLink}
+                                                >
+                                                    Redefinir senha agora
+                                                </Link>
+                                            </div>
+                                        )}
+                                    </DialogContent>
+                                    <DialogActions>
+                                        <Button onClick={() => setForgotOpen(false)} style={{ textTransform: "none" }}>
+                                            Fechar
+                                        </Button>
+                                        <Button
+                                            type="submit"
+                                            variant="contained"
+                                            color="primary"
+                                            disabled={forgotSending}
+                                            style={{ textTransform: "none" }}
+                                        >
+                                            {forgotSending ? "Enviando..." : "Enviar link"}
+                                        </Button>
+                                    </DialogActions>
+                                </form>
+                            </Dialog>
                             </div>
                         </form>
                     </div>

@@ -4,6 +4,7 @@ import CompaniesSettings from "../../models/CompaniesSettings";
 import Contact from "../../models/Contact";
 import ContactCustomField from "../../models/ContactCustomField";
 import ContactWallet from "../../models/ContactWallet";
+import { isLikelyGroupOrInvalidContact } from "./ContactDeduplicationService";
 
 interface ExtraInfo {
   name: string;
@@ -45,6 +46,13 @@ const CreateContactService = async ({
 
   console.log('number', number)
   console.log('remoteJid', remoteJid)
+
+  if (isLikelyGroupOrInvalidContact({ number, remoteJid, isGroup: false })) {
+    throw new AppError(
+      "Número inválido para contato individual (grupos e IDs numéricos não são permitidos).",
+      400
+    );
+  }
 
 
   const numberExists = await Contact.findOne({

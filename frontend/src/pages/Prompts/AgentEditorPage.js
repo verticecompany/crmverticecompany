@@ -1096,8 +1096,8 @@ export default function AgentEditorPage() {
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState("idle");
   const [tab, setTab] = useState(isCreate ? TAB_INTEGRATION : TAB_RULES);
-  const [v2, setV2] = useState(() => buildDefaultAgentV2({ apiKey: "", model: "gpt-6.2-sol" }));
-  const [integrationPeek, setIntegrationPeek] = useState({ apiKey: "", model: "gpt-6.2-sol" });
+  const [v2, setV2] = useState(() => buildDefaultAgentV2({ apiKey: "", model: "gpt-4o-mini" }));
+  const [integrationPeek, setIntegrationPeek] = useState({ apiKey: "", model: "gpt-4o-mini" });
   const anthropicHook = useAnthropicIntegration();
   const geminiHook = useGeminiIntegration();
   const grokHook = useGrokIntegration();
@@ -1218,7 +1218,7 @@ export default function AgentEditorPage() {
         const { data } = await api.get("/settings/agent_integration");
         if (data?.value) {
           const v = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
-          setIntegrationPeek({ apiKey: v.apiKey || "", model: v.model || "gpt-5.5" });
+          setIntegrationPeek({ apiKey: v.apiKey || "", model: v.model || "gpt-4o-mini" });
           if (isCreate) {
             setV2((prev) => {
               const hasModel = String(prev.integration?.model || "").trim().length > 0;
@@ -1271,7 +1271,7 @@ export default function AgentEditorPage() {
               { schemaVersion: 2, v2: nv },
               {
                 apiKey: String(nv.integration?.apiKey || "").trim(),
-                model: String(nv.integration?.model || "gpt-5.5")
+                model: String(nv.integration?.model || integrationPeek.model || "gpt-4o-mini")
               }
             );
             if (!cancelled) setV2(merged);
@@ -1385,7 +1385,7 @@ export default function AgentEditorPage() {
       return;
     }
     if (!String(payload.integration.model || "").trim()) {
-      payload.integration.model = integrationPeek.model || "gpt-6.2-sol";
+      payload.integration.model = integrationPeek.model || "gpt-4o-mini";
     }
     if (typeof payload.integration.responderGrupo === "boolean" && !isClaude && !isGemini && !isGrok && !isGroq) {
       try {

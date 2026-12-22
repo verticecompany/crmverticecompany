@@ -31,6 +31,7 @@ import AnthropicAgentEditor from "./components/AnthropicAgentEditor";
 import ClaudeAgentIcon from "./components/ClaudeAgentIcon";
 import useAnthropicIntegration from "../../hooks/useAnthropicIntegration";
 import { mergeImportedAgentJson } from "./defaultAgentV2";
+import { labelForAgentModel } from "./agentModelCatalog";
 import { Bot, UserPlus, Braces, Sparkles } from "lucide-react";
 import AiArchitectModal from "../../components/AiArchitectModal";
 import useAppTranslation from "../../hooks/useAppTranslation";
@@ -312,14 +313,23 @@ export default function PromptsHub() {
   }, []);
 
   const unifiedAgents = useMemo(() => {
-    const openaiRows = prompts.map((p) => ({
-      kind: "openai",
-      id: p?.id ?? p?.promptId,
-      name: p.name || "Sem nome",
-      model: p.model,
-      queueName: p.queue?.name,
-      raw: p
-    }));
+    const openaiRows = prompts.map((p) => {
+      let configuredModel = p.model;
+      try {
+        const parsedV2 = typeof p.v2 === "string" ? JSON.parse(p.v2) : p.v2;
+        if (parsedV2?.integration?.model) configuredModel = parsedV2.integration.model;
+      } catch {
+        /* ignore */
+      }
+      return {
+        kind: "openai",
+        id: p?.id ?? p?.promptId,
+        name: p.name || "Sem nome",
+        model: configuredModel,
+        queueName: p.queue?.name,
+        raw: p
+      };
+    });
     const claudeRows = claudeAgents.map((a) => ({
       kind: "anthropic",
       id: a.id,
@@ -545,7 +555,12 @@ export default function PromptsHub() {
                       <Typography style={{ fontWeight: 500, fontSize: 14 }}>{agent.name}</Typography>
                       <Typography variant="caption" color="textSecondary" display="block" style={{ marginTop: 2 }}>
                         {isClaude ? "Claude · " : ""}
-                        Modelo: {agent.model || "—"}
+                        Modelo:{" "}
+                        {agent.model
+                          ? labelForAgentModel(agent.model) !== agent.model
+                            ? `${labelForAgentModel(agent.model)} (${agent.model})`
+                            : agent.model
+                          : "—"}
                         {!isClaude && agent.queueName ? ` · Fila: ${agent.queueName}` : ""}
                       </Typography>
                     </Box>

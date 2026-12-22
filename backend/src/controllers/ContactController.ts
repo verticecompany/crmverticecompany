@@ -59,6 +59,11 @@ import logger from "../utils/logger";
 import {createWalletContactUser} from "../services/ContactServices/CreateWalletContactUser";
 import User from "../models/User";
 import GetContactMediaService from "../services/ContactServices/GetContactMediaService";
+import {
+  bulkAssignContactWallet,
+  findDuplicateAndInvalidContacts,
+  mergeDuplicateContacts
+} from "../services/ContactServices/ContactDeduplicationService";
 
 type IndexQuery = {
   searchParam: string;
@@ -1149,4 +1154,41 @@ export const checkWhatsapp = async (
           : `Falha ao verificar WhatsApp: ${String(err?.message || err)}`
     });
   }
+};
+
+export const listDuplicates = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { companyId } = req.user;
+  const result = await findDuplicateAndInvalidContacts(companyId);
+  return res.status(200).json(result);
+};
+
+export const mergeContacts = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { companyId } = req.user;
+  const { primaryContactId, duplicateIds } = req.body || {};
+  const result = await mergeDuplicateContacts({
+    companyId,
+    primaryContactId: Number(primaryContactId),
+    duplicateIds: Array.isArray(duplicateIds) ? duplicateIds : []
+  });
+  return res.status(200).json(result);
+};
+
+export const bulkAssignWallet = async (
+  req: Request,
+  res: Response
+): Promise<Response> => {
+  const { companyId } = req.user;
+  const { contactIds, walletId } = req.body || {};
+  const result = await bulkAssignContactWallet({
+    companyId,
+    contactIds: Array.isArray(contactIds) ? contactIds : [],
+    walletId: walletId ? Number(walletId) : null
+  });
+  return res.status(200).json(result);
 };

@@ -247,6 +247,15 @@ export function countConnectionsForIntegration(whatsApps, integration) {
   ).length;
 }
 
+export function countConnectedForIntegration(whatsApps, integration) {
+  if (!integration?.channels?.length) return 0;
+  return (whatsApps || []).filter(
+    (w) =>
+      integration.channels.includes(w.channel || "whatsapp") &&
+      String(w.status || "").toUpperCase() === "CONNECTED"
+  ).length;
+}
+
 export function renderIntegrationIcon(integration, size = 22) {
   if (!integration) return null;
   const visual = getBrandVisual(integration);

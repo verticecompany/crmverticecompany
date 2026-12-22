@@ -383,7 +383,15 @@ const useAuth = () => {
         );
       }
 
-      history.push("/tickets");
+      const from = history.location?.state?.from;
+      const redirectTarget =
+        from &&
+        from.pathname &&
+        from.pathname !== "/login" &&
+        from.pathname !== "/reset-password"
+          ? `${from.pathname}${from.search || ""}`
+          : "/tickets";
+      history.push(redirectTarget);
     } else {
       api.defaults.headers.Authorization = `Bearer ${data.token}`;
       batchUpdates(() => {
@@ -392,7 +400,15 @@ const useAuth = () => {
       });
       toastError(`Opss! Sua assinatura venceu ${vencimento}.
 Entre em contato com o Suporte para mais informações! `);
-      history.push("/tickets");
+      const from = history.location?.state?.from;
+      const redirectTarget =
+        from &&
+        from.pathname &&
+        from.pathname !== "/login" &&
+        from.pathname !== "/reset-password"
+          ? `${from.pathname}${from.search || ""}`
+          : "/tickets";
+      history.push(redirectTarget);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [history]);

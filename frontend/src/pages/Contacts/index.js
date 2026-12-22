@@ -43,6 +43,8 @@ import TableRowSkeleton from "../../components/TableRowSkeleton";
 import ContactModal from "../../components/ContactModal";
 import ConfirmationModal from "../../components/ConfirmationModal/";
 import ContactDeleteConfirmModal from "../../components/ContactDeleteConfirmModal";
+import ContactsDeduplicationModal from "./ContactsDeduplicationModal";
+import ContactsBulkWalletModal from "./ContactsBulkWalletModal";
 
 import { i18n } from "../../translate/i18n";
 import MainHeader from "../../components/MainHeader";
@@ -268,6 +270,8 @@ const Contacts = () => {
   // Estados para exclusão múltipla com confirmação tipada
   const [deleteConfirmModalOpen, setDeleteConfirmModalOpen] = useState(false);
   const [deleteType, setDeleteType] = useState(''); // 'selected' ou 'all'
+  const [dedupModalOpen, setDedupModalOpen] = useState(false);
+  const [bulkWalletOpen, setBulkWalletOpen] = useState(false);
   
   const fileUploadRef = useRef(null);
   const [selectedTags, setSelectedTags] = useState([]);
@@ -701,6 +705,16 @@ const Contacts = () => {
         <>
           {isAnyContactSelected && (
             <div className={classes.bulkActions}>
+              <Tooltip title="Atribuir carteira para os contatos selecionados">
+                <Button
+                  variant="outlined"
+                  color="primary"
+                  onClick={() => setBulkWalletOpen(true)}
+                  style={{ textTransform: "none" }}
+                >
+                  Atribuir Carteira
+                </Button>
+              </Tooltip>
               <Tooltip title="Enviar Email para selecionados">
                 <Button
                   variant="contained"
@@ -726,6 +740,14 @@ const Contacts = () => {
               </Tooltip>
             </div>
           )}
+          <Button
+            variant="outlined"
+            color="primary"
+            onClick={() => setDedupModalOpen(true)}
+            style={{ textTransform: "none", marginRight: 8 }}
+          >
+            Deduplicar / Limpar
+          </Button>
           <PopupState variant="popover" popupId="contacts-import-export">
             {(popupState) => (
               <>
@@ -816,6 +838,25 @@ const Contacts = () => {
         selectedCount={selectedContacts.size}
         totalCount={totalContactsCount}
       />
+      <ContactsDeduplicationModal
+        open={dedupModalOpen}
+        onClose={() => setDedupModalOpen(false)}
+        onChanged={() => setRefreshContactsKey((k) => k + 1)}
+      />
+      <ContactsBulkWalletModal
+        open={bulkWalletOpen}
+        onClose={() => setBulkWalletOpen(false)}
+        selectedContactIds={
+          selectedContacts.size > 0
+            ? Array.from(selectedContacts)
+            : contacts.map((c) => c.id)
+        }
+        onDone={() => {
+          setSelectedContacts(new Set());
+          setSelectAllMode(false);
+          setRefreshContactsKey((k) => k + 1);
+        }}
+      />
       <Dialog
         open={imageModalOpen}
         onClose={handleCloseImageModal}
@@ -902,6 +943,16 @@ const Contacts = () => {
               {selectedCount} contato(s) selecionado(s) {selectAllMode && '(TODOS OS CONTATOS)'}
             </Typography>
             <div className={classes.bulkActions}>
+              <Tooltip title="Atribuir carteira em massa">
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={() => setBulkWalletOpen(true)}
+                  style={{ textTransform: "none" }}
+                >
+                  Atribuir Carteira
+                </Button>
+              </Tooltip>
               <Tooltip title="Enviar Email para selecionados">
                 <Button
                   size="small"

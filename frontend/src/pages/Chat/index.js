@@ -946,9 +946,8 @@ function Chat(props) {
                 padding: "16px 16px 0 16px",
                 background: "#fff",
                 borderBottom: "1px solid #eee",
-                position: "sticky",
-                top: 0,
-                zIndex: 100,
+                position: "relative",
+                zIndex: 2,
               }}
             >
               <Button
@@ -964,9 +963,8 @@ function Chat(props) {
             <div
               style={{
                 background: "#fff",
-                position: "sticky",
-                top: 56,
-                zIndex: 99,
+                position: "relative",
+                zIndex: 1,
               }}
             >
               <Tabs
@@ -1043,9 +1041,8 @@ function Chat(props) {
                 padding: "10px",
                 borderBottom: "1px solid #eee",
                 background: "#fff",
-                position: "sticky",
-                top: 0,
-                zIndex: 100,
+                position: "relative",
+                zIndex: 2,
               }}
             >
               <IconButton onClick={() => setCurrentChat({})}>

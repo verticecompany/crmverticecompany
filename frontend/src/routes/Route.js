@@ -57,8 +57,13 @@ const Route = ({ component: Component, isPrivate = false, title, allowWhenAuth =
 	}
 
 	if (isAuth && !isPrivate && !allowWhenAuth) {
+		const from = rest.location?.state?.from;
+		const target =
+			from && from.pathname && from.pathname !== "/login"
+				? { pathname: from.pathname, search: from.search || "" }
+				: "/";
 		return (
-			<Redirect to={{ pathname: "/", state: { from: rest.location } }} />
+			<Redirect to={{ pathname: typeof target === "string" ? target : target.pathname, search: typeof target === "object" ? target.search : "", state: { from: rest.location } }} />
 		);
 	}
 

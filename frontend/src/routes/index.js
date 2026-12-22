@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useContext } from "react";
 import { BrowserRouter, Switch, Redirect } from "react-router-dom";
+import ResetPassword from "../pages/Login/ResetPassword";
+import PrivateNotFoundFallback from "./PrivateNotFoundFallback";
 import { ToastContainer } from "react-toastify";
 import moment from "moment";
 
@@ -148,6 +150,7 @@ const RoutesContent = () => {
     <TicketsContextProvider>
       <Switch>
         <Route exact path="/login" component={Login} title="Login" />
+        <Route exact path="/reset-password" component={ResetPassword} title="Redefinir senha" allowWhenAuth />
         <Route exact path="/login/google/oauth/start" component={GoogleOAuthConnectPage} title="Login Google" allowWhenAuth />
         <Route exact path="/login/google-oauth/callback" component={GoogleOAuthCallbackPage} title="Login Google" allowWhenAuth />
         <Route
@@ -433,6 +436,7 @@ const RoutesContent = () => {
                     />
                   </>
                 )}
+                <PrivateNotFoundFallback />
               </LoggedInLayout>
           </CampaignSendingProvider>
             </WhatsAppsProvider>

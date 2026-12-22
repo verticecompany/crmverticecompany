@@ -93,8 +93,11 @@ export default async function DashboardDataService(
 
   // Adicionar filtros de data
   if (_.has(params, "days") && params.days) {
-    whereClause += ` and tt."createdAt" >= (now() - INTERVAL ':days days')`;
-    replacements.days = parseInt(`${params.days}`.replace(/\D/g, ""), 10);
+    const parsedDays = parseInt(`${params.days}`.replace(/\D/g, ""), 10);
+    if (Number.isFinite(parsedDays) && parsedDays > 0) {
+      whereClause += ` and tt."createdAt" >= (now() - (INTERVAL '1 day' * :days))`;
+      replacements.days = parsedDays;
+    }
   }
 
   if (_.has(params, "date_from") && params.date_from) {
@@ -157,7 +160,14 @@ export default async function DashboardDataService(
       select
         coalesce((select avg("supportTime") from traking where "supportTime" >= 0), 0) "avgSupportTime",
         (select avg("waitTime") from traking where "waitTime" > 0) "avgWaitTime",       
-        coalesce((select count(id) from traking where finished), 0) "supportFinished",
+        greatest(
+          coalesce((select count(id) from traking where finished), 0),
+          coalesce((
+            select count(distinct "id")
+            from "Tickets" t
+            where status = 'closed' and t."companyId" = :companyId${userTicketSql}${channelTicketSql}
+          ), 0)
+        ) "supportFinished",
         coalesce((
           select count(distinct "id")
           from "Tickets" t

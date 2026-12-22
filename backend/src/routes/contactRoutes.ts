@@ -9,6 +9,9 @@ import * as ImportPhoneContactsController from "../controllers/ImportPhoneContac
 const contactRoutes = express.Router();
 const upload = multer(uploadConfig);
 contactRoutes.post("/contacts/bulk-delete", isAuth, ContactController.bulkDelete);
+contactRoutes.get("/contacts/duplicates", isAuth, ContactController.listDuplicates);
+contactRoutes.post("/contacts/merge", isAuth, ContactController.mergeContacts);
+contactRoutes.post("/contacts/bulk-wallet", isAuth, ContactController.bulkAssignWallet);
 contactRoutes.post("/contacts/check-whatsapp", isAuth, ContactController.checkWhatsapp);
 contactRoutes.delete("/contacts/all", isAuth, ContactController.deleteAll);
 contactRoutes.post("/contacts/import", isAuth, ImportPhoneContactsController.store);
