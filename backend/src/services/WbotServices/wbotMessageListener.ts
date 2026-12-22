@@ -5923,6 +5923,20 @@ const handleMessage = async (
       return result;
     });
 
+    if (!msg.key.fromMe && !isGroup && bodyMessage) {
+      import("../CaptureServices/TrackingLinkService")
+        .then(({ attributeInboundTrackingLink }) =>
+          attributeInboundTrackingLink({
+            companyId,
+            whatsappId: whatsapp.id,
+            contact,
+            ticket,
+            messageBody: bodyMessage
+          })
+        )
+        .catch(() => {});
+    }
+
     const ticketTraking = await FindOrCreateATicketTrakingService({
       ticketId: ticket.id,
       companyId,

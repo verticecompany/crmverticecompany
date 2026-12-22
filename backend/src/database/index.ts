@@ -112,6 +112,15 @@ import TicketListContact from "../models/TicketListContact";
 import RegistroGratis from "../models/RegistroGratis";
 import FreeTrialIpSignup from "../models/FreeTrialIpSignup";
 import CrmAutomationRule from "../models/CrmAutomationRule";
+import CaptureForm from "../models/CaptureForm";
+import CaptureFormField from "../models/CaptureFormField";
+import CaptureSubmission from "../models/CaptureSubmission";
+import MetaPageConnection from "../models/MetaPageConnection";
+import MetaLeadForm from "../models/MetaLeadForm";
+import MetaLeadMapping from "../models/MetaLeadMapping";
+import CapiEventLog from "../models/CapiEventLog";
+import TrackingLink from "../models/TrackingLink";
+import LandingPage from "../models/LandingPage";
 
 // eslint-disable-next-line
 const dbConfig = require("../config/database");
@@ -292,7 +301,16 @@ const models = [
   TicketListContact,
   RegistroGratis,
   FreeTrialIpSignup,
-  CrmAutomationRule
+  CrmAutomationRule,
+  CaptureForm,
+  CaptureFormField,
+  CaptureSubmission,
+  MetaPageConnection,
+  MetaLeadForm,
+  MetaLeadMapping,
+  CapiEventLog,
+  TrackingLink,
+  LandingPage
 ];
 
 sequelize.addModels(models);

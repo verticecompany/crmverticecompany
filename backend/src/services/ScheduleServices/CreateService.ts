@@ -92,6 +92,30 @@ const CreateService = async ({
 
   syncScheduleToGoogleCalendar(schedule).catch(() => {});
 
+  if (contactId && companyId) {
+    import("../../models/Contact")
+      .then(async ({ default: Contact }) => {
+        const contact = await Contact.findByPk(Number(contactId));
+        const { sendCapiEvent } = await import("../CaptureServices/CapiService");
+        await sendCapiEvent({
+          companyId: Number(companyId),
+          eventName: "Schedule",
+          eventId: `schedule_${schedule.id}`,
+          sourceType: "crm",
+          sourceId: schedule.id,
+          contactId: Number(contactId),
+          userData: contact
+            ? {
+                email: contact.email,
+                phone: contact.number,
+                name: contact.name
+              }
+            : undefined
+        });
+      })
+      .catch(() => {});
+  }
+
   return schedule;
 };
 

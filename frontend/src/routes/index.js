@@ -81,6 +81,9 @@ import Activities from "../pages/Activities/";
 import AiBrain from "../pages/AiBrain";
 // import Projects from "../pages/Projects/"; // Não apagado: /projects agora redireciona para Atividades (ver rota abaixo).
 import LeadsSales from "../pages/LeadsSales/";
+import Captacao from "../pages/Captacao/";
+import PublicCaptureFormPage from "../pages/Captacao/PublicCaptureFormPage";
+import PublicLandingPage from "../pages/Captacao/PublicLandingPage";
 import Inventory from "../pages/Inventory/";
 import FilesPage from "../pages/FilesPage/";
 import EmailPage from "../pages/EmailPage/";
@@ -179,6 +182,8 @@ const RoutesContent = () => {
         <Route exact path="/terms" component={TermsOfServicePage} title="Terms of Service" allowWhenAuth />
         <Route exact path="/exclusao-de-dados" component={DataDeletionPage} title="Exclusão de Dados" allowWhenAuth />
         <Route exact path="/data-deletion" component={DataDeletionPage} title="Data Deletion" allowWhenAuth />
+        <Route exact path="/f/:slug" component={PublicCaptureFormPage} title="Formulário" allowWhenAuth />
+        <Route exact path="/lp/:slug" component={PublicLandingPage} title="Página de Captura" allowWhenAuth />
         <WhatsAppsProvider>
           <CampaignSendingProvider>
           <LoggedInLayout hideMenu={isCompanyExpired()}>
@@ -386,6 +391,7 @@ const RoutesContent = () => {
                     no código, só deixaram de ser o destino padrão. */}
                 <Route exact path="/projects" render={() => <Redirect to="/activities" />} />
                 <Route exact path="/leads-sales" component={LeadsSales} isPrivate title="Leads e Vendas" />
+                <Route path="/captacao" component={Captacao} isPrivate title="Captação" />
                 <Route exact path="/inventory" component={Inventory} isPrivate title="Inventários" />
                 <Route exact path="/arquivos" component={FilesPage} isPrivate title="Arquivos" />
                 <Route exact path="/email" component={EmailPage} isPrivate title="Email" />

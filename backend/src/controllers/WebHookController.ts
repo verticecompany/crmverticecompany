@@ -406,6 +406,17 @@ export const webHook = async (
           };
 
           for (const chg of entry.changes) {
+            if (body.object === "page" && chg?.field === "leadgen" && chg?.value) {
+              try {
+                const { handleMetaLeadgenWebhook } = await import(
+                  "../services/CaptureServices/MetaCaptureService"
+                );
+                await handleMetaLeadgenWebhook(String(entry?.id || ""), chg.value);
+              } catch (leadErr) {
+                console.error("[META-LEADGEN] Erro ao processar webhook leadgen:", leadErr);
+              }
+              continue;
+            }
             const commentEvent = parseInstagramCommentChange(chg);
             if (commentEvent) {
               const targetChannel =

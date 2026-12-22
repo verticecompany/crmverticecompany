@@ -48,6 +48,7 @@ const EXACT_OR_PREFIX_PRIVATE_ROUTES = [
   { path: "/leads-convertidos", exact: true },
   { path: "/projects", exact: true },
   { path: "/leads-sales", exact: true },
+  { path: "/captacao", exact: false },
   { path: "/inventory", exact: true },
   { path: "/arquivos", exact: true },
   { path: "/email", exact: true },

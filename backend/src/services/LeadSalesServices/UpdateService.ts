@@ -142,6 +142,28 @@ const UpdateService = async ({
     } catch (e) {
       logger.error(`[INVENTORY] falha ao baixar estoque na venda ${record.id}`, e);
     }
+    import("../CaptureServices/CapiService")
+      .then(({ sendCapiEvent }) =>
+        sendCapiEvent({
+          companyId: record.companyId,
+          eventName: "Purchase",
+          eventId: `purchase_lead_${record.id}`,
+          sourceType: "crm",
+          sourceId: record.id,
+          leadSaleId: record.id,
+          contactId: record.contactId || undefined,
+          customData: {
+            value: Number(record.value || 0),
+            currency: "BRL"
+          },
+          userData: {
+            email: record.email,
+            phone: record.phone,
+            name: record.name
+          }
+        })
+      )
+      .catch(() => {});
   }
 
   if (prevStatus !== String(record.status || "")) {

@@ -35,6 +35,7 @@ import {
   ChevronRight,
   Plus,
   Sparkles,
+  Magnet,
 } from "lucide-react";
 
 import { WhatsAppsContext } from "../context/WhatsApp/WhatsAppsContext";
@@ -705,6 +706,11 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
             key: "leads-sales",
             visible: true,
             node: <ListItemLink to="/leads-sales" primary={translateUi("Leads e Vendas")} icon={<AppIcon icon={CircleDollarSign} name="leads" />} collapsed={collapsed} />,
+          },
+          {
+            key: "captacao",
+            visible: true,
+            node: <ListItemLink to="/captacao" primary={translateUi("Captação")} icon={<AppIcon icon={Magnet} name="captacao" />} collapsed={collapsed} />,
           },
           {
             key: "activities",
