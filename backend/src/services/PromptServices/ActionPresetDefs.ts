@@ -164,6 +164,27 @@ export const ACTION_PRESET_DEFS: ActionPresetDef[] = [
     ]
   },
   {
+    slug: "avisar_grupo_whatsapp",
+    name: "Avisar grupo no WhatsApp",
+    type: "avisar_grupo_whatsapp",
+    icon: "Users",
+    description:
+      "Quando terminar de coletar o pedido de atendimento do cliente, envia um aviso para um grupo de WhatsApp (conexão QR configurada na ação) com nome, telefone e resumo do pedido, depois transfere o ticket e encerra o bot.",
+    agentSpeechPrompt:
+      "Perfeito! Já passei o seu pedido para a nossa equipe, que vai te chamar por aqui em instantes.",
+    agentTriggerPatterns: [
+      "já passei seu pedido",
+      "já passei o seu pedido",
+      "já encaminhei seu pedido",
+      "vou avisar nossa equipe",
+      "nossa equipe vai te chamar",
+      "já passei para o time",
+      "pedido encaminhado",
+      "já registrei seu pedido"
+    ],
+    userTriggerPatterns: []
+  },
+  {
     slug: "criaratividade",
     name: "Criar atividade",
     type: "criar_atividade",
