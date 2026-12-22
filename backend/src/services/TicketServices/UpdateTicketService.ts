@@ -1281,6 +1281,18 @@ const UpdateTicketService = async ({
         ticket
       });
 
+    if (oldStatus !== "closed" && ticket.status === "closed") {
+      import("../LeadSalesServices/EvaluateCrmAutomationsService")
+        .then(({ evaluateCrmAutomationsForEvent }) =>
+          evaluateCrmAutomationsForEvent({
+            companyId,
+            triggerType: "ticket_closed",
+            ticket
+          })
+        )
+        .catch(() => {});
+    }
+
     return { ticket, oldStatus, oldUserId };
   } catch (err) {
     console.log(

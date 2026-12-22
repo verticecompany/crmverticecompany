@@ -2,6 +2,7 @@ import AppError from "../../errors/AppError";
 import Activity from "../../models/Activity";
 import Project from "../../models/Project";
 import { syncActivityToGoogleCalendar } from "../GoogleWorkspaceServices/googleCalendarSyncService";
+import { evaluateCrmAutomationsForEvent } from "../LeadSalesServices/EvaluateCrmAutomationsService";
 
 interface Data {
   id: number | string;
@@ -38,11 +39,25 @@ const UpdateService = async (data: Data): Promise<Activity> => {
     if (value !== undefined) patch[key] = value;
   });
 
+  const prevStatus = String(record.status || "").toLowerCase();
+
   await record.update(patch);
 
   await record.reload({
     include: [{ model: Project, as: "project", attributes: ["id", "name"] }]
   });
+
+  const nextStatus = String(record.status || "").toLowerCase();
+  if (
+    prevStatus !== nextStatus &&
+    ["completed", "concluida", "concluída", "done", "finalizada"].includes(nextStatus)
+  ) {
+    evaluateCrmAutomationsForEvent({
+      companyId: record.companyId,
+      triggerType: "activity_completed",
+      activity: record
+    }).catch(() => {});
+  }
 
   syncActivityToGoogleCalendar(record).catch(() => {});
 

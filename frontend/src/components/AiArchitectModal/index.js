@@ -21,7 +21,7 @@ import {
   Mic as MicIcon,
   OpenInNew as OpenInNewIcon,
   Stop as StopIcon,
-  WarningAmber as WarningIcon,
+  Warning as WarningIcon,
 } from "@material-ui/icons";
 import { Sparkles } from "lucide-react";
 import { useHistory } from "react-router-dom";

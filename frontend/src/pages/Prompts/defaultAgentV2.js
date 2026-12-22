@@ -92,6 +92,15 @@ export function buildDefaultAgentV2(integrationState) {
     smartActions: [],
     mediaLibrary: [],
     proactive: {},
+    orchestration: {
+      agentTier: "single",
+      parentAgentId: null,
+      specialistPromptIds: [],
+      ensureOpportunityOnHandoff: false,
+      crmAutoSummaryOnHandoff: false,
+      closureKeywords: [],
+      transferKeywords: []
+    },
     transferChamado: {
       queueId: null,
       userId: null,
@@ -124,6 +133,44 @@ export function extractV2FromImportedJson(parsed) {
   }
   if (Number(parsed.schemaVersion) === 2 && parsed.integration && parsed.agent) {
     return JSON.parse(JSON.stringify(parsed));
+  }
+  // Compatibilidade com exportações externas de Agente IA ({ export_version, agent: { system_prompt, ... } })
+  if (parsed.agent && typeof parsed.agent.system_prompt === "string") {
+    const a = parsed.agent;
+    const transferKw = Array.isArray(a.transfer_keywords?.human) ? a.transfer_keywords.human : [];
+    const closureKw = Array.isArray(a.closure_keywords) ? a.closure_keywords : [];
+    return {
+      schemaVersion: 2,
+      integration: {
+        apiKey: "",
+        model: a.ai_model || "gpt-5.5",
+        temperature: typeof a.temperature === "number" ? a.temperature : 0.4,
+        maxTokens: a.max_response_length || 1200
+      },
+      agent: {
+        name: a.name || "Agente Importado",
+        description: a.description || "",
+        formality: a.tone_of_voice || "profissional",
+        responseDelay: a.response_delay_seconds || 0
+      },
+      generalRules: a.system_prompt || "",
+      attendance: {
+        script: a.system_prompt || "",
+        settings: {
+          objective: a.primary_objective || "",
+          canTransferHuman: a.transfer_enabled !== false
+        }
+      },
+      orchestration: {
+        agentTier: a.parent_agent_id ? "specialist" : "single",
+        parentAgentId: null,
+        specialistPromptIds: [],
+        ensureOpportunityOnHandoff: Boolean(a.ensure_opportunity_on_handoff),
+        crmAutoSummaryOnHandoff: Boolean(a.crm_auto_summary_enabled),
+        closureKeywords: closureKw,
+        transferKeywords: transferKw
+      }
+    };
   }
   return null;
 }
@@ -193,6 +240,10 @@ export function mergeImportedAgentJson(parsed, integrationDefaults) {
       src.proactive && typeof src.proactive === "object"
         ? { ...base.proactive, ...src.proactive }
         : base.proactive,
+    orchestration: {
+      ...base.orchestration,
+      ...(src.orchestration && typeof src.orchestration === "object" ? src.orchestration : {})
+    },
     transferChamado: { ...base.transferChamado, ...(src.transferChamado || {}) }
   };
 }

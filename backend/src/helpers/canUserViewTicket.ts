@@ -27,8 +27,12 @@ export function canUserViewTicket(
 
   const showTicketWithoutQueue =
     user.allTicket === "enable" || user.allTicket === "enabled";
-  const canSeeOtherUsers = user.allUserChat === "enabled";
-  const showTicketAllQueues = user.allHistoric === "enabled";
+  const canSeeOtherUsers =
+    visibility === "own_queues" || user.allUserChat === "enabled";
+  const showTicketAllQueues =
+    user.ticketVisibility === "own_queues"
+      ? false
+      : user.allHistoric === "enabled";
 
   if (
     ticket.status === "pending" ||

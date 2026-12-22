@@ -184,7 +184,14 @@ class Ticket extends Model<Ticket> {
   @Column(DataType.JSON)
   dataWebhook: {
     variables?: Record<string, string>;
+    flowVariables?: Record<string, any>;
     pendingQuestion?: string;
+    coexistencePhoneReplied?: boolean;
+    coexistencePhoneRepliedAt?: string;
+    lastPhoneEchoMessageId?: string;
+    waitingInput?: boolean;
+    waitingInputNodeId?: string;
+    waitingInputVariable?: string;
     sgp?: {
       cpfUsuario?: string;
       senhaUsuario?: string;
@@ -202,6 +209,7 @@ class Ticket extends Model<Ticket> {
       inactiveMarkedAt?: string;
       lastReengagementAt?: string;
     };
+    [key: string]: any;
   } | null;
 
   /** Atribuição Meta/Google Ads (CTWA referral, UTM, click IDs). */

@@ -1408,6 +1408,13 @@ const TicketListItemCustom = ({ setTabOpen, ticket, compact = false }) => {
                     title={ticket.user?.name}
                   />
                 ) : null}
+                {ticket?.dataWebhook?.coexistencePhoneReplied ? (
+                  <NotionTag
+                    label="Atendido pelo celular"
+                    color="#0284c7"
+                    title="Mensagem sincronizada do WhatsApp Business App (Coexistência)"
+                  />
+                ) : null}
                 {ticket?.contact?.tags?.map((tag) => (
                   <ContactTag
                     tag={tag}

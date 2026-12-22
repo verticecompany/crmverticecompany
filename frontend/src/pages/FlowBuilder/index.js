@@ -11,6 +11,7 @@ import {
   Sparkles,
   SquareArrowOutUpRight,
   Trash2,
+  Upload,
   Workflow
 } from "lucide-react";
 import AiArchitectModal from "../../components/AiArchitectModal";
@@ -113,6 +114,34 @@ const FlowBuilder = () => {
   const [architectOpen, setArchitectOpen] = useState(false);
   const [createName, setCreateName] = useState("");
   const [createBusy, setCreateBusy] = useState(false);
+  const importInputRef = React.useRef(null);
+
+  const handleImportJson = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const flowJson = JSON.parse(text);
+      const baseName = file.name.replace(/\.json$/i, "");
+      const { data } = await api.post("/flowbuilder/import", {
+        name: baseName,
+        flowJson
+      });
+      const warnCount = data?.summary?.warnings?.length || 0;
+      toast.success(
+        `Fluxo importado (${data?.summary?.nodesCount || 0} nós)${
+          warnCount ? ` — ${warnCount} aviso(s) de vínculo` : ""
+        }`
+      );
+      setReloadData((prev) => !prev);
+      if (data?.flow?.id) {
+        history.push(`/flowbuilder/${data.flow.id}`);
+      }
+    } catch (err) {
+      toastError(err);
+    }
+  };
 
   const [renameFlow, setRenameFlow] = useState(null);
   const [renameName, setRenameName] = useState("");
@@ -226,6 +255,22 @@ const FlowBuilder = () => {
             <h1 className="automations-page__title">Automações</h1>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <input
+              ref={importInputRef}
+              type="file"
+              accept=".json,application/json"
+              style={{ display: "none" }}
+              onChange={handleImportJson}
+            />
+            <button
+              type="button"
+              className="automations-btn automations-btn--ghost"
+              onClick={() => importInputRef.current?.click()}
+              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+            >
+              <Upload size={15} />
+              Importar JSON
+            </button>
             <button
               type="button"
               className="automations-btn automations-btn--ghost"

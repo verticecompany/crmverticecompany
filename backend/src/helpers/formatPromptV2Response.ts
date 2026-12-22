@@ -295,6 +295,18 @@ export async function buildPromptV2ApiResponse(
     smartActions,
     mediaLibrary,
     proactive: (prod as any).proactive && typeof (prod as any).proactive === "object" ? (prod as any).proactive : {},
+    orchestration:
+      (prod as any).orchestration && typeof (prod as any).orchestration === "object"
+        ? (prod as any).orchestration
+        : {
+            agentTier: "single",
+            parentAgentId: null,
+            specialistPromptIds: [],
+            ensureOpportunityOnHandoff: false,
+            crmAutoSummaryOnHandoff: false,
+            closureKeywords: [],
+            transferKeywords: []
+          },
     transferChamado: (prod as any)?.actions?.transferChamado || {
       queueId: null,
       userId: null,

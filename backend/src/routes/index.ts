@@ -87,6 +87,7 @@ import crmApiV1Routes from "./crmApiV1Routes";
 import freeTrialRoutes from "./freeTrialRoutes";
 import ticketListRoutes from "./ticketListRoutes";
 import registroGratisRoutes from "./registroGratisRoutes";
+import crmAutomationRoutes from "./crmAutomationRoutes";
 
 import ChatController from "../controllers/ChatController";
 
@@ -161,6 +162,7 @@ routes.use(activityRoutes);
 routes.use(projectRoutes);
 routes.use(convertedLeadRoutes);
 routes.use(leadsSalesRoutes);
+routes.use(crmAutomationRoutes);
 routes.use(emailTemplateRoutes);
 routes.use(emailContactRoutes);
 routes.use(emailRoutes);

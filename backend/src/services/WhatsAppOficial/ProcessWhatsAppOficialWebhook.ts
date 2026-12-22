@@ -2,6 +2,7 @@ import Whatsapp from "../../models/Whatsapp";
 import logger from "../../utils/logger";
 import MarkDeleteWhatsAppMessage from "../WbotServices/MarkDeleteWhatsAppMessage";
 import { ReceibedWhatsAppService } from "./ReceivedWhatsApp";
+import { handleCoexistenceEcho } from "./HandleCoexistenceEchoService";
 
 export const normalizeWhatsAppInboundNumber = (raw: string): string =>
   String(raw || "").replace(/\D/g, "");
@@ -138,9 +139,14 @@ export const processWhatsAppOficialWebhookPayload = async (params: {
           continue;
         }
 
-        // Echoes de app (coexistência): só processamos revoke aqui;
-        // envios pelo app já entram por outros caminhos quando aplicável.
+        // Echoes de app (coexistência): sincroniza mensagens enviadas pelo WhatsApp Business App
+        // e pausa bot/fluxo para não conflitar com o atendimento humano no celular.
         if (isEchoesField) {
+          await handleCoexistenceEcho({
+            whatsapp,
+            companyId: effectiveCompanyId,
+            message
+          });
           continue;
         }
 

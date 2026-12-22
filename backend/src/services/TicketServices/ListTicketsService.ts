@@ -82,11 +82,19 @@ const ListTicketsService = async ({
 }: Request): Promise<Response> => {
   const user = await ShowUserService(userId, companyId);
 
-  const showTicketAllQueues = user.allHistoric === "enabled";
+  const userVisibility = String((user as any).ticketVisibility || "").toLowerCase();
+  const isQueuePeerVisibility = userVisibility === "own_queues";
+  const showTicketAllQueues =
+    !isQueuePeerVisibility &&
+    (user.allHistoric === "enabled" || userVisibility === "all");
   const showTicketWithoutQueue =
     user.allTicket === "enable" || user.allTicket === "enabled";
   const canSeeOtherUsers =
-    user.profile === "admin" || user.allUserChat === "enabled" || user.super;
+    user.profile === "admin" ||
+    user.allUserChat === "enabled" ||
+    user.super ||
+    userVisibility === "all" ||
+    isQueuePeerVisibility;
   const showGroups = user.allowGroup === true;
   const showPendingNotification = await FindCompanySettingOneService({ companyId, column: "showNotificationPending" });
   const showNotificationPendingValue =

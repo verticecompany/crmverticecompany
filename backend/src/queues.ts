@@ -3265,6 +3265,20 @@ export async function startQueueProcess() {
     logger.warn("[IG-DM-SYNC] Não iniciou cron", { error: err?.message });
   }
 
+  try {
+    const { runTimedCrmAutomationsJob } = require("./services/LeadSalesServices/EvaluateCrmAutomationsService");
+    const crmAutoJob = new CronJob("0 */5 * * * *", async () => {
+      try {
+        await runTimedCrmAutomationsJob();
+      } catch (err: any) {
+        logger.warn("[CRM-AUTO] Erro no cron", { error: err?.message });
+      }
+    });
+    crmAutoJob.start();
+  } catch (err: any) {
+    logger.warn("[CRM-AUTO] Não iniciou cron", { error: err?.message });
+  }
+
   scheduleMonitor.add(
     "Verify",
     {},
