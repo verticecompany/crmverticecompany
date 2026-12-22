@@ -1,3 +1,4 @@
+import { getAgentInventoryConfig } from "../InventoryServices/inventoryAgentHelpers";
 import path, { join } from "path";
 import { readFile } from "fs";
 import fs from "fs";
@@ -4689,7 +4690,8 @@ const handleOpenAi = async (
       /** Inventário: nunca silenciar pergunta de preço/produto. */
       if (
         !connectionAgentReplySent(ticket) &&
-        userMessageLooksLikeInventoryQuery(bodyMessage)
+        userMessageLooksLikeInventoryQuery(bodyMessage) &&
+        getAgentInventoryConfig(prompt).enabled !== false
       ) {
         try {
           const invLate = await tryHandleInventoryProductInbound({

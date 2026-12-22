@@ -3,6 +3,7 @@
  * Espelha os passos de handleOpenAi que faltavam no pipeline oficial:
  * inventário early/late, soft-decline, agendamento e imagens Gemini.
  */
+import { getAgentInventoryConfig } from "../InventoryServices/inventoryAgentHelpers";
 import { format } from "date-fns";
 import Ticket from "../../models/Ticket";
 import Contact from "../../models/Contact";
@@ -158,7 +159,11 @@ export async function tryOficialInventoryLate(
   ctx: OficialParityCtx
 ): Promise<{ handled: boolean; replied: boolean }> {
   const userText = String(ctx.userText || "").trim();
-  if (!userText || !userMessageLooksLikeInventoryQuery(userText)) {
+  if (
+    !userText ||
+    !userMessageLooksLikeInventoryQuery(userText) ||
+    getAgentInventoryConfig(ctx.prompt).enabled === false
+  ) {
     return { handled: false, replied: false };
   }
 

@@ -1,3 +1,4 @@
+import { getAgentInventoryConfig } from "../InventoryServices/inventoryAgentHelpers";
 import Whatsapp from "../../models/Whatsapp";
 import logger from "../../utils/logger";
 import { substituteTransferCustomerName } from "../../helpers/assistantTransferIntent";
@@ -754,7 +755,8 @@ export async function handleAgentInboundMessage(job: { id?: string | number; dat
       return;
     }
 
-    if (userMessageLooksLikeInventoryQuery(userText)) {
+    if (userMessageLooksLikeInventoryQuery(userText) &&
+        getAgentInventoryConfig(prompt).enabled !== false) {
       try {
         const invLate = await tryHandleInventoryProductInbound({
           prompt,

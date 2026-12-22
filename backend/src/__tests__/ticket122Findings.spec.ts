@@ -55,3 +55,13 @@ describe("ticket 122", () => {
     );
   });
 });
+
+describe("próxima pergunta sem o modelo de linguagem", () => {
+  it("reconhece o carro dito só pelo modelo", async () => {
+    const Message = require("../models/Message").default;
+    jest.spyOn(Message, "findAll").mockResolvedValue([{ fromMe: false, body: "Logan 2019" }]);
+    const { resolveGroupNoticeSummaryFields } = require("../services/PromptServices/resolveGroupNoticeFields");
+    const fields = await resolveGroupNoticeSummaryFields({ ticket: { id: 243 }, toolCallFields: {} });
+    expect(fields.carro).toBe("Logan 2019");
+  });
+});

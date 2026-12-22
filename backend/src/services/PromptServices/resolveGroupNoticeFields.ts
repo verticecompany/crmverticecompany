@@ -236,6 +236,10 @@ const CAR_BRANDS = [
   "volvo", "ram", "troller"
 ];
 
+/** Cliente costuma dizer só o modelo, sem a marca ("Logan 2019", "Corcel 2"). */
+const CAR_MODELS =
+  /\b(logan|sandero|duster|kwid|gol|voyage|saveiro|polo|virtus|fusca|kombi|uno|palio|siena|strada|toro|argo|mobi|cronos|onix|prisma|corsa|celta|cruze|spin|montana|hb20|creta|corolla|etios|yaris|hilux|civic|fiesta|ecosport|ranger|corcel|chevette|opala|monza|kadett)\b(\s+(19|20)?\d{2}\b|\s+\d\b)?/i;
+
 /** Fallback por regras (regex/palavras-chave) sobre a mesma transcrição, só last resort. */
 function regexExtractFields(
   transcript: string,
@@ -281,6 +285,10 @@ function regexExtractFields(
         }
       }
     }
+  }
+  if (missing.includes("carro") && !out.carro) {
+    const model = clientText.match(CAR_MODELS);
+    if (model) out.carro = model[0].trim();
   }
   if (missing.includes("lugares_banco")) {
     const m =
