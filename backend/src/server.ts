@@ -133,6 +133,13 @@ function startServer(portToUse: number) {
             for (const c of activeCompanies) {
               await syncAndEvaluateInstancesHealth(c.id).catch(() => {});
             }
+            // Fase 5: Virada de mês automática & cadência de cobrança WL (com trava anti-duplicidade)
+            const { runMonthlyBillingTurnAllTenants, runBillingCollectionCadence } = await import(
+              "./services/Phase5Services/WlBillingService"
+            );
+            const currentMonth = new Date().toISOString().slice(0, 7);
+            await runMonthlyBillingTurnAllTenants({ ownerCompanyId: 1, periodMonth: currentMonth }).catch(() => {});
+            await runBillingCollectionCadence(1).catch(() => {});
           } catch (crmJobErr: any) {
             logger.warn("[CRM PRO CRON] Tick ignorado:", crmJobErr?.message || crmJobErr);
           }

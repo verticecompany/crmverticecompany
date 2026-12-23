@@ -952,6 +952,11 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
 
           <div className={classes.groupGap} aria-hidden />
 
+          <ListItemLink to="/financeiro-pro" primary={translateUi("Financeiro")} icon={<AppIcon icon={CircleDollarSign} name="leads" />} collapsed={collapsed} />
+          {(user.profile === "admin" || user.super) && (
+            <ListItemLink to="/billing-wl" primary={translateUi("Billing WL")} icon={<AppIcon icon={CircleDollarSign} name="leads" />} collapsed={collapsed} />
+          )}
+
           <ListItemLink to="/settings" primary={translateUi("Configurações")} icon={<AppIcon icon={Settings} name="config" />} collapsed={collapsed} />
         </>
         );

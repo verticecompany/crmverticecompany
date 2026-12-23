@@ -90,6 +90,8 @@ import AgendamentosPro from "../pages/AgendamentosPro/";
 import PublicBookingPage from "../pages/AgendamentosPro/PublicBookingPage";
 import PublicAppointmentManagePage from "../pages/AgendamentosPro/PublicAppointmentManagePage";
 import InstanciasPro from "../pages/InstanciasPro/";
+import BillingWL from "../pages/BillingWL/";
+import FinanceiroPro from "../pages/FinanceiroPro/";
 import PublicCaptureFormPage from "../pages/Captacao/PublicCaptureFormPage";
 import PublicLandingPage from "../pages/Captacao/PublicLandingPage";
 import Inventory from "../pages/Inventory/";
@@ -408,6 +410,8 @@ const RoutesContent = () => {
                 <Route path="/crm-pro" component={CrmPro} isPrivate title="CRM Pro" />
                 <Route path="/agendamentos-pro" component={AgendamentosPro} isPrivate title="Agendamentos Pro" />
                 <Route path="/instancias-pro" component={InstanciasPro} isPrivate title="Instâncias Pro" />
+                <Route path="/billing-wl" component={BillingWL} isPrivate title="Billing White-Label" />
+                <Route path="/financeiro-pro" component={FinanceiroPro} isPrivate title="Financeiro Operacional" />
                 <Route exact path="/inventory" component={Inventory} isPrivate title="Inventários" />
                 <Route exact path="/arquivos" component={FilesPage} isPrivate title="Arquivos" />
                 <Route exact path="/email" component={EmailPage} isPrivate title="Email" />

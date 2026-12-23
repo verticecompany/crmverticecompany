@@ -142,6 +142,17 @@ import ChipWarmupPlan from "../models/ChipWarmupPlan";
 import ChannelUsageLog from "../models/ChannelUsageLog";
 import MonitoredWhatsappGroup from "../models/MonitoredWhatsappGroup";
 import HistoryImportJob from "../models/HistoryImportJob";
+import WlBillableProduct from "../models/WlBillableProduct";
+import WlPriceTable from "../models/WlPriceTable";
+import WlPlanQuota from "../models/WlPlanQuota";
+import WlCoupon from "../models/WlCoupon";
+import WlTenantSubscription from "../models/WlTenantSubscription";
+import WlMonthlyBillingRun from "../models/WlMonthlyBillingRun";
+import WlBillingInvoice from "../models/WlBillingInvoice";
+import WlWalletCommission from "../models/WlWalletCommission";
+import FinCategory from "../models/FinCategory";
+import FinBankAccount from "../models/FinBankAccount";
+import FinTransaction from "../models/FinTransaction";
 
 // eslint-disable-next-line
 const dbConfig = require("../config/database");
@@ -352,7 +363,18 @@ const models = [
   ChipWarmupPlan,
   ChannelUsageLog,
   MonitoredWhatsappGroup,
-  HistoryImportJob
+  HistoryImportJob,
+  WlBillableProduct,
+  WlPriceTable,
+  WlPlanQuota,
+  WlCoupon,
+  WlTenantSubscription,
+  WlMonthlyBillingRun,
+  WlBillingInvoice,
+  WlWalletCommission,
+  FinCategory,
+  FinBankAccount,
+  FinTransaction
 ];
 
 sequelize.addModels(models);
