@@ -24,9 +24,10 @@ declare global {
 
 export const apiKeyAuth = async (
   req: Request,
-  _res: Response,
+  res: Response,
   next: NextFunction
 ): Promise<void> => {
+  const startedAt = Date.now();
   const rawKey = extractApiKeyFromRequest(
     req.headers.authorization,
     req.headers["x-api-key"] as string | undefined
@@ -76,6 +77,23 @@ export const apiKeyAuth = async (
   };
 
   credential.update({ lastUsedAt: new Date() }).catch(() => undefined);
+
+  res.on("finish", () => {
+    import("../services/Phase6Services/WebhookAndApiPlatformService")
+      .then(({ recordApiRequestLog }) =>
+        recordApiRequestLog({
+          companyId: credential.companyId,
+          credentialId: credential.id,
+          method: req.method,
+          path: req.originalUrl || req.path,
+          statusCode: res.statusCode,
+          ipAddress: String(req.ip || ""),
+          durationMs: Date.now() - startedAt,
+          scopesUsed: credential.scopes || []
+        })
+      )
+      .catch(() => undefined);
+  });
 
   return next();
 };

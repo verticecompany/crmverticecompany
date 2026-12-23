@@ -956,6 +956,7 @@ const MainListItems = ({ collapsed, drawerClose, section, ticketsCount = 0, onOp
           {(user.profile === "admin" || user.super) && (
             <ListItemLink to="/billing-wl" primary={translateUi("Billing WL")} icon={<AppIcon icon={CircleDollarSign} name="leads" />} collapsed={collapsed} />
           )}
+          <ListItemLink to="/plataforma" primary={translateUi("Plataforma")} icon={<AppIcon icon={Webhook} name="api" />} collapsed={collapsed} />
 
           <ListItemLink to="/settings" primary={translateUi("Configurações")} icon={<AppIcon icon={Settings} name="config" />} collapsed={collapsed} />
         </>

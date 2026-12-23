@@ -140,6 +140,10 @@ function startServer(portToUse: number) {
             const currentMonth = new Date().toISOString().slice(0, 7);
             await runMonthlyBillingTurnAllTenants({ ownerCompanyId: 1, periodMonth: currentMonth }).catch(() => {});
             await runBillingCollectionCadence(1).catch(() => {});
+            const { retryPendingWebhookDeliveries } = await import(
+              "./services/Phase6Services/WebhookAndApiPlatformService"
+            );
+            await retryPendingWebhookDeliveries().catch(() => {});
           } catch (crmJobErr: any) {
             logger.warn("[CRM PRO CRON] Tick ignorado:", crmJobErr?.message || crmJobErr);
           }

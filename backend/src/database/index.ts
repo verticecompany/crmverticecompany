@@ -153,6 +153,17 @@ import WlWalletCommission from "../models/WlWalletCommission";
 import FinCategory from "../models/FinCategory";
 import FinBankAccount from "../models/FinBankAccount";
 import FinTransaction from "../models/FinTransaction";
+import PlatformWebhook from "../models/PlatformWebhook";
+import PlatformWebhookDelivery from "../models/PlatformWebhookDelivery";
+import PlatformApiRequestLog from "../models/PlatformApiRequestLog";
+import PlatformCustomField from "../models/PlatformCustomField";
+import PlatformCustomRole from "../models/PlatformCustomRole";
+import PlatformDepartment from "../models/PlatformDepartment";
+import PlatformLgpdRecord from "../models/PlatformLgpdRecord";
+import PlatformEmbedConfig from "../models/PlatformEmbedConfig";
+import PlatformAudioAsset from "../models/PlatformAudioAsset";
+import PlatformHelpTicket from "../models/PlatformHelpTicket";
+import PlatformKbArticle from "../models/PlatformKbArticle";
 
 // eslint-disable-next-line
 const dbConfig = require("../config/database");
@@ -374,7 +385,18 @@ const models = [
   WlWalletCommission,
   FinCategory,
   FinBankAccount,
-  FinTransaction
+  FinTransaction,
+  PlatformWebhook,
+  PlatformWebhookDelivery,
+  PlatformApiRequestLog,
+  PlatformCustomField,
+  PlatformCustomRole,
+  PlatformDepartment,
+  PlatformLgpdRecord,
+  PlatformEmbedConfig,
+  PlatformAudioAsset,
+  PlatformHelpTicket,
+  PlatformKbArticle
 ];
 
 sequelize.addModels(models);

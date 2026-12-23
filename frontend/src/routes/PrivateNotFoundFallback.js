@@ -55,6 +55,7 @@ const EXACT_OR_PREFIX_PRIVATE_ROUTES = [
   { path: "/instancias-pro", exact: false },
   { path: "/billing-wl", exact: false },
   { path: "/financeiro-pro", exact: false },
+  { path: "/plataforma", exact: false },
   { path: "/inventory", exact: true },
   { path: "/arquivos", exact: true },
   { path: "/email", exact: true },

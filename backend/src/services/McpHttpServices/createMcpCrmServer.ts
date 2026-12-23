@@ -261,6 +261,85 @@ export function createMcpCrmServer(auth?: AuthInfo): McpServer {
     }
   );
 
+  // Ferramentas alinhadas da Plataforma (Fase 6)
+  registerBuiltin(
+    "platform_list_webhooks",
+    "Lista webhooks cadastrados no workspace",
+    "organization:read",
+    {},
+    async () => {
+      const { listPlatformWebhooks } = await import("../Phase6Services/WebhookAndApiPlatformService");
+      return listPlatformWebhooks(ctx!.companyId);
+    }
+  );
+
+  registerBuiltin(
+    "platform_trigger_webhook_test",
+    "Dispara evento de teste para um webhook",
+    "tools:execute",
+    { webhookId: z.number(), eventName: z.string().optional() },
+    async (args) => {
+      const { testPlatformWebhook } = await import("../Phase6Services/WebhookAndApiPlatformService");
+      return testPlatformWebhook(
+        ctx!.companyId,
+        Number(args.webhookId),
+        args.eventName ? String(args.eventName) : "contact.created"
+      );
+    }
+  );
+
+  registerBuiltin(
+    "platform_list_custom_fields",
+    "Lista campos personalizados de contato, oportunidade ou tenant",
+    "organization:read",
+    { entityType: z.string().optional() },
+    async (args) => {
+      const { listCustomFields } = await import("../Phase6Services/CustomFieldsRolesAndDeptsService");
+      return listCustomFields(ctx!.companyId, args.entityType ? String(args.entityType) : undefined);
+    }
+  );
+
+  registerBuiltin(
+    "platform_list_departments",
+    "Lista departamentos e equipes configurados",
+    "organization:read",
+    {},
+    async () => {
+      const { listDepartments } = await import("../Phase6Services/CustomFieldsRolesAndDeptsService");
+      return listDepartments(ctx!.companyId);
+    }
+  );
+
+  registerBuiltin(
+    "platform_lgpd_export_contact",
+    "Exporta dossiê completo LGPD de um contato",
+    "contacts:read",
+    { contactId: z.number() },
+    async (args) => {
+      const { exportContactLgpdDossier } = await import("../Phase6Services/LgpdAndEmbedService");
+      return exportContactLgpdDossier({
+        companyId: ctx!.companyId,
+        contactId: Number(args.contactId),
+        userId: ctx!.userId
+      });
+    }
+  );
+
+  registerBuiltin(
+    "platform_create_help_ticket",
+    "Abre chamado de suporte na Central de Ajuda com cálculo de SLA",
+    "tools:execute",
+    { subject: z.string(), priority: z.string().optional(), description: z.string().optional() },
+    async (args) => {
+      const { createHelpTicket } = await import("../Phase6Services/HelpCenterAndAssetsService");
+      return createHelpTicket({
+        companyId: ctx!.companyId,
+        userId: ctx!.userId,
+        data: args
+      });
+    }
+  );
+
   if (ctx && scopeAllowed(ctx, "tools:execute")) {
     for (const tool of CRM_TOOLS) {
       const fn = tool.type === "function" ? tool.function : null;

@@ -92,6 +92,8 @@ import PublicAppointmentManagePage from "../pages/AgendamentosPro/PublicAppointm
 import InstanciasPro from "../pages/InstanciasPro/";
 import BillingWL from "../pages/BillingWL/";
 import FinanceiroPro from "../pages/FinanceiroPro/";
+import Plataforma from "../pages/Plataforma/";
+import PublicEmbedWidgetPage from "../pages/Plataforma/PublicEmbedWidgetPage";
 import PublicCaptureFormPage from "../pages/Captacao/PublicCaptureFormPage";
 import PublicLandingPage from "../pages/Captacao/PublicLandingPage";
 import Inventory from "../pages/Inventory/";
@@ -198,6 +200,8 @@ const RoutesContent = () => {
         <Route exact path="/documento/:token" component={PublicDocumentSignPage} title="Documento e Assinatura" allowWhenAuth />
         <Route exact path="/agenda/:slug" component={PublicBookingPage} title="Agendamento Online" allowWhenAuth />
         <Route exact path="/agendamento/:token" component={PublicAppointmentManagePage} title="Gerenciar Agendamento" allowWhenAuth />
+        <Route exact path="/embed/widget/:key" component={PublicEmbedWidgetPage} title="Widget Atendimento" allowWhenAuth />
+        <Route exact path="/embed/inbox/:key" component={PublicEmbedWidgetPage} title="Inbox Embed" allowWhenAuth />
         <WhatsAppsProvider>
           <CampaignSendingProvider>
           <LoggedInLayout hideMenu={isCompanyExpired()}>
@@ -412,6 +416,7 @@ const RoutesContent = () => {
                 <Route path="/instancias-pro" component={InstanciasPro} isPrivate title="Instâncias Pro" />
                 <Route path="/billing-wl" component={BillingWL} isPrivate title="Billing White-Label" />
                 <Route path="/financeiro-pro" component={FinanceiroPro} isPrivate title="Financeiro Operacional" />
+                <Route path="/plataforma" component={Plataforma} isPrivate title="Plataforma" />
                 <Route exact path="/inventory" component={Inventory} isPrivate title="Inventários" />
                 <Route exact path="/arquivos" component={FilesPage} isPrivate title="Arquivos" />
                 <Route exact path="/email" component={EmailPage} isPrivate title="Email" />
