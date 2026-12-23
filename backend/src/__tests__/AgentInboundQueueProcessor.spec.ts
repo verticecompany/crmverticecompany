@@ -1,3 +1,6 @@
+jest.mock("../services/WbotServices/agentPause", () => ({
+  isAgentPaused: jest.fn(async () => false)
+}));
 jest.mock("../services/TicketServices/ShowTicketService", () => ({
   __esModule: true,
   default: jest.fn()

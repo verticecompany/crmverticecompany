@@ -1,4 +1,5 @@
 import fs from "fs/promises"
+import { rememberSentByCrm } from "../services/WbotServices/agentPause";
 import * as Sentry from "@sentry/node";
 import makeWASocket, {
   Browsers,
@@ -394,6 +395,13 @@ export const initWASocket = async (whatsapp: Whatsapp): Promise<Session> => {
     });
 
     wsocket.id = whatsapp.id;
+
+    const rawSendMessage = wsocket.sendMessage.bind(wsocket);
+    wsocket.sendMessage = async (...args: Parameters<typeof rawSendMessage>) => {
+      const sent = await rawSendMessage(...args);
+      rememberSentByCrm(sent?.key?.id);
+      return sent;
+    };
 
     wsocket.store = (msg: proto.IWebMessageInfo): void => {
       if (!msg.key.fromMe) return;

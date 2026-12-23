@@ -143,6 +143,8 @@ import {
 import { onAgentUserInboundText } from "../AgentProactiveServices/onUserInboundAgent";
 import { normalizeTicketDataWebhook } from "../AgentProactiveServices/agentProactiveTicketState";
 import { getJidOf } from "./getJidOf";
+import { isAgentPaused, noteShopPhoneReply } from "./agentPause";
+import { releaseImportedTicket } from "../TicketServices/releaseImportedTicket";
 import { maybeSendHandoffAutoReply } from "./maybeSendHandoffAutoReply";
 import { claimStallNotice, clearStallNotice } from "./agentStallState";
 import { substituteTransferCustomerName } from "../../helpers/assistantTransferIntent";
@@ -4266,6 +4268,8 @@ const handleOpenAi = async (
   if (contact.disableBot) {
     return false;
   }
+  /** true: a conversa é da loja agora, nenhum outro automático responde. */
+  if (await isAgentPaused(ticket.companyId, contact.id)) return true;
   const bodyMessage = getBodyMessage(msg) || "";
   const hasInboundMedia = !!(
     msg.message?.audioMessage ||
@@ -4602,6 +4606,7 @@ const handleOpenAi = async (
         contact,
         userText: bodyMessage
       });
+      if (await isAgentPaused(ticket.companyId, contact.id)) return true;
       if (orchestrated.handled) {
         let reply = sanitizeAgentCustomerVisibleText(String(orchestrated.reply || ""));
         /** Recusa/adiamento nunca pode terminar em silêncio. */
@@ -5395,6 +5400,7 @@ ${WHATSAPP_AGENT_AGGREGATED_DOCUMENT_BRIDGE}
           userText: transcribedText,
           recentMessages: messages
         });
+        if (await isAgentPaused(ticket.companyId, contact.id)) return true;
         if (orchestratedAudio.handled) {
           const reply = sanitizeAgentCustomerVisibleText(String(orchestratedAudio.reply || ""));
           if (reply) {
@@ -5948,6 +5954,19 @@ const handleMessage = async (
       console.log(`[DEBUG 2026] Ticket obtido/criado: ${result?.id}, Status: ${result?.status}`);
       return result;
     });
+
+    if (!isImported) await releaseImportedTicket(ticket);
+
+    if (!isImported && !isGroup && msg.key.fromMe) {
+      await noteShopPhoneReply({
+        companyId,
+        contactId: contact.id,
+        wid: msg.key.id,
+        body: bodyMessage,
+        msgType,
+        timestamp: Number(msg.messageTimestamp)
+      });
+    }
 
     if (!msg.key.fromMe && !isGroup && bodyMessage) {
       import("../CaptureServices/TrackingLinkService")

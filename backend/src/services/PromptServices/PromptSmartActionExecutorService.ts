@@ -1,4 +1,4 @@
-import { markAiHandoff } from "../WbotServices/aiHandoffState";
+import { markAiHandoff, markOrderClosed } from "../WbotServices/aiHandoffState";
 import { isInventoryActionTool } from "./isInventoryActionTool";
 import Ticket from "../../models/Ticket";
 import Contact from "../../models/Contact";
@@ -1855,6 +1855,8 @@ async function handleAvisarGrupoWhatsapp(
   logger.info(
     `[SMART ACTION] avisarGrupoWhatsapp enviado ticket=${ticket.id} whatsappId=${whatsappId} groupJid=${groupJid}`
   );
+
+  await markOrderClosed(ticket.id);
 
   // Pino de localização da loja ao cliente (best-effort; não bloqueia o restante).
   await sendStoreLocationToCustomer(ticket, contact, variables);

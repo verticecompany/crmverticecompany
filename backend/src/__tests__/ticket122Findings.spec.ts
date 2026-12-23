@@ -26,6 +26,8 @@ const ticketWith = (lastReply: string): any => ({
   }
 });
 
+jest.mock("../libs/cache", () => ({ __esModule: true, default: { get: jest.fn(), set: jest.fn() } }));
+
 describe("ticket 122", () => {
   it("deixa a pergunta voltar depois de uma digressão", () => {
     expect(shouldSendOutbound(DIA, ticketWith("A capa pode ser limpa com pano úmido."), 4).send).toBe(true);

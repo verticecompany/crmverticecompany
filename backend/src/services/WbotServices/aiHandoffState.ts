@@ -35,3 +35,24 @@ export const readAiHandoff = async (ticketId: number): Promise<AiHandoff | null>
     return null;
   }
 };
+
+const orderKey = (ticketId: number): string => `ai:order:closed:${ticketId}`;
+
+/** Marca o fim de um pedido: o resumo do próximo só lê mensagens posteriores. */
+export const markOrderClosed = async (ticketId: number): Promise<void> => {
+  try {
+    await cacheLayer.set(orderKey(ticketId), new Date().toISOString(), "EX", 30 * 24 * 60 * 60);
+  } catch (e) {
+    logger.warn(`[HANDOFF] falha ao marcar pedido fechado ticket=${ticketId}: ${e}`);
+  }
+};
+
+export const readOrderClosedAt = async (ticketId: number): Promise<Date | null> => {
+  try {
+    const raw = await cacheLayer.get(orderKey(ticketId));
+    return raw ? new Date(raw) : null;
+  } catch (e) {
+    logger.warn(`[HANDOFF] falha ao ler pedido fechado ticket=${ticketId}: ${e}`);
+    return null;
+  }
+};

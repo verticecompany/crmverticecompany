@@ -19,7 +19,9 @@
  * "não informado" só quando nenhuma camada encontrou o dado.
  */
 
+import { Op } from "sequelize";
 import Message from "../../models/Message";
+import { readOrderClosedAt } from "../WbotServices/aiHandoffState";
 import Prompt from "../../models/Prompt";
 import Ticket from "../../models/Ticket";
 import logger from "../../utils/logger";
@@ -59,10 +61,10 @@ function cleanStr(v: unknown, maxLen = 160): string {
 }
 
 /** Transcrição curta "Cliente: ..." / "Agente: ..." das últimas mensagens do ticket. */
-async function buildTranscript(ticketId: number, maxTurns = 20): Promise<string> {
+async function buildTranscript(ticketId: number, since: Date | null, maxTurns = 20): Promise<string> {
   try {
     const rows = await Message.findAll({
-      where: { ticketId },
+      where: since ? { ticketId, createdAt: { [Op.gt]: since } } : { ticketId },
       order: [["createdAt", "DESC"]],
       limit: maxTurns
     });
@@ -300,14 +302,66 @@ function regexExtractFields(
   return out;
 }
 
-/** "Amanha de manha. Coloca no pedido..." vira só "Amanha de manha". */
+const W = "(?![A-Za-zÀ-ÿ])";
+const L = "(?<![A-Za-zÀ-ÿ])";
+const TIME_ATOM = new RegExp(
+  L +
+    "(?:depois de amanh[aã]|hoje|amanh[aã]|(?:segunda|ter[cç]a|quarta|quinta|sexta)(?:-feira)?|s[aá]bado|domingo" +
+    "|(?:fim|final) de semana|semana que vem|pr[oó]xima semana|dia \\d{1,2}(?:/\\d{1,2})?|\\d{1,2}/\\d{1,2}" +
+    "|(?:(?:de|da|pela|na|[aà]) )?(?:manh[aã](?:zinha)?|tarde|noite)|cedo|meio[- ]dia|(?:depois|antes) do almo[cç]o" +
+    "|(?:[aà]s )?\\d{1,2} ?(?:h(?:\\d{2})?|:\\d{2}|horas?|da manh[aã]|da tarde|da noite)|[aà]s \\d{1,2})" +
+    W,
+  "gi"
+);
+const TIME_LEAD = new RegExp(
+  L +
+    "(?:pr[oó]xim[ao]|ess[ae]|nest[ae]|depois d[ae]s?|antes d[ae]s?|a partir d[ae]s?|at[eé](?: [aà]s)?|entre(?: as)?" +
+    "|(?:no )?(?:fim|final|come[cç]o|in[ií]cio) d[ae]|l[aá] pelas|pelas|umas|por volta d[ae]s?) $",
+  "i"
+);
+const TIME_GLUE = new RegExp(
+  "^(?:[ ,]|(?:de|da|na|no|pela|[aà]s?|e|ou|at[eé]|bem|mesmo|l[aá]|por volta|pelas|das|umas|depois|antes|que vem)" + W + ")*$",
+  "i"
+);
+
+/** Devolve só o trecho de dia e horário. "Vou amanhã de manhã, coloca que é teste" vira "amanhã de manhã". */
 export function trimDiaPeriodo(value: string): string {
-  const patterns = [...DIA_PATTERNS, ...PERIODO_PATTERNS].map(([re]) => re);
-  const hasTime = (s: string) =>
-    patterns.some(re => re.test(s)) || /\b\d{1,2}\s*(h|:\d{2})|\bdia\s+\d{1,2}\b/i.test(s);
-  const parts = value.split(/[.!?;\n]+/).map(p => p.trim()).filter(Boolean);
-  const relevant = parts.filter(hasTime);
-  return relevant.length ? relevant.join(", ") : value;
+  const spans: Array<[number, number]> = [];
+  for (const m of Array.from(value.matchAll(TIME_ATOM))) {
+    let start = m.index as number;
+    const end = start + m[0].length;
+    const lead = value.slice(0, start).match(TIME_LEAD);
+    if (lead) start -= lead[0].length;
+    const last = spans[spans.length - 1];
+    if (last && (start <= last[1] || TIME_GLUE.test(value.slice(last[1], start)))) last[1] = end;
+    else spans.push([start, end]);
+  }
+  if (!spans.length) return value;
+  // Com negação ("não posso amanhã, só sexta") cortar mudaria o sentido: mantém a frase.
+  if (/(?<![A-Za-zÀ-ÿ])n[aã]o(?![A-Za-zÀ-ÿ])/i.test(value)) return value;
+  return spans.map(([a, b]) => value.slice(a, b).trim()).join(", ");
+}
+
+const TIPO_CAPA_MENTION = /original|f[aá]brica|colorid|estampad|\blisa\b|premium|estilo|modelo da capa|tipo d[ea] capa|personaliz|esportiv|bordad/i;
+
+/**
+ * Descarta campo que o pedido atual não sustenta (herança de pedido anterior do mesmo
+ * contato, vinda da function-call ou da memória do agente).
+ */
+function dropUnsupportedFields(result: SummaryFields, transcript: string, hasPreviousOrder: boolean) {
+  if (!transcript) return;
+  const lines = transcript.split("\n");
+  const tipoSupported = lines.some(
+    (line, i) =>
+      TIPO_CAPA_MENTION.test(line) &&
+      (line.startsWith("Cliente:") ||
+        (line.includes("?") && lines.slice(i + 1).some(l => l.startsWith("Cliente:"))))
+  );
+  if (!tipoSupported) result.tipo_capa = "";
+  if (hasPreviousOrder) {
+    const clientText = lines.filter(l => l.startsWith("Cliente:")).join("\n");
+    if (!clientText.match(TIME_ATOM)) result.dia_periodo = "";
+  }
 }
 
 export async function resolveGroupNoticeSummaryFields(params: {
@@ -327,13 +381,15 @@ export async function resolveGroupNoticeSummaryFields(params: {
   // 2) knownFacts (memória conversacional já computada pelo orquestrador).
   mergeFromKnownFacts(result, params.knownFacts);
 
+  const since = await readOrderClosedAt(params.ticket.id);
+  const transcript = await buildTranscript(params.ticket.id, since, 20);
+  dropUnsupportedFields(result, transcript, !!since);
+
   const missingAfterKnown = SUMMARY_FIELD_KEYS.filter((k) => !result[k]);
   if (!missingAfterKnown.length) {
     result.dia_periodo = trimDiaPeriodo(result.dia_periodo);
     return result;
   }
-
-  const transcript = await buildTranscript(params.ticket.id, 20);
 
   // 3) extração por chamada a um modelo (JSON estruturado).
   const llmFields = await extractFieldsViaLlm(params.prompt, transcript, missingAfterKnown);
@@ -354,6 +410,7 @@ export async function resolveGroupNoticeSummaryFields(params: {
     }
   }
 
+  dropUnsupportedFields(result, transcript, !!since);
   result.dia_periodo = trimDiaPeriodo(result.dia_periodo);
   return result;
 }

@@ -71,7 +71,8 @@ export async function maybeSendHandoffAutoReply(params: {
   try {
     const text = substituteTransferCustomerName(
       asksPrice ? HANDOFF_PRICE_MESSAGE_TEMPLATE : HANDOFF_WAIT_MESSAGE_TEMPLATE,
-      contact?.name
+      // Só o primeiro nome que tenha letra ("Luiz Fiaux" vira "Luiz").
+      String(contact?.name || "").split(/\s+/).find(part => /[A-Za-zÀ-ÿ]/.test(part))
     );
     if (send) {
       await send(text);

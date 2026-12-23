@@ -1,4 +1,5 @@
 import { getAgentInventoryConfig } from "../InventoryServices/inventoryAgentHelpers";
+import { isAgentPaused } from "../WbotServices/agentPause";
 import Whatsapp from "../../models/Whatsapp";
 import logger from "../../utils/logger";
 import { substituteTransferCustomerName } from "../../helpers/assistantTransferIntent";
@@ -250,6 +251,7 @@ async function deliverOrchestratorReply(params: {
         reasons: [...new Set(blockedReasons)]
       }
     });
+    if (await isAgentPaused(params.ticket.companyId, params.contact.id)) return sent;
     const llmReply = sanitizeAgentCustomerVisibleText(String(reprocessed.reply || ""));
     if (reprocessed.handled && llmReply) {
       return deliverOrchestratorReply({
@@ -654,6 +656,7 @@ export async function handleAgentInboundMessage(job: { id?: string | number; dat
       contact,
       userText
     });
+    if (await isAgentPaused(ticket.companyId, contact.id)) return;
 
     if (orchestrated.handled) {
       let reply = sanitizeAgentCustomerVisibleText(String(orchestrated.reply || ""));

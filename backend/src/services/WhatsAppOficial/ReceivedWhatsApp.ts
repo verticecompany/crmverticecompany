@@ -7,6 +7,7 @@ import Whatsapp from "../../models/Whatsapp";
 import logger from "../../utils/logger";
 import Contact from "../../models/Contact";
 import { maybeSendHandoffAutoReply } from "../WbotServices/maybeSendHandoffAutoReply";
+import { releaseImportedTicket } from "../TicketServices/releaseImportedTicket";
 import FindOrCreateTicketService from "../TicketServices/FindOrCreateTicketService";
 import ShowTicketService from "../TicketServices/ShowTicketService";
 import CompaniesSettings from "../../models/CompaniesSettings";
@@ -552,6 +553,8 @@ export class ReceibedWhatsAppService {
         false,
         settings
       );
+
+      await releaseImportedTicket(ticket);
 
       logger.info(
         `[WHATSAPP OFICIAL] ticket pronto id=${ticket.id} status=${ticket.status} contact=${contact.id} conn=${whatsapp.id}`

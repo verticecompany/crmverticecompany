@@ -5,6 +5,8 @@ import {
   runReengagementJob
 } from "../services/AgentProactiveServices/runProactiveJobs";
 
+import { runNoReplyFollowUpJob } from "../services/AgentProactiveServices/noReplyFollowUp";
+
 const CronJob = require("cron").CronJob;
 
 const TZ = "America/Sao_Paulo";
@@ -38,6 +40,16 @@ export function initializeAgentProactiveJobs(): void {
     "0 0 10 * * 1",
     () => {
       void runReengagementJob().catch(e => logger.error("[REENGAGEMENT] Cron erro:", e));
+    },
+    null,
+    true,
+    TZ
+  );
+
+  new CronJob(
+    "0 */10 * * * *",
+    () => {
+      void runNoReplyFollowUpJob().catch(e => logger.error("[FOLLOW-UP-4H] Cron erro:", e));
     },
     null,
     true,
