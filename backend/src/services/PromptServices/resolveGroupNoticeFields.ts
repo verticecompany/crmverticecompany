@@ -316,16 +316,34 @@ const TIME_ATOM = new RegExp(
 const TIME_LEAD = new RegExp(
   L +
     "(?:pr[oó]xim[ao]|ess[ae]|nest[ae]|depois d[ae]s?|antes d[ae]s?|a partir d[ae]s?|at[eé](?: [aà]s)?|entre(?: as)?" +
-    "|(?:no )?(?:fim|final|come[cç]o|in[ií]cio) d[ae]|l[aá] pelas|pelas|umas|por volta d[ae]s?) $",
+    "|(?:no )?(?:fim|final|come[cç]o|in[ií]cio)(?: d[ae])?|l[aá] pelas|pelas|umas|por volta d[ae]s?) $",
   "i"
 );
 const TIME_GLUE = new RegExp(
-  "^(?:[ ,]|(?:de|da|na|no|pela|[aà]s?|e|ou|at[eé]|bem|mesmo|l[aá]|por volta|pelas|das|umas|depois|antes|que vem)" + W + ")*$",
+  "^(?:[ ,]|(?:de|da|na|no|ao|pela|[aà]s?|e|ou|at[eé]|bem|mesmo|l[aá]|por volta|pelas|das|umas|depois|antes|que vem)" + W + ")*$",
   "i"
 );
 
 /** Devolve só o trecho de dia e horário. "Vou amanhã de manhã, coloca que é teste" vira "amanhã de manhã". */
 export function trimDiaPeriodo(value: string): string {
+  const affirmed: string[] = [];
+  const negated: string[] = [];
+  // Frase por frase: "Não sei o tipo ainda. Vou amanhã" não nega o dia.
+  for (const sentence of value.split(/[.!?;\n]+/)) {
+    const found = daySpans(sentence);
+    if (!found.length) continue;
+    // Negação no mesmo pedaço do dia ("não posso amanhã, só sexta"): cortar mudaria o sentido.
+    const negatesDay = sentence.split(",").some(clause => NEGATION.test(clause) && daySpans(clause).length);
+    if (negatesDay) negated.push(sentence.trim());
+    else affirmed.push(...found);
+  }
+  const kept = affirmed.length ? affirmed : negated;
+  return kept.length ? kept.join(", ") : value;
+}
+
+const NEGATION = /(?<![A-Za-zÀ-ÿ])n[aã]o(?![A-Za-zÀ-ÿ])/i;
+
+function daySpans(value: string): string[] {
   const spans: Array<[number, number]> = [];
   for (const m of Array.from(value.matchAll(TIME_ATOM))) {
     let start = m.index as number;
@@ -336,10 +354,7 @@ export function trimDiaPeriodo(value: string): string {
     if (last && (start <= last[1] || TIME_GLUE.test(value.slice(last[1], start)))) last[1] = end;
     else spans.push([start, end]);
   }
-  if (!spans.length) return value;
-  // Com negação ("não posso amanhã, só sexta") cortar mudaria o sentido: mantém a frase.
-  if (/(?<![A-Za-zÀ-ÿ])n[aã]o(?![A-Za-zÀ-ÿ])/i.test(value)) return value;
-  return spans.map(([a, b]) => value.slice(a, b).trim()).join(", ");
+  return spans.map(([a, b]) => value.slice(a, b).trim());
 }
 
 const TIPO_CAPA_MENTION = /original|f[aá]brica|colorid|estampad|\blisa\b|premium|estilo|modelo da capa|tipo d[ea] capa|personaliz|esportiv|bordad/i;

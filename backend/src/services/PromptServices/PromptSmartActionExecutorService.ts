@@ -1,4 +1,5 @@
 import { markAiHandoff, markOrderClosed } from "../WbotServices/aiHandoffState";
+import { resolveWaPhone } from "../../helpers/resolveWaPhone";
 import { isInventoryActionTool } from "./isInventoryActionTool";
 import Ticket from "../../models/Ticket";
 import Contact from "../../models/Contact";
@@ -1612,18 +1613,6 @@ function withNaoInformadoFallback(vars: Record<string, string>, keys: string[]):
   return out;
 }
 
-/**
- * Normaliza um telefone para uso em link wa.me: só dígitos, com DDI 55 na frente.
- * Números deste CRM já costumam vir como dígitos com 55 (ver tickets 31/37 — nunca
- * reescrever o wa_id), então aqui só limpamos caracteres não numéricos e garantimos
- * o prefixo 55 quando ausente (não dobramos se já tiver).
- */
-function normalizePhoneForWaLink(value: unknown): string {
-  const digits = sanitizeActionString(value, 40).replace(/\D/g, "");
-  if (!digits) return "";
-  return digits.startsWith("55") ? digits : `55${digits}`;
-}
-
 function renderGroupNoticeTemplate(template: string, vars: Record<string, string>): string {
   return String(template || "").replace(/\{\{\s*([a-zA-Z_]+)\s*\}\}|\{\s*([a-zA-Z_]+)\s*\}/g, (_match, a, b) => {
     const key = String(a || b || "").trim().toLowerCase();
@@ -1772,8 +1761,6 @@ async function handleAvisarGrupoWhatsapp(
   }
 
   const nome = firstNonEmpty(variables?.nome, variables?.contactName, contact?.name) || "Cliente";
-  const telefone =
-    firstNonEmpty(variables?.telefone, variables?.contactPhone, variables?.phone, contact?.number) || "";
   let resumo = firstNonEmpty(
     variables?.resumo,
     variables?.resumoPedido,
@@ -1826,14 +1813,18 @@ async function handleAvisarGrupoWhatsapp(
 
   const hasCustomTemplate = !!sanitizeActionString(variables?.messageTemplate, 4000);
   const template = sanitizeActionString(variables?.messageTemplate, 4000) || DEFAULT_GROUP_NOTICE_TEMPLATE;
-  const telefoneWa = normalizePhoneForWaLink(telefone);
+  const telefoneWa = await resolveWaPhone(ticket, contact, variables?.telefone, variables?.phone);
   const templateVars = hasCustomTemplate
     ? { nome, telefone: telefoneWa, resumo, link, carro, lugares_banco: lugaresBanco, material, tipo_capa: tipoCapa, dia_periodo: diaPeriodo }
     : withNaoInformadoFallback(
         { nome, telefone: telefoneWa, carro, lugares_banco: lugaresBanco, material, tipo_capa: tipoCapa, dia_periodo: diaPeriodo },
         ["carro", "lugares_banco", "material", "tipo_capa", "dia_periodo"]
       );
-  const text = renderGroupNoticeTemplate(template, templateVars);
+  let text = renderGroupNoticeTemplate(template, templateVars);
+  if (!telefoneWa) {
+    // Nunca manda link quebrado para o grupo.
+    text = text.replace(/https:\/\/wa\.me\/(?!\d)/g, "número não disponível, abra a conversa no CRM");
+  }
 
   try {
     const wbot = await getWbot(whatsappId);
@@ -1916,7 +1907,7 @@ export async function notifyWaitingGroupForAgentStall(
       return false;
     }
     const nome = firstNonEmpty(contact?.name) || "Cliente";
-    const telefoneWa = normalizePhoneForWaLink(contact?.number);
+    const telefoneWa = await resolveWaPhone(ticket, contact);
     // Sem link/preview do CRM: o motivo técnico fica só no log (reason), nunca no
     // grupo — o Marionildo só precisa saber que tem cliente esperando e chamar.
     const text = [
@@ -1988,7 +1979,7 @@ export async function reportAbandonedTicketIfConfigured(ticket: Ticket): Promise
     const contact =
       (ticket as any).contact || (await Contact.findByPk(ticket.contactId).catch(() => null));
     const nome = firstNonEmpty(contact?.name) || "Cliente";
-    const telefoneWa = normalizePhoneForWaLink(contact?.number);
+    const telefoneWa = await resolveWaPhone(ticket, contact);
 
     const knownFacts =
       agentState.conversationalMemory && typeof agentState.conversationalMemory === "object"
