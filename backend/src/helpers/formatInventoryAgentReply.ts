@@ -37,6 +37,15 @@ export type AgentInventoryReplyConfig = {
   documentName?: string;
   resumeHint?: boolean;
   resumeHintText?: string;
+  /**
+   * Pedido de 29/12/2026 (Auto Capas Avenidas): quando o preço final depende de
+   * medição/instalação (varia por carro, material etc.), não dá pra afirmar um valor
+   * fechado no chat. Com priceDisplayMode "starting_from", em vez do preço exato do
+   * produto, respondemos "a partir de R$ {startingFromPriceFloor}". Default "exact"
+   * preserva o comportamento atual (preço real do inventário) para quem já usa isso.
+   */
+  priceDisplayMode?: "exact" | "starting_from";
+  startingFromPriceFloor?: number;
 };
 
 export type AgentInventoryConfigFull = {
@@ -162,6 +171,8 @@ export function normalizeInventoryReplyConfig(
     | "documentName"
     | "resumeHint"
     | "resumeHintText"
+    | "priceDisplayMode"
+    | "startingFromPriceFloor"
   >
 > {
   const r = raw && typeof raw === "object" ? raw : {};
@@ -199,7 +210,11 @@ export function normalizeInventoryReplyConfig(
     documentUrl: String(r.documentUrl || "").trim(),
     documentName: String(r.documentName || "documento").trim() || "documento",
     resumeHint: r.resumeHint !== false,
-    resumeHintText: String(r.resumeHintText || "Quando quiser, seguimos de onde paramos.").trim()
+    resumeHintText: String(r.resumeHintText || "Quando quiser, seguimos de onde paramos.").trim(),
+    priceDisplayMode: r.priceDisplayMode === "starting_from" ? "starting_from" : "exact",
+    startingFromPriceFloor: Number.isFinite(Number(r.startingFromPriceFloor))
+      ? Number(r.startingFromPriceFloor)
+      : 200
   };
 }
 
@@ -290,7 +305,10 @@ export function formatInventoryProductReply(
   replyCfg?: AgentInventoryReplyConfig | null
 ): string {
   const cfg = normalizeInventoryReplyConfig(replyCfg);
-  const price = formatMoneyBRL(product.price, product.currency);
+  const price =
+    cfg.priceDisplayMode === "starting_from"
+      ? `a partir de ${formatMoneyBRL(cfg.startingFromPriceFloor, product.currency)}`
+      : formatMoneyBRL(product.price, product.currency);
   const estoqueStatus = product.available ? product.availabilityLabel : "esgotado";
   const estoqueFrase = cfg.includeStock
     ? product.available
@@ -380,7 +398,11 @@ export function formatInventoryCatalogReply(
     return "Não encontrei produtos disponíveis no inventário vinculado a este atendimento.";
   }
   const lines = products.slice(0, 12).map((p, i) => {
-    const price = cfg.includePrice ? formatMoneyBRL(p.price, p.currency) : "";
+    const price = cfg.includePrice
+      ? cfg.priceDisplayMode === "starting_from"
+        ? `a partir de ${formatMoneyBRL(cfg.startingFromPriceFloor, p.currency)}`
+        : formatMoneyBRL(p.price, p.currency)
+      : "";
     const stock = cfg.includeStock ? (p.available ? p.availabilityLabel : "esgotado") : "";
     const sku = cfg.includeSku && p.sku ? ` (SKU ${p.sku})` : "";
     return `${i + 1}. *${p.name}*${sku}${price ? ` — ${price}` : ""}${stock ? ` — ${stock}` : ""}`;
