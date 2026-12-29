@@ -1852,6 +1852,26 @@ async function handleAvisarGrupoWhatsapp(
   // Pino de localização da loja ao cliente (best-effort; não bloqueia o restante).
   await sendStoreLocationToCustomer(ticket, contact, variables);
 
+  // Pedido de 29/12/2026 (Auto Capas Avenidas): por padrão esta ação transfere o
+  // ticket e encerra o bot (useIntegration/isBot = false), deixando o cliente mudo
+  // até um humano assumir. Quando a ação é configurada com
+  // variables.manterBotAposAviso === true, pulamos a transferência: o grupo é só
+  // avisado (FYI operacional), o bot continua no comando da conversa e segue
+  // conduzindo o atendimento sozinho até o fim (confirmar pedido, prazo, local etc.),
+  // sem depender de alguém do time responder. Default false preserva o comportamento
+  // atual para todos os outros agentes/clientes que já usam esta ação.
+  const manterBotAposAviso = variables?.manterBotAposAviso === true;
+  if (manterBotAposAviso) {
+    logger.info(
+      `[SMART ACTION] avisarGrupoWhatsapp: manterBotAposAviso ativo, bot segue conduzindo — ticket ${ticket.id}`
+    );
+    return {
+      success: true,
+      message: "",
+      data: { groupJid, whatsappId, text, transfer: null, manterBotAposAviso: true }
+    };
+  }
+
   // Transfere o ticket (fila/usuário configurados) e encerra o bot, sem alterar a
   // conexão do próprio ticket (não repassamos whatsappId aqui — esse campo em
   // handleTransferirChamado trocaria o canal do ticket, o que não é o objetivo).
