@@ -1805,6 +1805,46 @@ async function handleAvisarGrupoWhatsapp(
     resumo = await buildConversationSummary(ticket, 12);
   }
 
+  // Pedido de 29/12/2026 (Auto Capas Avenidas): "sempre feche o atendimento pegando
+  // todos os dados necessários e encaminhando para o Marionildo" + "não quero cliente
+  // esperando resposta, sempre tenha uma resposta, conduzindo para colher os dados".
+  // Quando a ação é configurada com variables.exigirDadosAntesDeFechar === true, só
+  // avisamos o grupo/fechamos o atendimento se todos os campos obrigatórios já foram
+  // coletados. Faltando algum, NÃO enviamos nada ao grupo e devolvemos success:false —
+  // isso faz o orquestrador continuar a conversa com o cliente (nunca fica mudo),
+  // pedindo exatamente o dado que falta, em vez de transferir/fechar incompleto.
+  // Default false preserva o comportamento atual para quem já usa esta ação.
+  const exigirDadosAntesDeFechar = variables?.exigirDadosAntesDeFechar === true;
+  if (exigirDadosAntesDeFechar) {
+    const requiredFieldLabels: Record<string, string> = {
+      carro: "o modelo do carro",
+      lugares_banco: "a quantidade de lugares do banco",
+      material: "o material escolhido",
+      tipo_capa: "o tipo de capa",
+      dia_periodo: "o dia/período combinado"
+    };
+    const requiredValues: Record<string, string | undefined> = {
+      carro,
+      lugares_banco: lugaresBanco,
+      material,
+      tipo_capa: tipoCapa,
+      dia_periodo: diaPeriodo
+    };
+    const faltando = Object.entries(requiredValues)
+      .filter(([, v]) => !v || !String(v).trim())
+      .map(([k]) => requiredFieldLabels[k]);
+    if (faltando.length) {
+      logger.info(
+        `[SMART ACTION] avisarGrupoWhatsapp: dados incompletos, mantendo conversa para coletar (${faltando.join(", ")}) — ticket ${ticket.id}`
+      );
+      return {
+        success: false,
+        message: `Dados incompletos para fechar o atendimento (faltando: ${faltando.join(", ")}).`,
+        data: { missingFields: faltando }
+      };
+    }
+  }
+
   const frontendBase = String(process.env.FRONTEND_URL || "").replace(/\/$/, "");
   const ticketUuid = String((ticket as any).uuid || "").trim();
   const link = frontendBase && ticketUuid
