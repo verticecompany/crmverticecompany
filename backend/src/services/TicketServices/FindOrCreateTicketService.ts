@@ -19,6 +19,10 @@ import { runWithTicketLock } from "../../helpers/metaTicketLock";
 
 const OPEN_STATUSES = ["open", "pending", "group", "chatbot", "nps", "lgpd"] as const;
 
+// Pedido de 31/12/2026: bot automático só para contato cadastrado a partir de hoje,
+// 2026-12-31 00:00 America/Sao_Paulo (= 03:00 UTC, sem horário de verão no Brasil).
+const NEW_CONTACTS_BOT_CUTOFF = new Date("2026-12-31T03:00:00.000Z");
+
 /** Fecha tickets abertos extras do mesmo contato/conexão (race de webhook). Mantém o mais antigo. */
 const keepOldestOpenTicket = async (params: {
   contactId: number;
@@ -115,9 +119,21 @@ const FindOrCreateTicketService = async (
     ? { isAd: true, source: "ctwa", referral: adReferral, capturedAt: new Date().toISOString() }
     : null;
 
+  // Pedido de 31/12/2026 (Auto Capas Avenidas): "para de entrar em contato com os números
+  // antigos, somente com os que entrarem a partir de hoje, em todos [os números/conexões]".
+  // O bot automático só assume quando o CONTATO em si é novo (cadastro criado a partir de
+  // hoje); contato já existente no CRM antes disso sempre fica aguardando um humano aceitar,
+  // em qualquer conexão — independe de onlyBotForAds/anúncio, que continua valendo por cima
+  // disso para quem também exige referral de anúncio.
+  const effectiveContactForNewCheck = groupContact || contact;
+  const contactIsNew =
+    !!effectiveContactForNewCheck?.createdAt &&
+    new Date(effectiveContactForNewCheck.createdAt as any).getTime() >=
+      NEW_CONTACTS_BOT_CUTOFF.getTime();
+
   /** IA na conexão: Prompt (GPT/Claude em /prompts) ou multi-agente Claude (anthropicMultiAgentId). */
   const connectionLevelAi =
-    whatsappHasConnectionAgent(whatsapp) && (!whatsappOnlyBotForAds || cameFromAd);
+    whatsappHasConnectionAgent(whatsapp) && (!whatsappOnlyBotForAds || cameFromAd) && contactIsNew;
 
   // Colapsa duplicatas abertas antes de reutilizar (webhook Meta / multi-worker).
   let ticket = await keepOldestOpenTicket({
@@ -157,7 +173,7 @@ const FindOrCreateTicketService = async (
       const connectionLevelAiRaw = whatsappHasConnectionAgent(whatsapp);
       const ticketIsAd = cameFromAd || !!(ticket.attribution as any)?.isAd;
       const connectionLevelAi =
-        connectionLevelAiRaw && (!whatsappOnlyBotForAds || ticketIsAd);
+        connectionLevelAiRaw && (!whatsappOnlyBotForAds || ticketIsAd) && contactIsNew;
 
       if (attributionData && !(ticket.attribution as any)?.isAd) {
         updateData.attribution = attributionData;
@@ -274,7 +290,7 @@ const FindOrCreateTicketService = async (
       console.log(`[RDS-TICKET] Reabrindo último ticket ID=${lastTicket.id} (status=${lastTicket.status}) em vez de criar outro`);
       const lastTicketIsAd = cameFromAd || !!(lastTicket.attribution as any)?.isAd;
       const reopenAi =
-        whatsappHasConnectionAgent(whatsapp) && (!whatsappOnlyBotForAds || lastTicketIsAd);
+        whatsappHasConnectionAgent(whatsapp) && (!whatsappOnlyBotForAds || lastTicketIsAd) && contactIsNew;
       await lastTicket.update({
         status: (!isNil(safeSettings.enableLGPD) && openAsLGPD && !groupContact)
           ? "lgpd"
