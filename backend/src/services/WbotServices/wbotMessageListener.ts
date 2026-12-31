@@ -4646,6 +4646,21 @@ const handleOpenAi = async (
         } catch (e) {
           logger.warn(`[AGENT-ORCH] falha ao desligar bot por contraparte automatizada ticket=${ticket.id}`, e as any);
         }
+        // Pedido de 31/12/2026: desligar só o ticket não basta — quando o contato reabre
+        // (nova mensagem do menu automatizado dele), um ticket novo é criado e o bot
+        // voltaria a responder e a avisar o grupo de novo. disableBot fica no Contact,
+        // sobrevive a qualquer reabertura/novo ticket e já é respeitado em todos os
+        // pontos de entrada do agente (handleOpenAi, WhatsApp oficial, etc.).
+        try {
+          if (contact && !contact.disableBot) {
+            await contact.update({ disableBot: true });
+            logger.warn(
+              `[AGENT-ORCH] contact ${contact.id} marcado disableBot=true (contraparte automatizada detectada, ticket ${ticket.id})`
+            );
+          }
+        } catch (e) {
+          logger.warn(`[AGENT-ORCH] falha ao marcar disableBot no contato do ticket=${ticket.id}`, e as any);
+        }
         try {
           await clearStallNotice(ticket);
         } catch {
