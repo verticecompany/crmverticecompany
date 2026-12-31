@@ -823,6 +823,21 @@ export const CRM_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
   {
     type: "function",
     function: {
+      name: "update_connection_settings",
+      description: "Atualiza configurações de automação de uma conexão WhatsApp específica (use list_connections para achar o whatsappId). Hoje só suporta onlyBotForAds: quando true, o bot/IA só assume automaticamente tickets de quem chegou clicando num anúncio (Click-to-WhatsApp da Meta); quem não veio de anúncio fica aguardando atendimento humano.",
+      parameters: {
+        type: "object",
+        properties: {
+          whatsappId: { type: "number", description: "ID da conexão WhatsApp (campo whatsappId de list_connections)" },
+          onlyBotForAds: { type: "boolean", description: "true = bot só atende quem veio de anúncio; false = bot atende todo mundo (comportamento padrão)" }
+        },
+        required: ["whatsappId", "onlyBotForAds"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "generate_file",
       description: "Gera um arquivo para o usuário (PDF, Excel, JSON, Apresentação ou Imagem). SEMPRE pergunte ao usuário se deseja gerar o arquivo antes de chamar. Use para relatórios, planilhas, documentos, PDFs, apresentações (slides), diagramas e imagens descritivas.",
       parameters: {
@@ -2286,6 +2301,23 @@ export async function executeAiBrainCrmTool(
             "SEMPRE pergunte ao usuário qual conexão usar antes de send_message. Passe o whatsappId escolhido. Preferir conexões com readyToSend=true; se escolher uma com readyToSend=false, avise que pode precisar reconectar em Conexões.",
           choicesForUser: formatConnectionsForUserChoice(messaging),
           data: messaging
+        });
+      }
+
+      case "update_connection_settings": {
+        const whatsappId = Number(args.whatsappId);
+        if (!whatsappId) {
+          return JSON.stringify({ success: false, error: "whatsappId é obrigatório. Use list_connections para achar o id." });
+        }
+        const whatsapp = await Whatsapp.findOne({ where: { id: whatsappId, companyId } });
+        if (!whatsapp) {
+          return JSON.stringify({ success: false, error: "Conexão não encontrada para esta empresa." });
+        }
+        await whatsapp.update({ onlyBotForAds: !!args.onlyBotForAds });
+        return JSON.stringify({
+          success: true,
+          message: `Conexão "${whatsapp.name}" atualizada: onlyBotForAds=${!!args.onlyBotForAds}.`,
+          data: { id: whatsapp.id, name: whatsapp.name, onlyBotForAds: !!args.onlyBotForAds }
         });
       }
 
