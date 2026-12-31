@@ -600,7 +600,8 @@ export const CRM_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
     type: "function",
     function: {
       name: "update_contact",
-      description: "Atualiza contato existente (nome, telefone, email).",
+      description:
+        "Atualiza contato existente (nome, telefone, email). Use disableBot:true para desligar o bot/IA permanentemente para este contato (sobrevive a reabertura de ticket, diferente de stop_bot_for_ticket que só vale pro ticket atual) — use quando descobrir que o número é outro bot/chatbot automatizado do outro lado, ou quando o usuário pedir para parar de vez com aquele contato.",
       parameters: {
         type: "object",
         properties: {
@@ -608,7 +609,8 @@ export const CRM_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
           search: { type: "string" },
           name: { type: "string" },
           number: { type: "string" },
-          email: { type: "string" }
+          email: { type: "string" },
+          disableBot: { type: "boolean" }
         }
       }
     }
@@ -1909,13 +1911,22 @@ export async function executeAiBrainCrmTool(
           contactData: {
             name: args.name,
             number: args.number,
-            email: args.email
+            email: args.email,
+            disableBot: args.disableBot
           }
         });
         return JSON.stringify({
           success: true,
-          message: `Contato "${updated.name}" atualizado (ID: ${updated.id})`,
-          data: { id: updated.id, name: updated.name, number: updated.number, email: updated.email }
+          message: `Contato "${updated.name}" atualizado (ID: ${updated.id})${
+            args.disableBot === true ? " — bot desligado permanentemente para este contato" : ""
+          }${args.disableBot === false ? " — bot reativado para este contato" : ""}`,
+          data: {
+            id: updated.id,
+            name: updated.name,
+            number: updated.number,
+            email: updated.email,
+            disableBot: (updated as any).disableBot
+          }
         });
       }
 
