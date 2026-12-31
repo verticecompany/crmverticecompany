@@ -1,19 +1,20 @@
 jest.mock("../models/Ticket", () => ({ __esModule: true, default: { findByPk: jest.fn().mockResolvedValue(null) } }));
 
-import { claimStallNotice, clearStallNotice, STALL_RENOTIFY_AFTER_MS } from "../services/WbotServices/agentStallState";
+import { claimStallNotice, clearStallNotice } from "../services/WbotServices/agentStallState";
 import { isGeminiGoogleSearchEnabled } from "../providers/gemini/utils/geminiGoogleSearch";
 import { substituteTransferCustomerName } from "../helpers/assistantTransferIntent";
 
 describe("aviso de travada uma vez só", () => {
   const ticket = { id: 122, dataWebhook: null } as any;
 
-  it("avisa uma vez, libera após resposta e após 30 minutos", async () => {
+  it("avisa uma vez e só libera de novo depois que o agente responder de verdade", async () => {
     const t0 = 1_000_000;
     expect(claimStallNotice(ticket, t0)).toBe(true);
     expect(claimStallNotice(ticket, t0 + 1_000)).toBe(false);
+    // nunca libera sozinho por tempo (nem depois de horas) — só clearStallNotice libera
+    expect(claimStallNotice(ticket, t0 + 6 * 60 * 60 * 1000)).toBe(false);
     await clearStallNotice(ticket);
     expect(claimStallNotice(ticket, t0 + 2_000)).toBe(true);
-    expect(claimStallNotice(ticket, t0 + 2_000 + STALL_RENOTIFY_AFTER_MS)).toBe(true);
   });
 
   it("respeita o aviso salvo antes de um deploy", () => {

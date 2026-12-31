@@ -336,6 +336,26 @@ const getTypeMessage = (msg: proto.IWebMessageInfo): string => {
  * "referral" que a API oficial manda. Procura em alguns tipos comuns em vez de um só,
  * porque o contextInfo fica aninhado de forma diferente conforme o tipo da mensagem.
  */
+/**
+ * Pedido de 31/12/2026 (Auto Capas Avenidas): "quando for outro bot conversando com
+ * você, para de responder". Sinal forte de que quem está do outro lado é um chatbot
+ * de empresa (não um cliente de verdade): menu de botões com ids em formato UUID
+ * (ex: "*1f180fe9-0514-4f19-8b76-9ed606a4e9d9* - Já sou cliente"), que é como o
+ * Baileys/WhatsApp formata a resposta de um fluxo automatizado de outra empresa.
+ * Texto normal de cliente nunca contém isso.
+ */
+const AUTOMATED_COUNTERPART_UUID_RE =
+  /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i;
+const looksLikeAutomatedCounterpart = (text: string): boolean => {
+  if (!text) return false;
+  const hasUuidOptionIds = AUTOMATED_COUNTERPART_UUID_RE.test(text);
+  if (!hasUuidOptionIds) return false;
+  return (
+    /\[BUTTON\]/i.test(text) ||
+    /escolha uma das op[cç][oõ]es|toque no bot[aã]o|menu principal/i.test(text)
+  );
+};
+
 const extractBaileysAdReferral = (msg: any): Record<string, any> | null => {
   try {
     const candidates = [
@@ -4615,6 +4635,23 @@ const handleOpenAi = async (
           });
           return true;
         }
+      }
+
+      if (looksLikeAutomatedCounterpart(bodyMessage)) {
+        logger.warn(
+          `[AGENT-ORCH] ticket ${ticket.id}: contraparte parece ser outro bot (menu com ids UUID) — parando de responder, sem avisar grupo.`
+        );
+        try {
+          await ticket.update({ isBot: false, useIntegration: false, integrationId: null });
+        } catch (e) {
+          logger.warn(`[AGENT-ORCH] falha ao desligar bot por contraparte automatizada ticket=${ticket.id}`, e as any);
+        }
+        try {
+          await clearStallNotice(ticket);
+        } catch {
+          /* best-effort */
+        }
+        return true;
       }
 
       if (
