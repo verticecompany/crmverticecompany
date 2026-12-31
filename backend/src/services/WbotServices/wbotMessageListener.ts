@@ -329,6 +329,31 @@ const getTypeMessage = (msg: proto.IWebMessageInfo): string => {
   }
   return msgType;
 };
+/**
+ * Pedido de 31/12/2026 (Auto Capas Avenidas): sinal de que o cliente chegou clicando num
+ * anúncio (Click-to-WhatsApp da Meta). No WhatsApp comum (Baileys) isso aparece como
+ * contextInfo.externalAdReply dentro do tipo de mensagem recebido, ao invés do campo
+ * "referral" que a API oficial manda. Procura em alguns tipos comuns em vez de um só,
+ * porque o contextInfo fica aninhado de forma diferente conforme o tipo da mensagem.
+ */
+const extractBaileysAdReferral = (msg: any): Record<string, any> | null => {
+  try {
+    const candidates = [
+      msg?.message?.extendedTextMessage?.contextInfo?.externalAdReply,
+      msg?.message?.imageMessage?.contextInfo?.externalAdReply,
+      msg?.message?.videoMessage?.contextInfo?.externalAdReply,
+      msg?.message?.buttonsMessage?.contextInfo?.externalAdReply,
+      msg?.message?.listResponseMessage?.contextInfo?.externalAdReply,
+      msg?.message?.templateMessage?.contextInfo?.externalAdReply,
+      msg?.message?.conversation?.contextInfo?.externalAdReply
+    ];
+    const found = candidates.find(c => c && typeof c === "object");
+    return found ? { ...found } : null;
+  } catch {
+    return null;
+  }
+};
+
 const getAd = (msg: any): string => {
   if (
     msg.key.fromMe &&
@@ -5949,7 +5974,10 @@ const handleMessage = async (
         "whatsapp",
         isImported,
         false,
-        settings
+        settings,
+        undefined,
+        false,
+        extractBaileysAdReferral(msg)
       );
       console.log(`[DEBUG 2026] Ticket obtido/criado: ${result?.id}, Status: ${result?.status}`);
       return result;

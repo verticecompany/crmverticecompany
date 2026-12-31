@@ -74,7 +74,14 @@ const FindOrCreateTicketService = async (
   isForward?: boolean,
   settings?: any,
   isTransfered?: boolean,
-  isCampaign: boolean = false
+  isCampaign: boolean = false,
+  /**
+   * Pedido de 31/12/2026 (Auto Capas Avenidas): "deixa o chatbot funcionando somente para
+   * quem entra em contato pelo anúncio". Quando a mensagem atual trouxe sinal de Click-to-WhatsApp
+   * (referral da Meta, oficial ou via externalAdReply no app comum), repassa aqui para o ticket
+   * guardar a atribuição e, se a conexão exigir isso (whatsapp.onlyBotForAds), liberar o bot.
+   */
+  adReferral: Record<string, any> | null = null
 ): Promise<Ticket> => {
   const contactId = groupContact ? groupContact.id : contact.id;
   const lockKey = `findOrCreateTicket:${companyId}:${whatsapp.id}:${contactId}`;
@@ -100,8 +107,17 @@ const FindOrCreateTicketService = async (
 
   console.log(`[DEBUG 2026] Buscando tickets para contactId=${contactId}, companyId=${companyId}, whatsappId=${whatsapp.id}`);
 
+  // Pedido de 31/12/2026: com onlyBotForAds ligado nesta conexão, o bot só assume
+  // automaticamente quando há sinal de anúncio (nesta mensagem ou já registrado no ticket).
+  const whatsappOnlyBotForAds = !!(whatsapp as any).onlyBotForAds;
+  const cameFromAd = !!adReferral;
+  const attributionData = cameFromAd
+    ? { isAd: true, source: "ctwa", referral: adReferral, capturedAt: new Date().toISOString() }
+    : null;
+
   /** IA na conexão: Prompt (GPT/Claude em /prompts) ou multi-agente Claude (anthropicMultiAgentId). */
-  const connectionLevelAi = whatsappHasConnectionAgent(whatsapp);
+  const connectionLevelAi =
+    whatsappHasConnectionAgent(whatsapp) && (!whatsappOnlyBotForAds || cameFromAd);
 
   // Colapsa duplicatas abertas antes de reutilizar (webhook Meta / multi-worker).
   let ticket = await keepOldestOpenTicket({
@@ -138,7 +154,14 @@ const FindOrCreateTicketService = async (
       const aiIntegrationActive =
         !!ticket.useIntegration && isAIWebhook && !ticket.userId;
 
-      const connectionLevelAi = whatsappHasConnectionAgent(whatsapp);
+      const connectionLevelAiRaw = whatsappHasConnectionAgent(whatsapp);
+      const ticketIsAd = cameFromAd || !!(ticket.attribution as any)?.isAd;
+      const connectionLevelAi =
+        connectionLevelAiRaw && (!whatsappOnlyBotForAds || ticketIsAd);
+
+      if (attributionData && !(ticket.attribution as any)?.isAd) {
+        updateData.attribution = attributionData;
+      }
 
       // Após Aceitar (humano com isBot=false), não reativar IA na próxima mensagem do cliente.
       if (isHumanAttendantTicket(ticket)) {
@@ -249,6 +272,9 @@ const FindOrCreateTicketService = async (
 
     if (lastTicket && lastTicket.status !== "nps") {
       console.log(`[RDS-TICKET] Reabrindo último ticket ID=${lastTicket.id} (status=${lastTicket.status}) em vez de criar outro`);
+      const lastTicketIsAd = cameFromAd || !!(lastTicket.attribution as any)?.isAd;
+      const reopenAi =
+        whatsappHasConnectionAgent(whatsapp) && (!whatsappOnlyBotForAds || lastTicketIsAd);
       await lastTicket.update({
         status: (!isNil(safeSettings.enableLGPD) && openAsLGPD && !groupContact)
           ? "lgpd"
@@ -256,9 +282,12 @@ const FindOrCreateTicketService = async (
         unreadMessages,
         userId: null,
         queueId: null,
-        isBot: groupContact ? false : connectionLevelAi,
-        useIntegration: !groupContact && connectionLevelAi,
-        integrationId: !groupContact && connectionLevelAi ? lastTicket.integrationId : null
+        isBot: groupContact ? false : reopenAi,
+        useIntegration: !groupContact && reopenAi,
+        integrationId: !groupContact && reopenAi ? lastTicket.integrationId : null,
+        ...(attributionData && !(lastTicket.attribution as any)?.isAd
+          ? { attribution: attributionData }
+          : {})
       });
       ticket = lastTicket;
     }
@@ -285,7 +314,8 @@ const FindOrCreateTicketService = async (
       useIntegration: !groupContact && connectionLevelAi ? true : false,
       channel,
       imported: isImported ? new Date() : null,
-      isActiveDemand: false
+      isActiveDemand: false,
+      ...(attributionData ? { attribution: attributionData } : {})
     };
 
     const contactWallet = await ShowContactService(contact.id, companyId)

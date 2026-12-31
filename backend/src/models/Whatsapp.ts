@@ -244,6 +244,18 @@ class Whatsapp extends Model<Whatsapp> {
   @Column
   anthropicMultiAgentId: number;
 
+  /**
+   * Pedido de 31/12/2026 (Auto Capas Avenidas): "deixa o chatbot funcionando somente
+   * para quem entra em contato pelo anúncio". Quando true, a IA só assume automaticamente
+   * tickets cujo primeiro contato trouxe referral de anúncio (CTWA da Meta, tanto na
+   * conexão oficial quanto na conexão Whatsapp CRM/QR Code); os demais ficam aguardando
+   * um humano aceitar, como já acontecia antes desta flag existir. Default false preserva
+   * o comportamento atual (bot responde todo mundo) para quem já usa a conexão hoje.
+   */
+  @Default(false)
+  @Column
+  onlyBotForAds: boolean;
+
   @Column
   collectiveVacationMessage: string;
 

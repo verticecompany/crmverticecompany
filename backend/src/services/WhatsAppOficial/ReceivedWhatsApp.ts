@@ -551,7 +551,10 @@ export class ReceibedWhatsAppService {
         "whatsapp_oficial",
         false,
         false,
-        settings
+        settings,
+        undefined,
+        false,
+        message.referral || null
       );
 
       await releaseImportedTicket(ticket);
