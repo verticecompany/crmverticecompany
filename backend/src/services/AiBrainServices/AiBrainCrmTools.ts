@@ -823,6 +823,20 @@ export const CRM_TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
   {
     type: "function",
     function: {
+      name: "stop_bot_for_ticket",
+      description: "Desliga o bot/IA imediatamente num ticket específico (isBot=false, useIntegration=false), sem esperar a próxima mensagem. Use quando o usuário pedir para parar o bot/atendimento automático de um ticket/contato agora (ex: quando descobrem que é outro bot do outro lado, ou querem assumir manualmente). Use list_tickets para achar o ticketId.",
+      parameters: {
+        type: "object",
+        properties: {
+          ticketId: { type: "number", description: "ID do ticket (campo ticketId de list_tickets)" }
+        },
+        required: ["ticketId"]
+      }
+    }
+  },
+  {
+    type: "function",
+    function: {
       name: "update_connection_settings",
       description: "Atualiza configurações de automação de uma conexão WhatsApp específica (use list_connections para achar o whatsappId). Hoje só suporta onlyBotForAds: quando true, o bot/IA só assume automaticamente tickets de quem chegou clicando num anúncio (Click-to-WhatsApp da Meta); quem não veio de anúncio fica aguardando atendimento humano.",
       parameters: {
@@ -2301,6 +2315,29 @@ export async function executeAiBrainCrmTool(
             "SEMPRE pergunte ao usuário qual conexão usar antes de send_message. Passe o whatsappId escolhido. Preferir conexões com readyToSend=true; se escolher uma com readyToSend=false, avise que pode precisar reconectar em Conexões.",
           choicesForUser: formatConnectionsForUserChoice(messaging),
           data: messaging
+        });
+      }
+
+      case "stop_bot_for_ticket": {
+        const ticketId = Number(args.ticketId);
+        if (!ticketId) {
+          return JSON.stringify({ success: false, error: "ticketId é obrigatório. Use list_tickets para achar o id." });
+        }
+        const ticket = await Ticket.findOne({ where: { id: ticketId, companyId } });
+        if (!ticket) {
+          return JSON.stringify({ success: false, error: "Ticket não encontrado para esta empresa." });
+        }
+        await ticket.update({ isBot: false, useIntegration: false, integrationId: null });
+        try {
+          const { clearStallNotice } = await import("../WbotServices/agentStallState");
+          await clearStallNotice(ticket);
+        } catch {
+          /* best-effort */
+        }
+        return JSON.stringify({
+          success: true,
+          message: `Bot desligado no ticket #${ticket.id}.`,
+          data: { id: ticket.id, isBot: false }
         });
       }
 
